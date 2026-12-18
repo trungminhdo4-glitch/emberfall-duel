@@ -1,0 +1,263 @@
+// Emberfall Duel rules engine: duel state, turn flow, energy, shield and
+// burn, element chains, kindling setups, counter reflects, drawing and
+// win/loss. No DOM here — main.js orchestrates turns and render.js draws
+// whatever this file decides.
+
+import { buildDeck, shuffleWithRng } from './cards.js';
+
+export function makeRng(seed) {
+  let state = seed >>> 0;
+  return function nextRandom() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function freshSide(name) {
+  return {
+    name,
+    hp: 30,
+    maxHp: 30,
+    shield: 0,
+    burn: 0,
+    energy: 3,
+    deck: [],
+    hand: [],
+    discard: [],
+    ctx: { played: [], kindled: false },
+    wasHitByFoe: false,
+    stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0 },
+  };
+}
+
+export function createDuel(seed) {
+  const rng = makeRng(seed);
+  const state = {
+    seed,
+    rng,
+    round: 1,
+    turn: 'player',
+    over: false,
+    winner: null,
+    loseReason: '',
+    player: freshSide('You'),
+    rival: freshSide('Vesper'),
+    log: [],
+    intent: null,
+  };
+  state.player.rng = rng;
+  state.rival.rng = rng;
+  state.player.deck = buildDeck(rng);
+  state.rival.deck = buildDeck(rng);
+  drawCards(state.player, 4);
+  drawCards(state.rival, 4);
+  return state;
+}
+
+export function energyForRound(round) {
+  return Math.min(6, 3 + Math.floor((round - 1) / 2));
+}
+
+export function drawCards(side, count) {
+  const drawn = [];
+  for (let i = 0; i < count; i++) {
+    if (side.deck.length === 0) {
+      if (side.discard.length === 0) break;
+      // Deck exhausted: shuffle the discard pile back in and play on.
+      side.deck = shuffleWithRng(side.discard, side.rng || Math.random);
+      side.discard = [];
+    }
+    const card = side.deck.pop();
+    side.hand.push(card);
+    drawn.push(card);
+  }
+  return drawn;
+}
+
+export function discardHand(side) {
+  side.discard.push(...side.hand);
+  side.hand = [];
+}
+
+export function opponentOf(state, side) {
+  return side === state.player ? state.rival : state.player;
+}
+
+export function effectiveCost(side, card) {
+  if (card.element === 'flame' && side.ctx.kindled) return 0;
+  return card.cost;
+}
+
+export function canPlayCard(side, card) {
+  return side.energy >= effectiveCost(side, card);
+}
+
+export function elementChainCount(side, elementKey) {
+  return side.ctx.played.filter((played) => played.element === elementKey).length;
+}
+
+function dealDamage(attacker, defender, amount, events, sourceKind) {
+  if (amount <= 0) return;
+  const blocked = Math.min(defender.shield, amount);
+  defender.shield -= blocked;
+  const hpDamage = amount - blocked;
+  defender.hp -= hpDamage;
+  if (hpDamage > 0) defender.wasHitByFoe = true;
+  attacker.stats.damageDealt += amount;
+  events.push({
+    type: 'damage',
+    sourceKind,
+    amount,
+    blocked,
+    hpDamage,
+    targetHp: Math.max(0, defender.hp),
+  });
+}
+
+function healSide(side, amount, events, sourceKind) {
+  const healed = Math.min(amount, side.maxHp - side.hp);
+  side.hp += healed;
+  if (healed > 0) side.stats.healsUsed += 1;
+  events.push({ type: 'heal', sourceKind, amount: healed, targetHp: side.hp });
+}
+
+function gainShield(side, amount, events, sourceKind) {
+  side.shield += amount;
+  events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
+}
+
+function checkDuelEnd(state, attacker, defender) {
+  if (state.over) return;
+  if (defender.hp <= 0) {
+    state.over = true;
+    state.winner = attacker;
+    state.loseReason = defender === state.player ? 'rival' : 'player';
+  } else if (attacker.hp <= 0) {
+    state.over = true;
+    state.winner = defender;
+    state.loseReason = attacker === state.player ? 'rival' : 'player';
+  }
+}
+
+export function playCard(state, side, cardUid) {
+  const foe = opponentOf(state, side);
+  const events = [];
+  const handIndex = side.hand.findIndex((card) => card.uid === cardUid);
+  if (handIndex === -1) return { ok: false, reason: 'not-in-hand', events };
+  const card = side.hand[handIndex];
+  const cost = effectiveCost(side, card);
+  if (side.energy < cost) return { ok: false, reason: 'not-enough-energy', events };
+
+  const playedBeforeThisTurn = side.ctx.played.length;
+  const chainCount = elementChainCount(side, card.element);
+  const kindledBonus = card.element === 'flame' && side.ctx.kindled;
+  if (kindledBonus) side.ctx.kindled = false;
+
+  side.hand.splice(handIndex, 1);
+  side.energy -= cost;
+  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn };
+  side.ctx.played.push(playedRecord);
+  side.stats.cardsPlayed += 1;
+  side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
+  side.discard.push(card);
+  events.push({ type: 'played', card: playedRecord, costPaid: cost });
+
+  switch (card.kind) {
+    case 'kindling':
+      side.ctx.kindled = true;
+      events.push({ type: 'kindled', sourceKind: card.kind });
+      break;
+    case 'emberSnap': {
+      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      foe.burn += 2;
+      events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
+      break;
+    }
+    case 'burstbloom': {
+      const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'groveBloom': {
+      const drawn = drawCards(side, 2);
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    case 'stoneGuard':
+      gainShield(side, 6 + (chainCount > 0 ? 2 : 0), events, card.kind);
+      break;
+    case 'tideMend': {
+      const wasBurning = side.burn > 0;
+      if (wasBurning) {
+        side.burn = 0;
+        events.push({ type: 'cleansed', sourceKind: card.kind });
+      }
+      healSide(side, 4 + (wasBurning ? 3 : 0), events, card.kind);
+      gainShield(side, 2, events, card.kind);
+      break;
+    }
+    case 'counterwave':
+      gainShield(side, 3, events, card.kind);
+      if (side.wasHitByFoe) {
+        dealDamage(side, foe, 5, events, card.kind);
+        events.push({ type: 'reflected', sourceKind: card.kind, amount: 5 });
+      }
+      break;
+    case 'secondWind': {
+      healSide(side, 7, events, card.kind);
+      const drawn = drawCards(side, 1);
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    default:
+      break;
+  }
+
+  checkDuelEnd(state, side, foe);
+  return { ok: true, events, playedRecord };
+}
+
+export function beginTurn(state, side) {
+  const events = [];
+  if (side.burn > 0) {
+    const burnDamage = side.burn;
+    side.hp -= burnDamage;
+    side.burn = Math.max(0, side.burn - 1);
+    events.push({
+      type: 'burn-tick',
+      sourceKind: 'burn',
+      amount: burnDamage,
+      targetHp: Math.max(0, side.hp),
+    });
+    const foe = opponentOf(state, side);
+    checkDuelEnd(state, foe, side);
+  }
+  side.shield = 0;
+  side.ctx = { played: [], kindled: false };
+  side.energy = energyForRound(state.round);
+  if (!state.over) {
+    discardHand(side);
+    drawCards(side, 4);
+  }
+  return events;
+}
+
+export function endTurn(side) {
+  if (side.ctx.played.length > 0) {
+    side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
+  }
+  side.ctx = { played: [], kindled: false };
+  side.wasHitByFoe = false;
+  // The unplayed hand stays on the table: it is discarded at the start
+  // of this side's next turn (beginTurn), so the rival's remaining hand
+  // and intent stay readable through the opponent's turn.
+}
+
+export function addLog(state, text, tone) {
+  state.log.push({ text, tone: tone || 'plain' });
+  if (state.log.length > 40) state.log.splice(0, state.log.length - 40);
+}

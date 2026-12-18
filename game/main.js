@@ -1,0 +1,346 @@
+// Emberfall Duel bootstrap and turn orchestration: owns the duel state,
+// runs the player's plays and Vesper's animated turns, narrates engine
+// events into the log with sound and floating numbers, and sets up the
+// deterministic screenshot states (?shot=play|title|win|loss&seed=N)
+// the maker uses to capture the game's own screenshots.
+
+import {
+  addLog,
+  beginTurn,
+  createDuel,
+  endTurn,
+  playCard,
+} from './engine.js';
+import { pickNextRivalCard, previewIntent } from './rival.js';
+import { cacheElements, renderAll, renderEndOverlay } from './render.js';
+import { bindDuelControls, bindHandClicks } from './input.js';
+import {
+  floatOver,
+  playSound,
+  setMuted,
+  shakeElement,
+  sleep,
+  spawnEmbers,
+} from './fx.js';
+import { makeCard } from './cards.js';
+
+const params = new URLSearchParams(window.location.search);
+const shotMode = params.get('shot');
+const shotSeed = Number(params.get('seed') || 7);
+
+const els = cacheElements();
+const endEmbers = document.getElementById('end-embers');
+
+let state = createDuel(shotSeed);
+let finishing = false;
+const ui = {
+  started: false,
+  busy: false,
+  intent: null,
+  playerPlayedDisplay: [],
+  rivalPlayedDisplay: [],
+};
+
+function refresh() {
+  ui.intent = ui.started && !state.over ? previewIntent(state) : null;
+  renderAll(els, state, ui);
+}
+
+function isPlayerSide(side) {
+  return side === state.player;
+}
+
+function toneFor(side) {
+  return isPlayerSide(side) ? 'player' : 'rival';
+}
+
+function describePlayedCard(side, playedRecord) {
+  let line = (isPlayerSide(side) ? 'You play ' : 'Vesper plays ') + playedRecord.name;
+  if (playedRecord.kindledBonus) line += ' — KINDLED +3!';
+  else if (playedRecord.chainCount > 0) line += ' — chain bonus!';
+  addLog(state, line, toneFor(side));
+}
+
+function describeEvents(actorSide, foeSide, events) {
+  for (const event of events) {
+    switch (event.type) {
+      case 'played':
+        describePlayedCard(actorSide, event.card);
+        playSound('play');
+        break;
+      case 'damage':
+        if (event.hpDamage > 0) {
+          floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.hpDamage, 'bad');
+          shakeElement(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
+          playSound('hit');
+          addLog(state, (isPlayerSide(foeSide) ? 'You take ' : 'Vesper takes ') + event.hpDamage + ' damage.', 'bad');
+        } else if (event.blocked > 0) {
+          floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, event.blocked + ' blocked', 'shield');
+          playSound('shield');
+        }
+        break;
+      case 'reflected':
+        addLog(state, 'Counterwave bites back for ' + event.amount + '!', 'info');
+        break;
+      case 'burn-applied':
+        addLog(state, (isPlayerSide(foeSide) ? 'You are' : 'Vesper is') + ' Burning ' + event.burnTotal + '.', 'bad');
+        playSound('burn');
+        break;
+      case 'shield':
+        addLog(state, (isPlayerSide(actorSide) ? 'You gain ' : 'Vesper gains ') + event.amount + ' shield.', 'info');
+        playSound('shield');
+        break;
+      case 'heal':
+        if (event.amount > 0) {
+          floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
+          playSound('heal');
+          addLog(state, (isPlayerSide(actorSide) ? 'You heal ' : 'Vesper heals ') + event.amount + '.', 'good');
+        }
+        break;
+      case 'cleansed':
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : "Vesper's") + ' Burning is cleansed!', 'good');
+        break;
+      case 'kindled':
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : "Vesper's") + ' next Flame is kindled — free and +3!', 'info');
+        break;
+      case 'draw':
+        if (event.amount > 0) playSound('draw');
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+function describeBurnTick(side, events) {
+  for (const event of events) {
+    if (event.type !== 'burn-tick') continue;
+    floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
+    shakeElement(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait);
+    playSound('burn');
+    addLog(state, (isPlayerSide(side) ? 'You burn' : 'Vesper burns') + ' for ' + event.amount + '.', 'bad');
+  }
+}
+
+async function finishDuel() {
+  if (finishing) return;
+  finishing = true;
+  ui.busy = false;
+  refresh();
+  await sleep(850);
+  renderEndOverlay(els, state);
+  els.endScreen.hidden = false;
+  if (state.winner === state.player) {
+    playSound('win');
+    spawnEmbers(endEmbers, 46, false);
+    addLog(state, 'Victory! Vesper is beaten.', 'good');
+  } else {
+    playSound('lose');
+    spawnEmbers(endEmbers, 0, false);
+    addLog(state, 'Defeat. Vesper wins this duel.', 'bad');
+  }
+  refresh();
+}
+
+async function playPlayerCard(cardUid) {
+  if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  const result = playCard(state, state.player, cardUid);
+  if (!result.ok) {
+    shakeElement(els.playerHand);
+    addLog(state, 'Not enough energy for that card.', 'bad');
+    refresh();
+    return;
+  }
+  ui.playerPlayedDisplay = [...state.player.ctx.played];
+  describeEvents(state.player, state.rival, result.events);
+  refresh();
+  if (state.over) await finishDuel();
+}
+
+async function runRivalTurn() {
+  ui.busy = true;
+  ui.rivalPlayedDisplay = [];
+  state.turn = 'rival';
+  addLog(state, "Vesper's turn.", 'rival');
+  refresh();
+  await sleep(520);
+
+  const burnEvents = beginTurn(state, state.rival);
+  describeBurnTick(state.rival, burnEvents);
+  refresh();
+  if (state.over) {
+    await finishDuel();
+    return;
+  }
+  await sleep(620);
+
+  for (let step = 0; step < 8 && !state.over; step++) {
+    const chosen = pickNextRivalCard(state);
+    if (!chosen) break;
+    const result = playCard(state, state.rival, chosen.uid);
+    if (!result.ok) break;
+    ui.rivalPlayedDisplay = [...state.rival.ctx.played];
+    describeEvents(state.rival, state.player, result.events);
+    refresh();
+    await sleep(800);
+  }
+  if (state.over) {
+    await finishDuel();
+    return;
+  }
+
+  endTurn(state.rival);
+  state.round += 1;
+  state.turn = 'player';
+  const playerBurnEvents = beginTurn(state, state.player);
+  ui.playerPlayedDisplay = [];
+  describeBurnTick(state.player, playerBurnEvents);
+  ui.busy = false;
+  refresh();
+  addLog(state, 'Round ' + state.round + ' — your turn.', 'player');
+  refresh();
+  if (state.over) await finishDuel();
+}
+
+async function endPlayerTurn() {
+  if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  addLog(state, 'You end your turn.', 'player');
+  endTurn(state.player);
+  refresh();
+  await sleep(420);
+  await runRivalTurn();
+}
+
+function freshSeed() {
+  return shotMode ? shotSeed : (Date.now() % 2147483647) + 1;
+}
+
+function startDuel(seed) {
+  state = createDuel(seed);
+  finishing = false;
+  ui.started = true;
+  ui.busy = false;
+  ui.playerPlayedDisplay = [];
+  ui.rivalPlayedDisplay = [];
+  els.titleScreen.hidden = true;
+  els.endScreen.hidden = true;
+  if (endEmbers) endEmbers.innerHTML = '';
+  addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
+  addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
+  refresh();
+}
+
+function toggleHelp() {
+  els.helpPanel.hidden = !els.helpPanel.hidden;
+}
+
+function toggleMute() {
+  setMuted(!(els.muteBtn.classList.contains('muted')));
+  els.muteBtn.classList.toggle('muted', els.muteBtn.classList.contains('muted') ? false : true);
+  const nowMuted = els.muteBtn.classList.contains('muted');
+  setMuted(nowMuted);
+}
+
+function playedRecordOf(kind, chainCount, kindledBonus) {
+  return { ...makeCard(kind), chainCount: chainCount || 0, kindledBonus: !!kindledBonus };
+}
+
+function stagePlayState() {
+  state.turn = 'player';
+  state.round = 4;
+  state.player.hp = 22;
+  state.player.shield = 4;
+  state.player.burn = 0;
+  state.player.energy = 4;
+  state.player.wasHitByFoe = true;
+  state.player.hand = ['kindling', 'emberSnap', 'stoneGuard', 'counterwave', 'tideMend'].map((kind) => makeCard(kind));
+  const played = [playedRecordOf('groveBloom', 0), playedRecordOf('stoneGuard', 0)];
+  state.player.ctx.played = played;
+  state.player.ctx.kindled = true;
+  state.player.stats.bestTurnCards = 4;
+  state.rival.hp = 14;
+  state.rival.shield = 0;
+  state.rival.burn = 2;
+  state.rival.energy = 4;
+  state.rival.wasHitByFoe = true;
+  if (state.rival.hand.length > 0) state.rival.hand[0] = makeCard('counterwave');
+  ui.playerPlayedDisplay = [...played];
+  ui.rivalPlayedDisplay = [
+    playedRecordOf('emberSnap', 0, true),
+    playedRecordOf('stoneGuard', 0),
+  ];
+  addLog(state, 'Vesper plays Ember Snap — KINDLED +3!', 'rival');
+  addLog(state, 'Vesper is Burning 2.', 'bad');
+  addLog(state, 'You draw a strong hand. Counterwave is ready.', 'good');
+  els.titleScreen.hidden = true;
+}
+
+function stageEndState(playerWon) {
+  state.over = true;
+  state.round = 6;
+  state.turn = 'player';
+  if (playerWon) {
+    state.rival.hp = 0;
+    state.player.hp = 24;
+    state.winner = state.player;
+    state.player.stats = { damageDealt: 38, cardsPlayed: 21, bestTurnCards: 4, healsUsed: 3 };
+  } else {
+    state.player.hp = 0;
+    state.rival.hp = 17;
+    state.winner = state.rival;
+    state.player.stats = { damageDealt: 29, cardsPlayed: 19, bestTurnCards: 3, healsUsed: 2 };
+  }
+  state.player.energy = 5;
+  state.rival.energy = 5;
+  ui.playerPlayedDisplay = [playedRecordOf('burstbloom', 1, false), playedRecordOf('emberSnap', 0, true)];
+  ui.rivalPlayedDisplay = [playedRecordOf('stoneGuard', 0), playedRecordOf('tideMend', 0)];
+  addLog(state, playerWon ? 'Victory! Vesper is beaten.' : 'Defeat. Vesper wins this duel.', playerWon ? 'good' : 'bad');
+  els.titleScreen.hidden = true;
+}
+
+function applyShotMode() {
+  if (shotMode === 'play') {
+    ui.started = true;
+    stagePlayState();
+    refresh();
+  } else if (shotMode === 'win' || shotMode === 'loss') {
+    ui.started = true;
+    const playerWon = shotMode === 'win';
+    stageEndState(playerWon);
+    refresh();
+    renderEndOverlay(els, state);
+    els.endScreen.hidden = false;
+    if (playerWon) spawnEmbers(endEmbers, 46, true);
+  } else {
+    ui.started = false;
+    refresh();
+  }
+}
+
+bindDuelControls({
+  onStart: () => startDuel(freshSeed()),
+  onEndTurn: () => { void endPlayerTurn(); },
+  onRestart: () => startDuel(freshSeed()),
+  onRestartKey: () => {
+    if (ui.started) startDuel(freshSeed());
+  },
+  onCardKey: (index) => {
+    const card = state.player.hand[index];
+    if (card) void playPlayerCard(card.uid);
+  },
+  onConfirm: () => {
+    if (!ui.started) startDuel(freshSeed());
+    else if (state.over) startDuel(freshSeed());
+    else { void endPlayerTurn(); }
+  },
+  onToggleHelp: toggleHelp,
+  onToggleMute: toggleMute,
+});
+bindHandClicks(els.playerHand, (uid) => { void playPlayerCard(uid); });
+
+if (shotMode) {
+  applyShotMode();
+} else {
+  addLog(state, 'Vesper waits across the table, embers rising.', 'info');
+  refresh();
+}

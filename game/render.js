@@ -1,0 +1,226 @@
+// DOM rendering for Emberfall Duel: builds the table, both hands, HP
+// and status chips, the intent banner, the chain meter, the log and the
+// end overlay from engine state. Rendering never changes the rules —
+// every number here comes from engine.js state or rival.js intent.
+
+import { elementDef } from './cards.js';
+import { energyForRound } from './engine.js';
+
+export function cacheElements() {
+  const byId = (id) => document.getElementById(id);
+  return {
+    root: byId('game-root'),
+    rivalHand: byId('rival-hand'),
+    rivalPlayed: byId('rival-played'),
+    playerPlayed: byId('player-played'),
+    playerHand: byId('player-hand'),
+    logList: byId('log-list'),
+    rivalHpFill: byId('rival-hp-fill'),
+    rivalHpText: byId('rival-hp-text'),
+    rivalStatus: byId('rival-status'),
+    rivalDeckCount: byId('rival-deck-count'),
+    rivalPortrait: byId('rival-portrait'),
+    playerHpFill: byId('player-hp-fill'),
+    playerHpText: byId('player-hp-text'),
+    playerStatus: byId('player-status'),
+    playerDeckCount: byId('player-deck-count'),
+    playerPortrait: byId('player-portrait'),
+    energyRow: byId('energy-row'),
+    energyText: byId('energy-text'),
+    roundLabel: byId('round-label'),
+    chainMeter: byId('chain-meter'),
+    intentBox: byId('intent-box'),
+    intentText: byId('intent-text'),
+    endTurnBtn: byId('end-turn-btn'),
+    titleScreen: byId('title-screen'),
+    endScreen: byId('end-screen'),
+    endTitle: byId('end-title'),
+    endSub: byId('end-sub'),
+    endStats: byId('end-stats'),
+    embers: byId('embers'),
+    helpPanel: byId('help-panel'),
+    muteBtn: byId('mute-btn'),
+  };
+}
+
+export function elementIconSvg(elementKey, className) {
+  const def = elementDef(elementKey);
+  return (
+    '<svg class="element-icon ' + (className || '') + '" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<g fill="' + def.color + '">' + def.icon + '</g></svg>'
+  );
+}
+
+function statusChipsHtml(side) {
+  let chips = '';
+  if (side.shield > 0) chips += '<span class="chip chip-shield">Shield ' + side.shield + '</span>';
+  if (side.burn > 0) chips += '<span class="chip chip-burn">Burning ' + side.burn + '</span>';
+  return chips;
+}
+
+function costBadgeHtml(cost) {
+  if (cost === 0) return '<span class="cost-free">FREE</span>';
+  let gems = '';
+  for (let i = 0; i < cost; i++) gems += '<span class="cost-gem"></span>';
+  return '<span class="cost-gems">' + gems + '</span>';
+}
+
+export function cardHtml(card, options) {
+  const def = elementDef(card.element);
+  const badges = [];
+  if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
+  if (options.chainCount > 0) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
+  if (options.counterReady) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
+  const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
+  return (
+    '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
+    '<div class="card-top">' + costBadgeHtml(cost) + '<span class="card-element-name">' + def.name + '</span></div>' +
+    '<div class="card-name">' + card.name + '</div>' +
+    '<div class="card-art">' + elementIconSvg(card.element, 'card-art-icon') + '</div>' +
+    '<p class="card-text">' + card.text + '</p>' +
+    '<div class="card-badges">' + badges.join('') + '</div>' +
+    '</div>'
+  );
+}
+
+function playedRowHtml(playedRecords, flipClass) {
+  return playedRecords
+    .map((record, index) => {
+      const copy = { ...record };
+      return (
+        '<div class="played-card ' + flipClass + '" style="--play-index:' + index + '">' +
+        cardHtml(copy, {
+          effectiveCost: copy.kindledBonus ? 0 : copy.cost,
+          chainCount: copy.chainCount || 0,
+          kindledBonus: !!copy.kindledBonus,
+          counterReady: false,
+        }) +
+        '</div>'
+      );
+    })
+    .join('');
+}
+
+function fanTilt(index, count) {
+  const mid = (count - 1) / 2;
+  const offset = index - mid;
+  return 'rotate(' + (offset * 3).toFixed(1) + 'deg) translateY(' + Math.abs(offset) * 5 + 'px)';
+}
+
+export function renderAll(els, state, ui) {
+  const player = state.player;
+  const rival = state.rival;
+
+  els.rivalHpFill.style.width = Math.max(0, (rival.hp / rival.maxHp) * 100) + '%';
+  els.rivalHpText.textContent = Math.max(0, rival.hp) + ' / ' + rival.maxHp + ' HP';
+  els.playerHpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+  els.playerHpText.textContent = Math.max(0, player.hp) + ' / ' + player.maxHp + ' HP';
+  els.rivalStatus.innerHTML = statusChipsHtml(rival);
+  els.playerStatus.innerHTML = statusChipsHtml(player);
+  els.rivalDeckCount.textContent = String(rival.deck.length);
+  els.playerDeckCount.textContent = String(player.deck.length);
+
+  els.rivalHand.innerHTML = rival.hand
+    .map((unused, index) => '<div class="mini-back" style="--tilt:' + fanTilt(index, rival.hand.length) + '"><span></span></div>')
+    .join('');
+
+  els.rivalPlayed.innerHTML = playedRowHtml(ui.rivalPlayedDisplay || [], 'flip-in');
+  els.playerPlayed.innerHTML = playedRowHtml(ui.playerPlayedDisplay || [], 'snap-in');
+
+  const playerTurn = ui.started && !state.over && state.turn === 'player' && !ui.busy;
+  els.playerHand.innerHTML = player.hand
+    .map((card, index) => {
+      const effCost = card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled ? 0 : card.cost;
+      const playable = playerTurn && player.energy >= effCost;
+      let classes = 'hand-card el-' + card.element;
+      if (playable) classes += ' playable';
+      else if (ui.started && !state.over) classes += ' unaffordable';
+      const counterReady = card.kind === 'counterwave' && player.wasHitByFoe;
+      return (
+        '<button type="button" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
+        'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, player.hand.length) + '" ' +
+        'aria-label="Play ' + card.name + '">' +
+        cardHtml(card, {
+          effectiveCost: effCost,
+          chainCount: ui.started ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
+          kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
+          counterReady,
+        }) +
+        '<span class="key-hint">' + (index + 1) + '</span>' +
+        '</button>'
+      );
+    })
+    .join('');
+
+  const maxEnergy = Math.max(energyForRound(state.round), player.energy);
+  let gems = '';
+  for (let i = 0; i < maxEnergy; i++) {
+    gems += '<span class="energy-gem' + (i < player.energy ? ' filled' : '') + '"></span>';
+  }
+  els.energyRow.innerHTML = gems;
+  els.energyText.textContent = player.energy + ' energy';
+  els.roundLabel.textContent = 'Round ' + state.round;
+
+  const playedNow = ui.playerPlayedDisplay || [];
+  if (player.ctx.kindled && state.turn === 'player' && !state.over) {
+    els.chainMeter.innerHTML =
+      '<span class="chain-title">Kindled!</span> Next Flame is FREE and +3.';
+  } else if (playedNow.length > 0) {
+    const icons = playedNow.map((record) => elementIconSvg(record.element, 'chain-icon')).join('');
+    els.chainMeter.innerHTML = '<span class="chain-title">Played:</span><span class="chain-icons">' + icons + '</span>';
+  } else {
+    els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
+  }
+
+  if (ui.intent) {
+    els.intentText.textContent = ui.intent.text;
+    els.intentBox.className = 'intent intent-' + ui.intent.kind;
+    els.intentBox.style.display = '';
+  } else {
+    els.intentBox.style.display = 'none';
+  }
+
+  const recentLog = state.log.slice(-5);
+  els.logList.innerHTML = recentLog
+    .map((entry) => '<li class="log-' + entry.tone + '">' + entry.text + '</li>')
+    .join('');
+
+  if (state.over) {
+    els.endTurnBtn.disabled = true;
+    els.endTurnBtn.textContent = state.winner === player ? 'Victory!' : 'Defeat';
+  } else if (!ui.started) {
+    els.endTurnBtn.disabled = true;
+    els.endTurnBtn.textContent = 'End turn';
+  } else if (ui.busy || state.turn === 'rival') {
+    els.endTurnBtn.disabled = true;
+    els.endTurnBtn.textContent = 'Vesper is playing…';
+  } else {
+    els.endTurnBtn.disabled = false;
+    els.endTurnBtn.textContent = 'End turn';
+  }
+
+  els.root.classList.toggle('ended-win', state.over && state.winner === player);
+  els.root.classList.toggle('ended-loss', state.over && state.winner === rival);
+  els.root.classList.toggle('title-open', !ui.started);
+}
+
+export function renderEndOverlay(els, state) {
+  const playerWon = state.winner === state.player;
+  els.endTitle.textContent = playerWon ? 'VICTORY' : 'DEFEAT';
+  els.endSub.textContent = playerWon
+    ? "Vesper's flame gutters out. The table is yours."
+    : 'The ember takes you — this time.';
+  const stats = state.player.stats;
+  const rows = [
+    ['Rounds fought', String(state.round)],
+    ['Damage dealt', String(stats.damageDealt)],
+    ['Cards played', String(stats.cardsPlayed)],
+    ['Best turn', stats.bestTurnCards + ' cards in one turn'],
+    ['Healing used', String(stats.healsUsed)],
+  ];
+  els.endStats.innerHTML = rows
+    .map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>')
+    .join('');
+  els.endScreen.classList.toggle('win', playerWon);
+  els.endScreen.classList.toggle('loss', !playerWon);
+}

@@ -1,0 +1,131 @@
+// Vesper, the rival duelist: she reads the table the way the player does.
+// previewIntent tells the player what she is leaning toward (shown as a
+// banner, so her choices can be read and countered), and
+// pickNextRivalCard chooses one card at a time with the live chain,
+// kindling and counter state, so her turns build combos instead of
+// playing cards in deck order.
+
+import { canPlayCard, elementChainCount, energyForRound } from './engine.js';
+
+export function roughStrikePower(hand, energy) {
+  let power = 0;
+  let spent = 0;
+  const playedElements = [];
+  const ordered = [...hand].sort((a, b) => a.cost - b.cost);
+  for (const card of ordered) {
+    const cost = card.element === 'flame' && playedElements.includes('kindling') ? 0 : card.cost;
+    if (spent + cost > energy) continue;
+    if (card.kind === 'emberSnap') {
+      power += 3 + (playedElements.includes('flame') ? 2 : 0);
+      spent += cost;
+    } else if (card.kind === 'burstbloom') {
+      power += 5 + 2 * playedElements.length;
+      spent += cost;
+    } else if (card.kind === 'counterwave') {
+      power += 2;
+      spent += cost;
+    }
+    playedElements.push(card.kind === 'kindling' ? 'flame' : card.element);
+    if (card.kind === 'kindling') spent += cost;
+  }
+  return power;
+}
+
+export function previewIntent(state) {
+  const rival = state.rival;
+  const player = state.player;
+  const rivalKinds = rival.hand.map((card) => card.kind);
+  // Her hand is read with next turn's refreshed energy: during the
+  // player's turn her spent energy says nothing about her coming turn.
+  const rivalStrike = roughStrikePower(rival.hand, energyForRound(state.round));
+  const playerStrike = roughStrikePower(player.hand, player.energy);
+
+  if (rivalStrike >= player.hp + player.shield && rivalStrike > 0) {
+    return {
+      kind: 'lethal',
+      text: 'Vesper can finish you this turn — guard or counter now!',
+    };
+  }
+  if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind'))) {
+    return {
+      kind: 'mend',
+      text: 'Vesper is hurt and eyeing a mend. Press her!',
+    };
+  }
+  if (rival.wasHitByFoe && rivalKinds.includes('counterwave')) {
+    return {
+      kind: 'counter',
+      text: 'Your hit stung her — Counterwave is ready to bite back.',
+    };
+  }
+  if (playerStrike >= rival.hp + rival.shield - 3 && (rivalKinds.includes('stoneGuard') || rivalKinds.includes('counterwave'))) {
+    return {
+      kind: 'guard',
+      text: 'You hit hard — Vesper braces behind Stone.',
+    };
+  }
+  if (rivalKinds.includes('kindling') && rivalKinds.includes('emberSnap')) {
+    return {
+      kind: 'gather',
+      text: 'Vesper is kindling a Flame chain. It will hurt.',
+    };
+  }
+  if (rival.burn >= 3) {
+    return {
+      kind: 'burning',
+      text: 'Vesper is burning — a Tide Mend would save her.',
+    };
+  }
+  if (rivalStrike > 0) {
+    return {
+      kind: 'strike',
+      text: 'Vesper weighs a strike for about ' + rivalStrike + '.',
+    };
+  }
+  return { kind: 'waiting', text: 'Vesper watches and waits.' };
+}
+
+function scoreRivalCard(state, card) {
+  const rival = state.rival;
+  const player = state.player;
+  const kinds = rival.hand.map((held) => held.kind);
+  const chain = elementChainCount(rival, card.element);
+  switch (card.kind) {
+    case 'kindling':
+      return kinds.includes('emberSnap') ? 34 : 8;
+    case 'emberSnap':
+      return 21 + chain * 7 + (rival.ctx.kindled ? 9 : 0);
+    case 'burstbloom':
+      return 12 + rival.ctx.played.length * 8;
+    case 'counterwave':
+      return rival.wasHitByFoe ? 33 : 7;
+    case 'groveBloom':
+      return rival.hand.length <= 2 ? 20 : 9;
+    case 'stoneGuard': {
+      const threat = roughStrikePower(player.hand, player.energy);
+      return threat >= rival.hp + rival.shield - 4 ? 32 : 10;
+    }
+    case 'tideMend':
+      if (rival.burn > 0) return 30;
+      return rival.hp <= 18 ? 22 : 6;
+    case 'secondWind':
+      return rival.hp <= 16 ? 28 : 7;
+    default:
+      return 5;
+  }
+}
+
+export function pickNextRivalCard(state) {
+  const rival = state.rival;
+  let bestCard = null;
+  let bestScore = -1;
+  for (const card of rival.hand) {
+    if (!canPlayCard(rival, card)) continue;
+    const score = scoreRivalCard(state, card);
+    if (score > bestScore) {
+      bestScore = score;
+      bestCard = card;
+    }
+  }
+  return bestCard;
+}

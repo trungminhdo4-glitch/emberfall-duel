@@ -1,0 +1,118 @@
+// Feel layer: floating damage numbers, portrait shakes, falling victory
+// embers, and small synthesized sounds (no audio files). Everything here
+// is decoration over engine events — the rules never read it.
+
+export function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+let audioContext = null;
+let muted = false;
+
+export function isMuted() {
+  return muted;
+}
+
+export function setMuted(value) {
+  muted = value;
+}
+
+function ensureAudioContext() {
+  if (typeof window === 'undefined') return null;
+  try {
+    if (!audioContext) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+      audioContext = new AudioCtor();
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+    return audioContext;
+  } catch {
+    return null;
+  }
+}
+
+function tone(frequency, duration, type, volume, delaySeconds, slideTo) {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  const startAt = ctx.currentTime + (delaySeconds || 0);
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  oscillator.type = type || 'sine';
+  oscillator.frequency.setValueAtTime(frequency, startAt);
+  if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, startAt + duration);
+  gain.gain.setValueAtTime(volume || 0.08, startAt);
+  gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+  oscillator.connect(gain).connect(ctx.destination);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.02);
+}
+
+export function playSound(kind) {
+  if (muted || typeof window === 'undefined') return;
+  switch (kind) {
+    case 'play':
+      tone(520, 0.12, 'triangle', 0.07, 0, 780);
+      break;
+    case 'hit':
+      tone(150, 0.18, 'sawtooth', 0.09, 0, 70);
+      tone(90, 0.22, 'square', 0.05, 0.02, 55);
+      break;
+    case 'shield':
+      tone(330, 0.16, 'triangle', 0.07, 0, 440);
+      break;
+    case 'heal':
+      tone(440, 0.16, 'sine', 0.07, 0);
+      tone(660, 0.2, 'sine', 0.07, 0.09);
+      break;
+    case 'draw':
+      tone(700, 0.08, 'triangle', 0.05, 0, 900);
+      break;
+    case 'burn':
+      tone(120, 0.25, 'square', 0.06, 0, 60);
+      break;
+    case 'win':
+      [523, 659, 784, 1046].forEach((freq, i) => tone(freq, 0.28, 'triangle', 0.08, i * 0.11));
+      break;
+    case 'lose':
+      [392, 330, 262, 196].forEach((freq, i) => tone(freq, 0.3, 'sine', 0.07, i * 0.13));
+      break;
+    default:
+      break;
+  }
+}
+
+export function floatOver(anchorElement, text, className) {
+  if (!anchorElement) return;
+  const floater = document.createElement('span');
+  floater.className = 'float-num ' + (className || '');
+  floater.textContent = text;
+  anchorElement.appendChild(floater);
+  setTimeout(() => floater.remove(), 1150);
+}
+
+export function shakeElement(element) {
+  if (!element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+  setTimeout(() => element.classList.remove('shake'), 450);
+}
+
+export function spawnEmbers(container, count, settled) {
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const ember = document.createElement('i');
+    ember.className = 'ember-particle';
+    const duration = 3.2 + Math.random() * 2.6;
+    ember.style.left = (Math.random() * 100).toFixed(1) + '%';
+    ember.style.width = ember.style.height = (4 + Math.random() * 6).toFixed(1) + 'px';
+    ember.style.animationDuration = duration.toFixed(2) + 's';
+    ember.style.animationDelay = settled
+      ? (-Math.random() * duration).toFixed(2) + 's'
+      : (-Math.random() * 1.2).toFixed(2) + 's';
+    ember.style.setProperty('--drift', ((Math.random() * 90 - 45) | 0) + 'px');
+    container.appendChild(ember);
+  }
+}

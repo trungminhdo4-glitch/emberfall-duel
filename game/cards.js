@@ -1,0 +1,146 @@
+// Card definitions for Emberfall Duel: the eight card kinds, the four
+// elements (each told apart by colour AND shape), and the 21-card deck
+// both duelists draw from. Pure data plus small builders — the engine
+// resolves what each kind does.
+
+export const ELEMENTS = {
+  flame: {
+    key: 'flame',
+    name: 'Flame',
+    color: '#e4572e',
+    deep: '#9c2b12',
+    soft: '#ffe3d3',
+    icon: '<path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z"/>',
+  },
+  tide: {
+    key: 'tide',
+    name: 'Tide',
+    color: '#2e7fd1',
+    deep: '#144a7d',
+    soft: '#d7ecff',
+    icon: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M15 35c3-3 6-3 9 0s6 3 9 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
+  grove: {
+    key: 'grove',
+    name: 'Grove',
+    color: '#3d9b4f',
+    deep: '#1c5c2a',
+    soft: '#dcf3df',
+    icon: '<path d="M42 4C20 6 8 18 8 33c0 5 1 9 4 12 2-14 12-29 30-41z"/><path d="M12 41c4-11 12-21 24-28" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>',
+  },
+  stone: {
+    key: 'stone',
+    name: 'Stone',
+    color: '#7b6fd0',
+    deep: '#41357e',
+    soft: '#e4e0ff',
+    icon: '<path d="M24 5l17 10v18L24 43 7 33V15z"/><path d="M24 15l8 5v9l-8 5-8-5v-9z" fill="#ffffff" opacity="0.55"/>',
+  },
+};
+
+export const CARD_LIBRARY = {
+  kindling: {
+    kind: 'kindling',
+    name: 'Kindling',
+    element: 'flame',
+    cost: 0,
+    text: 'The next Flame card you play this turn costs 0 and hits +3 harder.',
+  },
+  emberSnap: {
+    kind: 'emberSnap',
+    name: 'Ember Snap',
+    element: 'flame',
+    cost: 1,
+    text: 'Deal 3 and set Burning 2. Chain: +2 if a Flame card came first.',
+  },
+  burstbloom: {
+    kind: 'burstbloom',
+    name: 'Burstbloom',
+    element: 'grove',
+    cost: 2,
+    text: 'Deal 5, plus 2 for each card you already played this turn.',
+  },
+  groveBloom: {
+    kind: 'groveBloom',
+    name: 'Grove Bloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Draw 2 cards. A breather that reloads your hand.',
+  },
+  stoneGuard: {
+    kind: 'stoneGuard',
+    name: 'Stone Guard',
+    element: 'stone',
+    cost: 1,
+    text: 'Gain 6 shield. Chain: +2 shield if a Stone card came first.',
+  },
+  tideMend: {
+    kind: 'tideMend',
+    name: 'Tide Mend',
+    element: 'tide',
+    cost: 1,
+    text: 'Heal 4 and gain 2 shield. Clears Burning; +3 more if you were Burning.',
+  },
+  counterwave: {
+    kind: 'counterwave',
+    name: 'Counterwave',
+    element: 'tide',
+    cost: 2,
+    text: 'Gain 3 shield. If they hit you last turn, reflect 5 back.',
+  },
+  secondWind: {
+    kind: 'secondWind',
+    name: 'Second Wind',
+    element: 'tide',
+    cost: 2,
+    text: 'Heal 7 and draw 1 card. The tide turns.',
+  },
+};
+
+const DECK_COUNTS = {
+  kindling: 2,
+  emberSnap: 4,
+  burstbloom: 2,
+  groveBloom: 3,
+  stoneGuard: 4,
+  tideMend: 3,
+  counterwave: 2,
+  secondWind: 1,
+};
+
+let nextCardUid = 1;
+
+export function makeCard(kind) {
+  const def = CARD_LIBRARY[kind];
+  return {
+    uid: 'card-' + nextCardUid++,
+    kind: def.kind,
+    name: def.name,
+    element: def.element,
+    cost: def.cost,
+    text: def.text,
+  };
+}
+
+export function shuffleWithRng(items, rng) {
+  const deck = [...items];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = tmp;
+  }
+  return deck;
+}
+
+export function buildDeck(rng) {
+  const kinds = [];
+  for (const [kind, count] of Object.entries(DECK_COUNTS)) {
+    for (let i = 0; i < count; i++) kinds.push(kind);
+  }
+  return shuffleWithRng(kinds.map((kind) => makeCard(kind)), rng);
+}
+
+export function elementDef(elementKey) {
+  return ELEMENTS[elementKey];
+}

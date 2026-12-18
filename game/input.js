@@ -1,0 +1,42 @@
+// Input bindings: mouse clicks on cards and buttons, plus the keyboard
+// map (1-5 play a card, Space/Enter confirms, R restarts a finished
+// duel, H help, M mute). Handlers live in main.js; this file only
+// translates gestures into callback names.
+
+export function bindDuelControls(handlers) {
+  const on = (selector, eventName, callback) => {
+    const element = document.querySelector(selector);
+    if (element) element.addEventListener(eventName, callback);
+  };
+  on('#start-btn', 'click', handlers.onStart);
+  on('#end-turn-btn', 'click', handlers.onEndTurn);
+  on('#restart-btn', 'click', handlers.onRestart);
+  on('#again-btn', 'click', handlers.onRestart);
+  on('#help-btn', 'click', handlers.onToggleHelp);
+  on('#help-close-btn', 'click', handlers.onToggleHelp);
+  on('#mute-btn', 'click', handlers.onToggleMute);
+
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    const key = event.key;
+    if (key >= '1' && key <= '6') {
+      handlers.onCardKey(Number(key) - 1);
+    } else if (key === ' ' || key === 'Enter') {
+      event.preventDefault();
+      handlers.onConfirm();
+    } else if (key === 'r' || key === 'R') {
+      handlers.onRestartKey();
+    } else if (key === 'h' || key === 'H') {
+      handlers.onToggleHelp();
+    } else if (key === 'm' || key === 'M') {
+      handlers.onToggleMute();
+    }
+  });
+}
+
+export function bindHandClicks(handElement, onPickUid) {
+  handElement.addEventListener('click', (event) => {
+    const cardElement = event.target.closest('[data-card-uid]');
+    if (cardElement) onPickUid(cardElement.getAttribute('data-card-uid'));
+  });
+}

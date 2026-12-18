@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Duel — a card duel of sparks, shields and sly counters</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main id="game-root">
+  <div class="table-frame">
+    <section class="zone rival-zone" aria-label="Vesper, the rival">
+      <div class="duelist-bar rival-bar">
+        <div class="portrait" id="rival-portrait" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="portrait-svg">
+            <circle cx="32" cy="32" r="30" fill="#2b1a33"/>
+            <path d="M32 6c10 4 16 12 16 26 0 12-7 20-16 24C23 52 16 44 16 32c0-14 6-22 16-26z" fill="#4a2b57"/>
+            <path d="M32 20c3 7 10 10 10 18a10 10 0 1 1-20 0c0-6 4-9 6-12 1 4 2 5 4 6-1-4-1-8 0-12z" fill="#ff8a3d"/>
+            <circle cx="26" cy="34" r="2.4" fill="#ffd9a0"/>
+            <circle cx="38" cy="34" r="2.4" fill="#ffd9a0"/>
+          </svg>
+        </div>
+        <div class="duelist-info">
+          <h2>VESPER <span class="title-sm">the Ember Witch</span></h2>
+          <div class="hpbar rival-hp"><div class="hp-fill" id="rival-hp-fill"></div><span class="hp-text" id="rival-hp-text">30 / 30 HP</span></div>
+          <div class="status-row" id="rival-status"></div>
+        </div>
+        <div class="pile-card"><span>Deck</span><strong id="rival-deck-count">21</strong></div>
+      </div>
+      <div id="intent-box" class="intent intent-strike">
+        <span class="intent-kicker">Vesper intends</span>
+        <span id="intent-text">Vesper watches and waits.</span>
+      </div>
+      <div id="rival-hand" class="rival-hand" aria-label="Vesper's hand"></div>
+      <div id="rival-played" class="played-row" aria-label="Cards Vesper played"></div>
+    </section>
+
+    <section class="center-band" aria-label="Table center">
+      <div class="center-left">
+        <div id="round-label">Round 1</div>
+        <div id="chain-meter"></div>
+      </div>
+      <div class="log-wrap"><ol id="log-list"></ol></div>
+      <div class="center-right">
+        <div id="energy-row" class="energy-row"></div>
+        <div id="energy-text">3 energy</div>
+      </div>
+    </section>
+
+    <section class="zone player-zone" aria-label="Your side of the table">
+      <div id="player-played" class="played-row" aria-label="Cards you played this turn"></div>
+      <div id="player-hand" class="player-hand" aria-label="Your hand"></div>
+      <div class="duelist-bar player-bar">
+        <div class="portrait" id="player-portrait" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="portrait-svg">
+            <circle cx="32" cy="32" r="30" fill="#173f3d"/>
+            <path d="M32 8l18 11v22L32 54 14 41V19z" fill="#2e7f78"/>
+            <path d="M32 20l9 6v12l-9 6-9-6V26z" fill="#bff3ec"/>
+          </svg>
+        </div>
+        <div class="duelist-info">
+          <h2>YOU <span class="title-sm">the challenger</span></h2>
+          <div class="hpbar player-hp"><div class="hp-fill" id="player-hp-fill"></div><span class="hp-text" id="player-hp-text">30 / 30 HP</span></div>
+          <div class="status-row" id="player-status"></div>
+        </div>
+        <div class="pile-card"><span>Deck</span><strong id="player-deck-count">21</strong></div>
+        <div class="bar-buttons">
+          <button type="button" id="help-btn" class="round-btn" aria-label="How to play">?</button>
+          <button type="button" id="mute-btn" class="round-btn" aria-label="Toggle sound">&#9834;</button>
+          <button type="button" id="end-turn-btn" class="end-turn-btn" disabled>End turn</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="embers" class="embers" aria-hidden="true"></div>
+
+  <section id="title-screen" class="overlay title-screen">
+    <div class="title-card">
+      <svg viewBox="0 0 48 48" class="title-flame" aria-hidden="true"><path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z" fill="#ff8a3d"/></svg>
+      <h1>EMBERFALL<br>DUEL</h1>
+      <p class="tagline">A card duel of sparks, shields and sly counters.<br>Out-play Vesper, the Ember Witch — or burn.</p>
+      <div class="title-chips">
+        <span><b>Chain</b> same elements for bonuses</span>
+        <span><b>Kindle</b> a Flame, then strike free</span>
+        <span><b>Read</b> her intent, counter her plan</span>
+      </div>
+      <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
+      <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
+    </div>
+  </section>
+
+  <section id="end-screen" class="overlay end-screen win" hidden>
+    <div class="embers" id="end-embers" aria-hidden="true"></div>
+    <div class="end-card">
+      <h2 id="end-title">VICTORY</h2>
+      <p id="end-sub"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <button type="button" id="again-btn" class="big-btn">Duel again</button>
+      <p class="controls-hint">Press R to restart</p>
+    </div>
+  </section>
+
+  <aside id="help-panel" class="help-panel" hidden>
+    <button type="button" id="help-close-btn" class="round-btn help-close" aria-label="Close help">×</button>
+    <h3>How to play</h3>
+    <ul>
+      <li><b>Goal:</b> bring Vesper to 0 HP before she brings you there. You have 30 HP each.</li>
+      <li><b>Energy:</b> you refill energy gems each turn (3, growing to 6). Cards cost gems; 0-cost cards are always free.</li>
+      <li><b>Chain:</b> playing a second card of the same element in one turn empowers it. Watch the meter.</li>
+      <li><b>Kindling:</b> your next Flame card costs 0 and hits +3.</li>
+      <li><b>Burning:</b> flame strikes leave Burning stacks that bite at turn start. Tide Mend cleanses it.</li>
+      <li><b>Shield</b> soaks damage, then fades when your next turn begins.</li>
+      <li><b>Counterwave</b> reflects 5 — but only if she hit you last turn. Her intent banner tells you when.</li>
+      <li>Draw a fresh hand of 4 each turn. End your turn with <b>Space</b>.</li>
+    </ul>
+  </aside>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
