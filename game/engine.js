@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { LOCATIONS, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -24,6 +24,7 @@ function freshSide(name) {
     shield: 0,
     burn: 0,
     charge: 0,
+    powerUsed: false,
     energy: 3,
     deck: [],
     hand: [],
@@ -54,6 +55,7 @@ export function createDuel(seed, options) {
   state.rival.maxHp = rivalHp;
   state.rival.hp = rivalHp;
   state.rivalAggression = (options && options.aggression) || 0;
+  state.location = LOCATIONS[Math.floor(rng() * LOCATIONS.length)];
   state.player.rng = rng;
   state.rival.rng = rng;
   state.player.deck = buildDeck(rng);
@@ -92,14 +94,16 @@ export function opponentOf(state, side) {
   return side === state.player ? state.rival : state.player;
 }
 
-export function effectiveCost(side, card) {
+export function effectiveCost(state, side, card) {
   if (card.element === 'flame' && side.ctx.kindled) return 0;
-  return card.cost;
+  let cost = card.cost;
+  if (state && state.location && card.element === state.location.element) cost = Math.max(0, cost - 1);
+  return cost;
 }
 
-export function canPlayCard(side, card) {
+export function canPlayCard(state, side, card) {
   if (card.kind === 'sunfallSigil' && side.charge < 3) return false;
-  return side.energy >= effectiveCost(side, card);
+  return side.energy >= effectiveCost(state, side, card);
 }
 
 export function elementChainCount(side, elementKey) {
@@ -155,7 +159,7 @@ export function playCard(state, side, cardUid) {
   const handIndex = side.hand.findIndex((card) => card.uid === cardUid);
   if (handIndex === -1) return { ok: false, reason: 'not-in-hand', events };
   const card = side.hand[handIndex];
-  const cost = effectiveCost(side, card);
+  const cost = effectiveCost(state, side, card);
   if (side.energy < cost) return { ok: false, reason: 'not-enough-energy', events };
 
   const playedBeforeThisTurn = side.ctx.played.length;
@@ -199,17 +203,17 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'burstbloom': {
-      const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }
     case 'groveBloom': {
-      const drawn = drawCards(side, 2 + (hasAdvantage ? 1 : 0));
+      const drawn = drawCards(side, 2 + (hasAdvantage ? 1 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 1 : 0));
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
     case 'stoneGuard':
-      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind);
+      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind);
       break;
     case 'tideMend': {
       const wasBurning = side.burn > 0;
@@ -217,7 +221,7 @@ export function playCard(state, side, cardUid) {
         side.burn = 0;
         events.push({ type: 'cleansed', sourceKind: card.kind });
       }
-      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0), events, card.kind);
+      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
       gainShield(side, 2, events, card.kind);
       break;
     }
@@ -229,9 +233,20 @@ export function playCard(state, side, cardUid) {
       }
       break;
     case 'secondWind': {
-      healSide(side, 7 + (hasAdvantage ? 2 : 0), events, card.kind);
+      healSide(side, 7 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
       const drawn = drawCards(side, 1);
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    case 'rekindle': {
+      const previous = side.ctx.played.length >= 2 ? side.ctx.played[side.ctx.played.length - 2] : null;
+      if (previous && previous.kind !== 'sunfallSigil') {
+        side.hand.push(makeCard(previous.kind));
+        events.push({ type: 'returned', sourceKind: card.kind, cardName: previous.name });
+      } else {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
       break;
     }
     case 'sunfallSigil': {
@@ -246,6 +261,42 @@ export function playCard(state, side, cardUid) {
 
   checkDuelEnd(state, side, foe);
   return { ok: true, events, playedRecord };
+}
+
+export function rollLocation(state) {
+  const others = LOCATIONS.filter((loc) => !state.location || loc.kind !== state.location.kind);
+  state.location = others[Math.floor(state.rng() * others.length)];
+  return state.location;
+}
+
+export function useHeroPower(state, side) {
+  const events = [];
+  if (state.over || side.powerUsed || side.energy < 2) return { ok: false, events };
+  const foe = opponentOf(state, side);
+  side.powerUsed = true;
+  side.energy -= 2;
+  events.push({ type: 'hero-power', sourceKind: 'heroPower' });
+  dealDamage(side, foe, 3, events, 'heroPower');
+  checkDuelEnd(state, side, foe);
+  return { ok: true, events };
+}
+
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle'];
+
+export function draftChoices(state) {
+  const pool = [...REWARD_KINDS];
+  const choices = [];
+  for (let i = 0; i < 3; i++) {
+    const index = Math.floor(state.rng() * pool.length);
+    choices.push(pool.splice(index, 1)[0]);
+  }
+  return choices;
+}
+
+export function applyDraftChoice(side, kind) {
+  const card = makeCard(kind);
+  side.deck.push(card);
+  return card;
 }
 
 export function beginTurn(state, side) {
@@ -265,6 +316,7 @@ export function beginTurn(state, side) {
   }
   side.shield = 0;
   side.ctx = { played: [], kindled: false };
+  side.powerUsed = false;
   side.energy = energyForRound(state.round);
   if (!state.over) {
     discardHand(side);

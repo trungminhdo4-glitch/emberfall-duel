@@ -42,6 +42,13 @@ export const ELEMENTS = {
   },
 };
 
+export const LOCATIONS = [
+  { kind: 'ember-spring', name: 'Ember Spring', element: 'flame', text: 'Flame cards cost 1 less this round.' },
+  { kind: 'grove-hollow', name: 'Grove Hollow', element: 'grove', text: 'Grove Bloom draws +1 extra; Burstbloom hits +2.' },
+  { kind: 'stone-shrine', name: 'Stone Shrine', element: 'stone', text: 'Stone Guard gains +3 shield.' },
+  { kind: 'tide-pool', name: 'Tide Pool', element: 'tide', text: 'Tide healing restores +3 more.' },
+];
+
 export const CARD_LIBRARY = {
   kindling: {
     kind: 'kindling',
@@ -99,6 +106,13 @@ export const CARD_LIBRARY = {
     cost: 2,
     text: 'Heal 7 and draw 1 card. The tide turns.',
   },
+  rekindle: {
+    kind: 'rekindle',
+    name: 'Rekindle',
+    element: 'grove',
+    cost: 1,
+    text: 'Return the last card you played to your hand. If none, draw a card.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -112,7 +126,8 @@ const DECK_COUNTS = {
   kindling: 2,
   emberSnap: 4,
   burstbloom: 2,
-  groveBloom: 3,
+  groveBloom: 2,
+  rekindle: 2,
   stoneGuard: 4,
   tideMend: 3,
   counterwave: 2,

@@ -111,6 +111,8 @@ function scoreRivalCard(state, card) {
       return rival.hp <= 18 ? 22 - bias : 6 - bias;
     case 'secondWind':
       return rival.hp <= 16 ? 28 - bias : 7 - bias;
+    case 'rekindle':
+      return rival.ctx.played.length >= 1 ? 17 : 5;
     case 'sunfallSigil':
       return 38;
     default:
@@ -123,7 +125,7 @@ export function pickNextRivalCard(state) {
   let bestCard = null;
   let bestScore = -1;
   for (const card of rival.hand) {
-    if (!canPlayCard(rival, card)) continue;
+    if (!canPlayCard(state, rival, card)) continue;
     const score = scoreRivalCard(state, card);
     if (score > bestScore) {
       bestScore = score;

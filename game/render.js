@@ -3,8 +3,8 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { elementDef } from './cards.js';
-import { canPlayCard, energyForRound } from './engine.js';
+import { CARD_LIBRARY, elementDef } from './cards.js';
+import { canPlayCard, effectiveCost, energyForRound } from './engine.js';
 
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
@@ -40,6 +40,10 @@ export function cacheElements() {
     embers: byId('embers'),
     helpPanel: byId('help-panel'),
     muteBtn: byId('mute-btn'),
+    powerBtn: byId('power-btn'),
+    locationBanner: byId('location-banner'),
+    rewardScreen: byId('reward-screen'),
+    rewardChoices: byId('reward-choices'),
   };
 }
 
@@ -133,8 +137,8 @@ export function renderAll(els, state, ui) {
   const playerTurn = ui.started && !state.over && state.turn === 'player' && !ui.busy;
   els.playerHand.innerHTML = player.hand
     .map((card, index) => {
-      const effCost = card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled ? 0 : card.cost;
-      const playable = playerTurn && canPlayCard(player, card);
+      const effCost = effectiveCost(state, player, card);
+      const playable = playerTurn && canPlayCard(state, player, card);
       let classes = 'hand-card el-' + card.element;
       if (playable) classes += ' playable';
       else if (ui.started && !state.over) classes += ' unaffordable';
@@ -190,7 +194,15 @@ export function renderAll(els, state, ui) {
     els.intentBox.style.display = 'none';
   }
 
-  const recentLog = state.log.slice(-5);
+  if (state.location && els.locationBanner) {
+    els.locationBanner.textContent = state.location.name + ' — ' + state.location.text;
+    els.locationBanner.style.borderColor = elementDef(state.location.element).color;
+    els.locationBanner.style.display = '';
+  } else if (els.locationBanner) {
+    els.locationBanner.style.display = 'none';
+  }
+
+  const recentLog = state.log.slice(-3);
   els.logList.innerHTML = recentLog
     .map((entry) => '<li class="log-' + entry.tone + '">' + entry.text + '</li>')
     .join('');
@@ -207,6 +219,26 @@ export function renderAll(els, state, ui) {
   } else {
     els.endTurnBtn.disabled = false;
     els.endTurnBtn.textContent = 'End turn';
+  }
+
+  if (els.powerBtn) {
+    const powerReady = ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.rewardChoices && !player.powerUsed && player.energy >= 2;
+    els.powerBtn.disabled = !powerReady;
+    els.powerBtn.textContent = player.powerUsed ? 'Spark spent' : '✦ Spark · 2';
+    els.powerBtn.classList.toggle('spent', !!player.powerUsed);
+  }
+
+  if (ui.rewardChoices && ui.rewardChoices.length > 0) {
+    els.rewardScreen.hidden = false;
+    els.rewardChoices.innerHTML = ui.rewardChoices
+      .map((kind) => {
+        const def = CARD_LIBRARY[kind];
+        const pseudo = { uid: 'reward-' + kind, kind, name: def.name, element: def.element, cost: def.cost, text: def.text };
+        return '<button type="button" class="reward-choice" data-reward-kind="' + kind + '" aria-label="Draft ' + def.name + '">' + cardHtml(pseudo, { effectiveCost: def.cost }) + '</button>';
+      })
+      .join('');
+  } else {
+    els.rewardScreen.hidden = true;
   }
 
   els.root.classList.toggle('ended-win', state.over && state.winner === player);

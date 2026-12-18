@@ -6,10 +6,14 @@
 
 import {
   addLog,
+  applyDraftChoice,
   beginTurn,
   createDuel,
+  draftChoices,
   endTurn,
   playCard,
+  rollLocation,
+  useHeroPower,
 } from './engine.js';
 import { pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
 import { cacheElements, renderAll, renderEndOverlay } from './render.js';
@@ -22,7 +26,7 @@ import {
   sleep,
   spawnEmbers,
 } from './fx.js';
-import { makeCard } from './cards.js';
+import { LOCATIONS, makeCard } from './cards.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -33,10 +37,12 @@ const endEmbers = document.getElementById('end-embers');
 
 let state = createDuel(shotSeed);
 let finishing = false;
+let rewardResolve = null;
 const ui = {
   started: false,
   busy: false,
   difficulty: 'adept',
+  rewardChoices: null,
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -108,6 +114,13 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, 'Sun Charge full — Sunfall Sigil is ready!', 'good');
         playSound('heal');
         break;
+      case 'hero-power':
+        addLog(state, (isPlayerSide(actorSide) ? 'You loose' : 'Vesper looses') + ' Spark Lance!', toneFor(actorSide));
+        playSound('burn');
+        break;
+      case 'returned':
+        addLog(state, 'Rekindle returns ' + event.cardName + ' to hand!', toneFor(actorSide));
+        break;
       case 'advantage': {
         const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
         addLog(state, cap(event.element) + ' beats ' + cap(event.vs) + ' — advantage!', 'good');
@@ -150,6 +163,39 @@ async function finishDuel() {
     addLog(state, 'Defeat. Vesper wins this duel.', 'bad');
   }
   refresh();
+}
+
+function waitForRewardPick() {
+  return new Promise((resolve) => {
+    rewardResolve = resolve;
+  });
+}
+
+function pickReward(kind) {
+  if (!ui.rewardChoices || !ui.rewardChoices.includes(kind)) return;
+  const card = applyDraftChoice(state.player, kind);
+  ui.rewardChoices = null;
+  addLog(state, 'You draft ' + card.name + ' onto your deck.', 'good');
+  playSound('draw');
+  refresh();
+  if (rewardResolve) {
+    const resolve = rewardResolve;
+    rewardResolve = null;
+    resolve();
+  }
+}
+
+async function playHeroPower() {
+  if (!ui.started || ui.busy || state.over || state.turn !== 'player' || ui.rewardChoices) return;
+  const result = useHeroPower(state, state.player);
+  if (!result.ok) {
+    shakeElement(els.powerBtn);
+    refresh();
+    return;
+  }
+  describeEvents(state.player, state.rival, result.events);
+  refresh();
+  if (state.over) await finishDuel();
 }
 
 async function playPlayerCard(cardUid) {
@@ -200,8 +246,29 @@ async function runRivalTurn() {
     return;
   }
 
+  if (state.rival.energy >= 2 && !state.rival.powerUsed) {
+    const powerResult = useHeroPower(state, state.rival);
+    if (powerResult.ok) {
+      describeEvents(state.rival, state.player, powerResult.events);
+      refresh();
+      await sleep(700);
+      if (state.over) {
+        await finishDuel();
+        return;
+      }
+    }
+  }
+
   endTurn(state.rival);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state)[0]);
+  addLog(state, 'Vesper drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
+  const newLocation = rollLocation(state);
+  addLog(state, 'The table shifts: ' + newLocation.name + ' — ' + newLocation.text, 'info');
+  ui.rewardChoices = draftChoices(state);
+  addLog(state, 'Draft a card onto your deck.', 'info');
+  refresh();
+  await waitForRewardPick();
   state.turn = 'player';
   const playerBurnEvents = beginTurn(state, state.player);
   ui.playerPlayedDisplay = [];
@@ -236,12 +303,16 @@ function startDuel(seed) {
   finishing = false;
   ui.started = true;
   ui.busy = false;
+  ui.rewardChoices = null;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
   els.endScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
   els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
+  // A reward wait left pending by a restart is simply abandoned: its
+  // promise never resolves, so the old turn coroutine cannot resume
+  // into the new duel.
   addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
@@ -288,6 +359,7 @@ function stagePlayState() {
   state.rival.wasHitByFoe = true;
   state.rival.lastPlayedElement = 'grove';
   state.player.lastPlayedElement = 'grove';
+  state.location = LOCATIONS.find((loc) => loc.kind === 'ember-spring');
   state.rival.hand = ['counterwave', 'emberSnap', 'stoneGuard', 'burstbloom'].map((kind) => makeCard(kind));
   ui.playerPlayedDisplay = [...played];
   ui.rivalPlayedDisplay = [
@@ -354,9 +426,15 @@ bindDuelControls({
     if (ui.started) startDuel(freshSeed());
   },
   onCardKey: (index) => {
+    if (ui.rewardChoices) {
+      const kind = ui.rewardChoices[index];
+      if (kind) pickReward(kind);
+      return;
+    }
     const card = state.player.hand[index];
     if (card) void playPlayerCard(card.uid);
   },
+  onHeroPower: () => { void playHeroPower(); },
   onConfirm: () => {
     if (!ui.started) startDuel(freshSeed());
     else if (state.over) startDuel(freshSeed());
@@ -366,6 +444,10 @@ bindDuelControls({
   onToggleMute: toggleMute,
 });
 bindHandClicks(els.playerHand, (uid) => { void playPlayerCard(uid); });
+els.rewardChoices.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-reward-kind]');
+  if (btn) pickReward(btn.getAttribute('data-reward-kind'));
+});
 
 document.querySelectorAll('.diff-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
