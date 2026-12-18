@@ -21,6 +21,9 @@ function strikeBreakdown(hand, energy, charge) {
     } else if (card.kind === 'burstbloom') {
       power += 5 + 2 * playedElements.length;
       spent += cost;
+    } else if (card.kind === 'cinderWaltz') {
+      power += playedElements.length >= 2 ? 6 : 2;
+      spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
@@ -113,6 +116,8 @@ function scoreRivalCard(state, card) {
       return 21 + chain * 7 + (rival.ctx.kindled ? 9 : 0) + bias;
     case 'burstbloom':
       return 12 + rival.ctx.played.length * 8 + bias;
+    case 'cinderWaltz':
+      return (rival.ctx.played.length >= 2 ? 36 : 12) + (rival.ctx.kindled ? 6 : 0) + bias;
     case 'counterwave':
       return rival.wasHitByFoe ? 33 : 7;
     case 'groveBloom':

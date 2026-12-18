@@ -71,6 +71,13 @@ export const CARD_LIBRARY = {
     cost: 2,
     text: 'Deal 5, plus 2 for each card you already played this turn.',
   },
+  cinderWaltz: {
+    kind: 'cinderWaltz',
+    name: 'Cinder Waltz',
+    element: 'flame',
+    cost: 1,
+    text: 'Deal 2. If you already played 2+ cards this turn, deal 4 more and set Burning 2.',
+  },
   groveBloom: {
     kind: 'groveBloom',
     name: 'Grove Bloom',
@@ -140,6 +147,7 @@ const DECK_COUNTS = {
   kindling: 2,
   emberSnap: 4,
   burstbloom: 2,
+  cinderWaltz: 2,
   groveBloom: 2,
   rekindle: 2,
   stoneGuard: 4,

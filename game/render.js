@@ -4,7 +4,7 @@
 // every number here comes from engine.js state or rival.js intent.
 
 import { CARD_LIBRARY, elementDef } from './cards.js';
-import { canPlayCard, effectiveCost, energyForRound } from './engine.js';
+import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
@@ -72,11 +72,16 @@ function costBadgeHtml(cost) {
 export function cardHtml(card, options) {
   const def = elementDef(card.element);
   const badges = [];
+  const impact = options.impact || null;
+  // The exact-number badge goes first and subsumes the state badges behind
+  // it (its number already includes chain, advantage and counter bonuses),
+  // so a hand card never needs more than two badge rows.
+  if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
-  if (options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
-  if (options.counterReady) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
-  if (options.sunReady) badges.push('<span class="card-badge badge-kindled">SUN CHARGE READY</span>');
-  if (options.advantage) badges.push('<span class="card-badge badge-advantage">ADVANTAGE</span>');
+  if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
+  if (options.counterReady && !impact) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
+  if (options.sunReady && !impact) badges.push('<span class="card-badge badge-kindled">SUN CHARGE READY</span>');
+  if (options.advantage && !impact) badges.push('<span class="card-badge badge-advantage">ADVANTAGE</span>');
   const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
   return (
     '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
@@ -149,6 +154,7 @@ export function renderAll(els, state, ui) {
         'aria-label="Play ' + card.name + '">' +
         cardHtml(card, {
           effectiveCost: effCost,
+          impact: ui.started && !state.over ? previewCardImpact(state, player, card) : null,
           chainCount: ui.started && card.kind !== 'sunfallSigil' ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
           counterReady,

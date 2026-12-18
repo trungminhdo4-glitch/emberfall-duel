@@ -111,6 +111,42 @@ export function elementChainCount(side, elementKey) {
   return side.ctx.played.filter((played) => played.element === elementKey).length;
 }
 
+// Read-only preview of what playing this card right now would do — the
+// number the hand badge shows, so a play reads as a decision before it is
+// made. Mirrors the playCard formulas; playCard stays authoritative and
+// nothing here mutates state.
+export function previewCardImpact(state, side, card) {
+  const foe = opponentOf(state, side);
+  const chainCount = elementChainCount(side, card.element);
+  const kindledBonus = card.element === 'flame' && side.ctx.kindled && card.kind !== 'kindling';
+  const hasAdvantage =
+    elementDef(card.element).strongVs === foe.lastPlayedElement && card.kind !== 'kindling' && card.kind !== 'rekindle';
+  const playedBefore = side.ctx.played.length;
+  const atLocation = (locKind) => Boolean(state.location && state.location.kind === locKind);
+  switch (card.kind) {
+    case 'emberSnap':
+      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'burstbloom':
+      return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    case 'cinderWaltz':
+      return { label: 'HITS', amount: 2 + (playedBefore >= 2 ? 4 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'sunfallSigil':
+      return side.charge >= 3 ? { label: 'HITS', amount: 9 + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) } : null;
+    case 'counterwave':
+      return side.wasHitByFoe ? { label: 'REFLECTS', amount: 5 } : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) };
+    case 'wardbreaker':
+      return { label: 'HITS', amount: 2 + (hasAdvantage ? 2 : 0) };
+    case 'tideMend':
+      return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) };
+    case 'secondWind':
+      return { label: 'HEALS', amount: 7 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) };
+    case 'stoneGuard':
+      return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) };
+    default:
+      return null;
+  }
+}
+
 function dealDamage(attacker, defender, amount, events, sourceKind) {
   if (amount <= 0) return;
   const blocked = Math.min(defender.shield, amount);
@@ -208,6 +244,15 @@ export function playCard(state, side, cardUid) {
     case 'burstbloom': {
       const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'cinderWaltz': {
+      const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      if (playedBeforeThisTurn >= 2) {
+        foe.burn += 2;
+        events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
+      }
       break;
     }
     case 'groveBloom': {

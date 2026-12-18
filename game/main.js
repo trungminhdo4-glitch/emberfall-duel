@@ -332,6 +332,7 @@ function startDuel(seed) {
   els.endScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
   els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
+  els.playerPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
   // Turn coroutines from the previous duel are abandoned: the
   // generation token makes them bail at their next await, and a
   // reward wait left pending never resolves at all.
@@ -365,7 +366,7 @@ function stagePlayState() {
   state.player.energy = 4;
   state.player.charge = 3;
   state.player.wasHitByFoe = true;
-  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'wardbreaker'].map((kind) => makeCard(kind));
+  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'cinderWaltz'].map((kind) => makeCard(kind));
   const played = [
     playedRecordOf('kindling', 0, false),
     playedRecordOf('emberSnap', 1, true),
@@ -395,6 +396,10 @@ function stagePlayState() {
   stagedFloat.className = 'float-num bad staged-float';
   stagedFloat.textContent = '-9';
   els.rivalPortrait.appendChild(stagedFloat);
+  const stagedShield = document.createElement('span');
+  stagedShield.className = 'float-num shield staged-float';
+  stagedShield.textContent = '+4 SHIELD';
+  els.playerPortrait.appendChild(stagedShield);
   els.titleScreen.hidden = true;
 }
 

@@ -19,6 +19,8 @@ body {
   min-height: 640px;
   overflow: hidden;
   background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.016) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 2px, transparent 2px 4px),
     radial-gradient(ellipse 90% 55% at 50% 42%, rgba(255, 150, 60, 0.16), transparent 60%),
     radial-gradient(ellipse 120% 90% at 50% 110%, rgba(46, 127, 120, 0.25), transparent 55%),
     linear-gradient(180deg, #0d2f31 0%, #0a2426 45%, #081a1c 100%);
@@ -226,6 +228,7 @@ body {
 }
 .hand-card .card-face { padding-bottom: 26px; }
 #rival-portrait .staged-float { animation: none; opacity: 1; top: -4px; left: 72%; font-size: 28px; }
+#player-portrait .staged-float { animation: none; opacity: 1; top: -27px; left: -2px; transform: none; font-size: 17px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
 .hand-card.playable:hover, .hand-card.playable:focus-visible {
   transform: rotate(0deg) translateY(-18px) scale(1.06);
   z-index: 3;
@@ -302,7 +305,7 @@ body {
 }
 .card-name {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   text-align: center;
   line-height: 1.1;
@@ -332,6 +335,7 @@ body {
 .badge-chain { background: #2e7fd1; }
 .badge-counter { background: #7b5cd6; animation: burnPulse 0.9s ease-in-out infinite; }
 .badge-advantage { background: #2e9e5b; }
+.badge-impact { background: #b3541e; box-shadow: inset 0 0 0 1px rgba(255, 230, 180, 0.55); }
 
 /* ---------- center band ---------- */
 .center-band {
@@ -664,4 +668,36 @@ body {
   10% { opacity: 1; }
   90% { opacity: 0.9; }
   100% { opacity: 0; transform: translate3d(var(--drift, 20px), 108vh, 0) rotate(260deg); }
+}
+
+/* ---------- compact table for short desktop windows (e.g. 1280x720) ---------- */
+@media (max-height: 800px) {
+  .table-frame { padding: 5px 12px 4px; }
+  .duelist-bar { min-height: 42px; gap: 10px; }
+  .portrait { width: 42px; height: 42px; }
+  .duelist-info h2 { font-size: 16px; margin-bottom: 2px; }
+  .hpbar { height: 20px; }
+  .status-row { min-height: 16px; margin-top: 2px; }
+  .intent { padding: 3px 14px; font-size: 13px; margin-top: 4px; }
+  .rival-hand { height: 24px; }
+  .mini-back { width: 46px; height: 60px; }
+  .played-row { min-height: 68px; }
+  .played-card { width: 62px; height: 78px; }
+  .played-card .card-face { transform: scale(0.35); }
+  .center-band { gap: 10px; }
+  #round-label { font-size: 17px; }
+  .log-wrap { min-height: 44px; padding: 3px 9px; }
+  #log-list { font-size: 11.5px; }
+  .player-hand { min-height: 206px; gap: 10px; }
+  .hand-card { width: 148px; height: 214px; }
+  .card-name { font-size: 17px; }
+  .card-art { margin: 2px 0 0; }
+  .card-art-icon { width: 40px; height: 40px; }
+  .card-text { font-size: 11px; line-height: 1.28; margin-top: 2px; }
+  .card-badge { font-size: 9.5px; padding: 2px 6px; }
+  .pile-card strong { font-size: 16px; }
+  .end-turn-btn { padding: 10px 20px; font-size: 14px; }
+}
+@media (max-height: 800px) and (max-width: 1100px) {
+  .center-band { grid-template-columns: 200px 1fr 150px; }
 }
