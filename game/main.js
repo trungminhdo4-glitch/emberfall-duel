@@ -37,6 +37,7 @@ const endEmbers = document.getElementById('end-embers');
 
 let state = createDuel(shotSeed);
 let finishing = false;
+let duelGeneration = 0;
 let rewardResolve = null;
 const ui = {
   started: false,
@@ -121,6 +122,15 @@ function describeEvents(actorSide, foeSide, events) {
       case 'returned':
         addLog(state, 'Rekindle returns ' + event.cardName + ' to hand!', toneFor(actorSide));
         break;
+      case 'pact':
+        floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
+        addLog(state, (isPlayerSide(actorSide) ? 'You pay' : 'Vesper pays') + ' 3 HP for power!', toneFor(actorSide));
+        break;
+      case 'shield-stripped':
+        if (event.amount > 0) {
+          addLog(state, (isPlayerSide(actorSide) ? 'You strip' : 'Vesper strips') + ' ' + event.amount + ' shield!', toneFor(actorSide));
+        }
+        break;
       case 'advantage': {
         const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
         addLog(state, cap(event.element) + ' beats ' + cap(event.vs) + ' — advantage!', 'good');
@@ -147,10 +157,12 @@ function describeBurnTick(side, events) {
 
 async function finishDuel() {
   if (finishing) return;
+  const generation = duelGeneration;
   finishing = true;
   ui.busy = false;
   refresh();
   await sleep(850);
+  if (generation !== duelGeneration) return;
   renderEndOverlay(els, state);
   els.endScreen.hidden = false;
   if (state.winner === state.player) {
@@ -214,6 +226,8 @@ async function playPlayerCard(cardUid) {
 }
 
 async function runRivalTurn() {
+  const generation = duelGeneration;
+  const isStale = () => generation !== duelGeneration;
   ui.busy = true;
   ui.rivalPlayedDisplay = [];
   state.turn = 'rival';
@@ -221,6 +235,7 @@ async function runRivalTurn() {
   addLog(state, rivalTaunt(state), 'rival');
   refresh();
   await sleep(520);
+  if (isStale()) return;
 
   const burnEvents = beginTurn(state, state.rival);
   describeBurnTick(state.rival, burnEvents);
@@ -230,6 +245,7 @@ async function runRivalTurn() {
     return;
   }
   await sleep(620);
+  if (isStale()) return;
 
   for (let step = 0; step < 8 && !state.over; step++) {
     const chosen = pickNextRivalCard(state);
@@ -240,6 +256,7 @@ async function runRivalTurn() {
     describeEvents(state.rival, state.player, result.events);
     refresh();
     await sleep(800);
+    if (isStale()) return;
   }
   if (state.over) {
     await finishDuel();
@@ -252,6 +269,7 @@ async function runRivalTurn() {
       describeEvents(state.rival, state.player, powerResult.events);
       refresh();
       await sleep(700);
+      if (isStale()) return;
       if (state.over) {
         await finishDuel();
         return;
@@ -269,6 +287,7 @@ async function runRivalTurn() {
   addLog(state, 'Draft a card onto your deck.', 'info');
   refresh();
   await waitForRewardPick();
+  if (isStale()) return;
   state.turn = 'player';
   const playerBurnEvents = beginTurn(state, state.player);
   ui.playerPlayedDisplay = [];
@@ -282,10 +301,12 @@ async function runRivalTurn() {
 
 async function endPlayerTurn() {
   if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
   endTurn(state.player);
   refresh();
   await sleep(420);
+  if (generation !== duelGeneration) return;
   await runRivalTurn();
 }
 
@@ -294,6 +315,7 @@ function freshSeed() {
 }
 
 function startDuel(seed) {
+  duelGeneration += 1;
   const difficulties = {
     apprentice: { rivalHp: 26, aggression: -4 },
     adept: { rivalHp: 30, aggression: 0 },
@@ -310,9 +332,9 @@ function startDuel(seed) {
   els.endScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
   els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
-  // A reward wait left pending by a restart is simply abandoned: its
-  // promise never resolves, so the old turn coroutine cannot resume
-  // into the new duel.
+  // Turn coroutines from the previous duel are abandoned: the
+  // generation token makes them bail at their next await, and a
+  // reward wait left pending never resolves at all.
   addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
@@ -343,7 +365,7 @@ function stagePlayState() {
   state.player.energy = 4;
   state.player.charge = 3;
   state.player.wasHitByFoe = true;
-  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'tideMend'].map((kind) => makeCard(kind));
+  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'wardbreaker'].map((kind) => makeCard(kind));
   const played = [
     playedRecordOf('kindling', 0, false),
     playedRecordOf('emberSnap', 1, true),

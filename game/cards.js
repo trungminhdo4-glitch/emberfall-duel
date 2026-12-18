@@ -1,7 +1,7 @@
-// Card definitions for Emberfall Duel: the eight card kinds, the four
-// elements (each told apart by colour AND shape), and the 21-card deck
-// both duelists draw from. Pure data plus small builders — the engine
-// resolves what each kind does.
+// Card definitions for Emberfall Duel: the ten card kinds, the four
+// elements (each told apart by colour AND shape), the rotating table
+// locations, and the 24-card deck both duelists draw from. Pure data
+// plus small builders — the engine resolves what each kind does.
 
 export const ELEMENTS = {
   flame: {
@@ -111,7 +111,21 @@ export const CARD_LIBRARY = {
     name: 'Rekindle',
     element: 'grove',
     cost: 1,
-    text: 'Return the last card you played to your hand. If none, draw a card.',
+    text: 'Return the last card you played to your hand. Sunfall Sigil cannot return — draw a card instead. If none, draw a card.',
+  },
+  ashenPact: {
+    kind: 'ashenPact',
+    name: 'Ashen Pact',
+    element: 'stone',
+    cost: 0,
+    text: 'Lose 3 HP. Gain 2 energy and draw a card. Needs more than 3 HP.',
+  },
+  wardbreaker: {
+    kind: 'wardbreaker',
+    name: 'Wardbreaker',
+    element: 'tide',
+    cost: 2,
+    text: 'Strip all shield from the enemy duelist, then deal 2.',
   },
   sunfallSigil: {
     kind: 'sunfallSigil',
@@ -129,9 +143,10 @@ const DECK_COUNTS = {
   groveBloom: 2,
   rekindle: 2,
   stoneGuard: 4,
-  tideMend: 3,
+  tideMend: 2,
   counterwave: 2,
-  secondWind: 1,
+  ashenPact: 2,
+  wardbreaker: 2,
 };
 
 let nextCardUid = 1;

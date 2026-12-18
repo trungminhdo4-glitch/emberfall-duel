@@ -96,7 +96,7 @@ function playedRowHtml(playedRecords, flipClass) {
       return (
         '<div class="played-card ' + flipClass + '" style="--play-index:' + index + '">' +
         cardHtml(copy, {
-          effectiveCost: copy.kindledBonus ? 0 : copy.cost,
+          effectiveCost: typeof copy.costPaid === 'number' ? copy.costPaid : copy.kindledBonus ? 0 : copy.cost,
           chainCount: copy.chainCount || 0,
           kindledBonus: !!copy.kindledBonus,
           counterReady: false,
@@ -153,7 +153,7 @@ export function renderAll(els, state, ui) {
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
           counterReady,
           sunReady: card.kind === 'sunfallSigil' && player.charge >= 3,
-          advantage: card.kind !== 'sunfallSigil' && elementDef(card.element).strongVs === rival.lastPlayedElement,
+          advantage: card.kind !== 'sunfallSigil' && card.kind !== 'kindling' && card.kind !== 'rekindle' && elementDef(card.element).strongVs === rival.lastPlayedElement,
         }) +
         '<span class="key-hint">' + (index + 1) + '</span>' +
         '</button>'

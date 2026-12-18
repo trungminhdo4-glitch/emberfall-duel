@@ -103,6 +103,7 @@ export function effectiveCost(state, side, card) {
 
 export function canPlayCard(state, side, card) {
   if (card.kind === 'sunfallSigil' && side.charge < 3) return false;
+  if (card.kind === 'ashenPact' && side.hp <= 3) return false;
   return side.energy >= effectiveCost(state, side, card);
 }
 
@@ -161,6 +162,7 @@ export function playCard(state, side, cardUid) {
   const card = side.hand[handIndex];
   const cost = effectiveCost(state, side, card);
   if (side.energy < cost) return { ok: false, reason: 'not-enough-energy', events };
+  if (card.kind === 'ashenPact' && side.hp <= 3) return { ok: false, reason: 'too-weak', events };
 
   const playedBeforeThisTurn = side.ctx.played.length;
   const chainCount = elementChainCount(side, card.element);
@@ -168,13 +170,14 @@ export function playCard(state, side, cardUid) {
   if (kindledBonus) side.ctx.kindled = false;
   const hasAdvantage = elementDef(card.element).strongVs === foe.lastPlayedElement;
   side.lastPlayedElement = card.element;
+  const advantageApplies = hasAdvantage && card.kind !== 'kindling' && card.kind !== 'rekindle';
 
   side.hand.splice(handIndex, 1);
   side.energy -= cost;
-  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn, advantage: hasAdvantage };
+  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
   side.stats.cardsPlayed += 1;
-  if (hasAdvantage) side.stats.advantages += 1;
+  if (advantageApplies) side.stats.advantages += 1;
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
@@ -186,7 +189,7 @@ export function playCard(state, side, cardUid) {
     }
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
-  if (hasAdvantage) {
+  if (advantageApplies) {
     events.push({ type: 'advantage', sourceKind: card.kind, element: card.element, vs: foe.lastPlayedElement });
   }
 
@@ -236,6 +239,21 @@ export function playCard(state, side, cardUid) {
       healSide(side, 7 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
       const drawn = drawCards(side, 1);
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    case 'ashenPact': {
+      side.hp -= 3;
+      side.energy += 2 + (hasAdvantage ? 1 : 0);
+      events.push({ type: 'pact', sourceKind: card.kind, amount: 3 });
+      const drawn = drawCards(side, 1);
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    case 'wardbreaker': {
+      const stripped = foe.shield;
+      foe.shield = 0;
+      events.push({ type: 'shield-stripped', sourceKind: card.kind, amount: stripped });
+      dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind);
       break;
     }
     case 'rekindle': {

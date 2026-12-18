@@ -7,7 +7,7 @@
 
 import { canPlayCard, elementChainCount, energyForRound } from './engine.js';
 
-export function roughStrikePower(hand, energy) {
+function strikeBreakdown(hand, energy, charge) {
   let power = 0;
   let spent = 0;
   const playedElements = [];
@@ -24,11 +24,26 @@ export function roughStrikePower(hand, energy) {
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
+    } else if (card.kind === 'sunfallSigil' && charge >= 3) {
+      power += 9;
+      spent += cost;
     }
     playedElements.push(card.kind === 'kindling' ? 'flame' : card.element);
     if (card.kind === 'kindling') spent += cost;
   }
-  return power;
+  return { power, spent };
+}
+
+export function roughStrikePower(hand, energy, charge) {
+  return strikeBreakdown(hand, energy, charge || 0).power;
+}
+
+export function rivalLethalPower(state) {
+  const rival = state.rival;
+  const energy = energyForRound(state.round);
+  const breakdown = strikeBreakdown(rival.hand, energy, rival.charge);
+  const spark = energy - breakdown.spent >= 2 ? 3 : 0;
+  return breakdown.power + spark;
 }
 
 export function previewIntent(state) {
@@ -37,8 +52,8 @@ export function previewIntent(state) {
   const rivalKinds = rival.hand.map((card) => card.kind);
   // Her hand is read with next turn's refreshed energy: during the
   // player's turn her spent energy says nothing about her coming turn.
-  const rivalStrike = roughStrikePower(rival.hand, energyForRound(state.round));
-  const playerStrike = roughStrikePower(player.hand, player.energy);
+  const rivalStrike = rivalLethalPower(state);
+  const playerStrike = roughStrikePower(player.hand, player.energy, player.charge);
 
   if (rivalStrike >= player.hp + player.shield && rivalStrike > 0) {
     return {
@@ -111,6 +126,10 @@ function scoreRivalCard(state, card) {
       return rival.hp <= 18 ? 22 - bias : 6 - bias;
     case 'secondWind':
       return rival.hp <= 16 ? 28 - bias : 7 - bias;
+    case 'ashenPact':
+      return rival.hp > 14 && rival.hand.some((held) => held.cost >= 2) ? 26 : 8;
+    case 'wardbreaker':
+      return player.shield >= 4 ? 30 : 8;
     case 'rekindle':
       return rival.ctx.played.length >= 1 ? 17 : 5;
     case 'sunfallSigil':
