@@ -103,6 +103,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'kindled':
         addLog(state, (isPlayerSide(actorSide) ? 'Your' : "Vesper's") + ' next Flame is kindled — free and +3!', 'info');
         break;
+      case 'sunfall-ready':
+        addLog(state, 'Sun Charge full — Sunfall Sigil is ready!', 'good');
+        playSound('heal');
+        break;
       case 'draw':
         if (event.amount > 0) playSound('draw');
         break;
@@ -225,6 +229,7 @@ function startDuel(seed) {
   els.titleScreen.hidden = true;
   els.endScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
+  els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
   addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
   refresh();
@@ -248,30 +253,39 @@ function playedRecordOf(kind, chainCount, kindledBonus) {
 function stagePlayState() {
   state.turn = 'player';
   state.round = 4;
-  state.player.hp = 22;
+  state.player.hp = 18;
   state.player.shield = 4;
   state.player.burn = 0;
   state.player.energy = 4;
+  state.player.charge = 3;
   state.player.wasHitByFoe = true;
-  state.player.hand = ['kindling', 'emberSnap', 'stoneGuard', 'counterwave', 'tideMend'].map((kind) => makeCard(kind));
-  const played = [playedRecordOf('groveBloom', 0), playedRecordOf('stoneGuard', 0)];
+  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'tideMend'].map((kind) => makeCard(kind));
+  const played = [
+    playedRecordOf('kindling', 0, false),
+    playedRecordOf('emberSnap', 1, true),
+    playedRecordOf('burstbloom', 1, false),
+  ];
   state.player.ctx.played = played;
-  state.player.ctx.kindled = true;
+  state.player.ctx.kindled = false;
   state.player.stats.bestTurnCards = 4;
-  state.rival.hp = 14;
+  state.rival.hp = 8;
   state.rival.shield = 0;
-  state.rival.burn = 2;
+  state.rival.burn = 3;
   state.rival.energy = 4;
   state.rival.wasHitByFoe = true;
-  if (state.rival.hand.length > 0) state.rival.hand[0] = makeCard('counterwave');
+  state.rival.hand = ['counterwave', 'emberSnap', 'stoneGuard', 'burstbloom'].map((kind) => makeCard(kind));
   ui.playerPlayedDisplay = [...played];
   ui.rivalPlayedDisplay = [
     playedRecordOf('emberSnap', 0, true),
     playedRecordOf('stoneGuard', 0),
   ];
   addLog(state, 'Vesper plays Ember Snap — KINDLED +3!', 'rival');
-  addLog(state, 'Vesper is Burning 2.', 'bad');
-  addLog(state, 'You draw a strong hand. Counterwave is ready.', 'good');
+  addLog(state, 'You play Burstbloom third — 9 damage!', 'player');
+  addLog(state, 'Sun Charge full — Sunfall Sigil in hand. Vesper is Burning 3.', 'good');
+  const stagedFloat = document.createElement('span');
+  stagedFloat.className = 'float-num bad staged-float';
+  stagedFloat.textContent = '-9';
+  els.rivalPortrait.appendChild(stagedFloat);
   els.titleScreen.hidden = true;
 }
 

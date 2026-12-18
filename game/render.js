@@ -4,7 +4,7 @@
 // every number here comes from engine.js state or rival.js intent.
 
 import { elementDef } from './cards.js';
-import { energyForRound } from './engine.js';
+import { canPlayCard, energyForRound } from './engine.js';
 
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
@@ -71,6 +71,7 @@ export function cardHtml(card, options) {
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
   if (options.chainCount > 0) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
+  if (options.sunReady) badges.push('<span class="card-badge badge-kindled">SUN CHARGE READY</span>');
   const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
   return (
     '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
@@ -131,7 +132,7 @@ export function renderAll(els, state, ui) {
   els.playerHand.innerHTML = player.hand
     .map((card, index) => {
       const effCost = card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled ? 0 : card.cost;
-      const playable = playerTurn && player.energy >= effCost;
+      const playable = playerTurn && canPlayCard(player, card);
       let classes = 'hand-card el-' + card.element;
       if (playable) classes += ' playable';
       else if (ui.started && !state.over) classes += ' unaffordable';
@@ -142,9 +143,10 @@ export function renderAll(els, state, ui) {
         'aria-label="Play ' + card.name + '">' +
         cardHtml(card, {
           effectiveCost: effCost,
-          chainCount: ui.started ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
+          chainCount: ui.started && card.kind !== 'sunfallSigil' ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
           counterReady,
+          sunReady: card.kind === 'sunfallSigil' && player.charge >= 3,
         }) +
         '<span class="key-hint">' + (index + 1) + '</span>' +
         '</button>'
@@ -167,7 +169,12 @@ export function renderAll(els, state, ui) {
       '<span class="chain-title">Kindled!</span> Next Flame is FREE and +3.';
   } else if (playedNow.length > 0) {
     const icons = playedNow.map((record) => elementIconSvg(record.element, 'chain-icon')).join('');
-    els.chainMeter.innerHTML = '<span class="chain-title">Played:</span><span class="chain-icons">' + icons + '</span>';
+    els.chainMeter.innerHTML =
+      '<span class="chain-title">Played:</span><span class="chain-icons">' + icons + '</span>' +
+      '<span class="chain-title"> Sun ' + player.charge + '/3</span>';
+  } else if (player.charge > 0) {
+    els.chainMeter.innerHTML =
+      '<span class="chain-title">Sun Charge ' + player.charge + '/3.</span> Chain plays to unleash Sunfall Sigil.';
   } else {
     els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
   }

@@ -26,7 +26,7 @@ export const ELEMENTS = {
     color: '#3d9b4f',
     deep: '#1c5c2a',
     soft: '#dcf3df',
-    icon: '<path d="M42 4C20 6 8 18 8 33c0 5 1 9 4 12 2-14 12-29 30-41z"/><path d="M12 41c4-11 12-21 24-28" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>',
+    icon: '<path d="M44 3C18 5 6 20 7 36c0 4 2 7 5 8 2-15 11-30 32-41z"/><path d="M12 41c5-12 14-23 26-30" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>',
   },
   stone: {
     key: 'stone',
@@ -94,6 +94,13 @@ export const CARD_LIBRARY = {
     element: 'tide',
     cost: 2,
     text: 'Heal 7 and draw 1 card. The tide turns.',
+  },
+  sunfallSigil: {
+    kind: 'sunfallSigil',
+    name: 'Sunfall Sigil',
+    element: 'flame',
+    cost: 3,
+    text: 'Deal 9. Only at full Sun Charge — chain cards of one element to charge it.',
   },
 };
 

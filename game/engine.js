@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { buildDeck, shuffleWithRng } from './cards.js';
+import { buildDeck, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -23,6 +23,7 @@ function freshSide(name) {
     maxHp: 30,
     shield: 0,
     burn: 0,
+    charge: 0,
     energy: 3,
     deck: [],
     hand: [],
@@ -92,6 +93,7 @@ export function effectiveCost(side, card) {
 }
 
 export function canPlayCard(side, card) {
+  if (card.kind === 'sunfallSigil' && side.charge < 3) return false;
   return side.energy >= effectiveCost(side, card);
 }
 
@@ -163,6 +165,14 @@ export function playCard(state, side, cardUid) {
   side.stats.cardsPlayed += 1;
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   side.discard.push(card);
+  if (chainCount > 0 && card.kind !== 'sunfallSigil') {
+    side.charge = Math.min(3, side.charge + 1);
+    events.push({ type: 'charge', sourceKind: card.kind, chargeTotal: side.charge });
+    if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
+      side.hand.push(makeCard('sunfallSigil'));
+      events.push({ type: 'sunfall-ready', sourceKind: card.kind });
+    }
+  }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
 
   switch (card.kind) {
@@ -213,6 +223,12 @@ export function playCard(state, side, cardUid) {
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
+    case 'sunfallSigil': {
+      const amount = 9 + (kindledBonus ? 3 : 0);
+      side.charge = 0;
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
     default:
       break;
   }
@@ -242,6 +258,10 @@ export function beginTurn(state, side) {
   if (!state.over) {
     discardHand(side);
     drawCards(side, 4);
+    if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
+      side.hand.push(makeCard('sunfallSigil'));
+      events.push({ type: 'sunfall-ready', sourceKind: 'turn-start' });
+    }
   }
   return events;
 }

@@ -110,6 +110,8 @@ function scoreRivalCard(state, card) {
       return rival.hp <= 18 ? 22 : 6;
     case 'secondWind':
       return rival.hp <= 16 ? 28 : 7;
+    case 'sunfallSigil':
+      return 38;
     default:
       return 5;
   }
