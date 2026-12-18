@@ -69,9 +69,10 @@ export function cardHtml(card, options) {
   const def = elementDef(card.element);
   const badges = [];
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
-  if (options.chainCount > 0) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
+  if (options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
   if (options.sunReady) badges.push('<span class="card-badge badge-kindled">SUN CHARGE READY</span>');
+  if (options.advantage) badges.push('<span class="card-badge badge-advantage">ADVANTAGE</span>');
   const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
   return (
     '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
@@ -95,6 +96,7 @@ function playedRowHtml(playedRecords, flipClass) {
           chainCount: copy.chainCount || 0,
           kindledBonus: !!copy.kindledBonus,
           counterReady: false,
+          advantage: !!copy.advantage,
         }) +
         '</div>'
       );
@@ -147,6 +149,7 @@ export function renderAll(els, state, ui) {
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
           counterReady,
           sunReady: card.kind === 'sunfallSigil' && player.charge >= 3,
+          advantage: card.kind !== 'sunfallSigil' && elementDef(card.element).strongVs === rival.lastPlayedElement,
         }) +
         '<span class="key-hint">' + (index + 1) + '</span>' +
         '</button>'
@@ -224,6 +227,7 @@ export function renderEndOverlay(els, state) {
     ['Cards played', String(stats.cardsPlayed)],
     ['Best turn', stats.bestTurnCards + ' cards in one turn'],
     ['Healing used', String(stats.healsUsed)],
+    ['Element advantages', String(stats.advantages || 0)],
   ];
   els.endStats.innerHTML = rows
     .map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>')

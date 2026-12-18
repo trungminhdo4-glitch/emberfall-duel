@@ -90,13 +90,14 @@ function scoreRivalCard(state, card) {
   const player = state.player;
   const kinds = rival.hand.map((held) => held.kind);
   const chain = elementChainCount(rival, card.element);
+  const bias = state.rivalAggression || 0;
   switch (card.kind) {
     case 'kindling':
       return kinds.includes('emberSnap') ? 34 : 8;
     case 'emberSnap':
-      return 21 + chain * 7 + (rival.ctx.kindled ? 9 : 0);
+      return 21 + chain * 7 + (rival.ctx.kindled ? 9 : 0) + bias;
     case 'burstbloom':
-      return 12 + rival.ctx.played.length * 8;
+      return 12 + rival.ctx.played.length * 8 + bias;
     case 'counterwave':
       return rival.wasHitByFoe ? 33 : 7;
     case 'groveBloom':
@@ -107,9 +108,9 @@ function scoreRivalCard(state, card) {
     }
     case 'tideMend':
       if (rival.burn > 0) return 30;
-      return rival.hp <= 18 ? 22 : 6;
+      return rival.hp <= 18 ? 22 - bias : 6 - bias;
     case 'secondWind':
-      return rival.hp <= 16 ? 28 : 7;
+      return rival.hp <= 16 ? 28 - bias : 7 - bias;
     case 'sunfallSigil':
       return 38;
     default:
@@ -130,4 +131,18 @@ export function pickNextRivalCard(state) {
     }
   }
   return bestCard;
+}
+
+export function rivalTaunt(state) {
+  const rival = state.rival;
+  if (rival.hp <= 8) return 'Vesper: "Finally, a spark worth fearing."';
+  if (rival.burn >= 3) return 'Vesper: "You burn bright — and briefly."';
+  if (rival.hp >= rival.maxHp) return 'Vesper: "Another challenger to kindle."';
+  const lines = [
+    'Vesper: "Pretty sparks. They will gutter soon."',
+    'Vesper: "The table remembers every coward."',
+    'Vesper: "Shall I show you the deep ash?"',
+    'Vesper: "Your hand trembles, challenger."',
+  ];
+  return lines[state.round % lines.length];
 }

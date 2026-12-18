@@ -10,6 +10,7 @@ export const ELEMENTS = {
     color: '#e4572e',
     deep: '#9c2b12',
     soft: '#ffe3d3',
+    strongVs: 'grove',
     icon: '<path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z"/>',
   },
   tide: {
@@ -18,6 +19,7 @@ export const ELEMENTS = {
     color: '#2e7fd1',
     deep: '#144a7d',
     soft: '#d7ecff',
+    strongVs: 'flame',
     icon: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M15 35c3-3 6-3 9 0s6 3 9 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
   grove: {
@@ -26,6 +28,7 @@ export const ELEMENTS = {
     color: '#3d9b4f',
     deep: '#1c5c2a',
     soft: '#dcf3df',
+    strongVs: 'stone',
     icon: '<path d="M44 3C18 5 6 20 7 36c0 4 2 7 5 8 2-15 11-30 32-41z"/><path d="M12 41c5-12 14-23 26-30" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>',
   },
   stone: {
@@ -34,6 +37,7 @@ export const ELEMENTS = {
     color: '#7b6fd0',
     deep: '#41357e',
     soft: '#e4e0ff',
+    strongVs: 'tide',
     icon: '<path d="M24 5l17 10v18L24 43 7 33V15z"/><path d="M24 15l8 5v9l-8 5-8-5v-9z" fill="#ffffff" opacity="0.55"/>',
   },
 };

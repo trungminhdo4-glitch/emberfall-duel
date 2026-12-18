@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { buildDeck, makeCard, shuffleWithRng } from './cards.js';
+import { buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -30,11 +30,12 @@ function freshSide(name) {
     discard: [],
     ctx: { played: [], kindled: false },
     wasHitByFoe: false,
-    stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0 },
+    lastPlayedElement: null,
+    stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0, advantages: 0 },
   };
 }
 
-export function createDuel(seed) {
+export function createDuel(seed, options) {
   const rng = makeRng(seed);
   const state = {
     seed,
@@ -49,6 +50,10 @@ export function createDuel(seed) {
     log: [],
     intent: null,
   };
+  const rivalHp = (options && options.rivalHp) || 30;
+  state.rival.maxHp = rivalHp;
+  state.rival.hp = rivalHp;
+  state.rivalAggression = (options && options.aggression) || 0;
   state.player.rng = rng;
   state.rival.rng = rng;
   state.player.deck = buildDeck(rng);
@@ -157,12 +162,15 @@ export function playCard(state, side, cardUid) {
   const chainCount = elementChainCount(side, card.element);
   const kindledBonus = card.element === 'flame' && side.ctx.kindled;
   if (kindledBonus) side.ctx.kindled = false;
+  const hasAdvantage = elementDef(card.element).strongVs === foe.lastPlayedElement;
+  side.lastPlayedElement = card.element;
 
   side.hand.splice(handIndex, 1);
   side.energy -= cost;
-  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn };
+  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn, advantage: hasAdvantage };
   side.ctx.played.push(playedRecord);
   side.stats.cardsPlayed += 1;
+  if (hasAdvantage) side.stats.advantages += 1;
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
@@ -174,6 +182,9 @@ export function playCard(state, side, cardUid) {
     }
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
+  if (hasAdvantage) {
+    events.push({ type: 'advantage', sourceKind: card.kind, element: card.element, vs: foe.lastPlayedElement });
+  }
 
   switch (card.kind) {
     case 'kindling':
@@ -181,24 +192,24 @@ export function playCard(state, side, cardUid) {
       events.push({ type: 'kindled', sourceKind: card.kind });
       break;
     case 'emberSnap': {
-      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0);
+      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
       break;
     }
     case 'burstbloom': {
-      const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0);
+      const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }
     case 'groveBloom': {
-      const drawn = drawCards(side, 2);
+      const drawn = drawCards(side, 2 + (hasAdvantage ? 1 : 0));
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
     case 'stoneGuard':
-      gainShield(side, 6 + (chainCount > 0 ? 2 : 0), events, card.kind);
+      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind);
       break;
     case 'tideMend': {
       const wasBurning = side.burn > 0;
@@ -206,25 +217,25 @@ export function playCard(state, side, cardUid) {
         side.burn = 0;
         events.push({ type: 'cleansed', sourceKind: card.kind });
       }
-      healSide(side, 4 + (wasBurning ? 3 : 0), events, card.kind);
+      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0), events, card.kind);
       gainShield(side, 2, events, card.kind);
       break;
     }
     case 'counterwave':
-      gainShield(side, 3, events, card.kind);
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
       if (side.wasHitByFoe) {
         dealDamage(side, foe, 5, events, card.kind);
         events.push({ type: 'reflected', sourceKind: card.kind, amount: 5 });
       }
       break;
     case 'secondWind': {
-      healSide(side, 7, events, card.kind);
+      healSide(side, 7 + (hasAdvantage ? 2 : 0), events, card.kind);
       const drawn = drawCards(side, 1);
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
     case 'sunfallSigil': {
-      const amount = 9 + (kindledBonus ? 3 : 0);
+      const amount = 9 + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
       side.charge = 0;
       dealDamage(side, foe, amount, events, card.kind);
       break;

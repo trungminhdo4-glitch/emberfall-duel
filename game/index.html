@@ -40,6 +40,7 @@
       <div class="center-left">
         <div id="round-label">Round 1</div>
         <div id="chain-meter"></div>
+        <div id="triangle-hint" class="triangle-hint"><b class="tri-flame">Flame</b> &#9656; <b class="tri-grove">Grove</b> &#9656; <b class="tri-stone">Stone</b> &#9656; <b class="tri-tide">Tide</b> &#9656; <b class="tri-flame">Flame</b></div>
       </div>
       <div class="log-wrap"><ol id="log-list"></ol></div>
       <div class="center-right">
@@ -86,6 +87,12 @@
         <span><b>Kindle</b> a Flame, then strike free</span>
         <span><b>Read</b> her intent, counter her plan</span>
       </div>
+      <div class="diff-row" role="group" aria-label="Difficulty">
+        <span class="diff-label">Choose your duel</span>
+        <button type="button" class="diff-btn" data-diff="apprentice">Apprentice<span>26 HP · gentler Vesper</span></button>
+        <button type="button" class="diff-btn selected" data-diff="adept">Adept<span>30 HP · a fair duel</span></button>
+        <button type="button" class="diff-btn" data-diff="archon">Archon<span>34 HP · relentless Vesper</span></button>
+      </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
     </div>
@@ -114,6 +121,8 @@
       <li><b>Shield</b> soaks damage, then fades when your next turn begins.</li>
       <li><b>Counterwave</b> reflects 5 — but only if she hit you last turn. Her intent banner tells you when.</li>
       <li><b>Sun Charge:</b> chain plays (same element after same element) fill your charge. At 3/3 the Sunfall Sigil joins your hand — a 9-damage finisher.</li>
+      <li><b>Element advantage:</b> Flame beats Grove, Grove beats Stone, Stone beats Tide, Tide beats Flame. Strong against the last card they played: +2 (Grove Bloom draws +1 instead).</li>
+      <li><b>Difficulty:</b> pick Apprentice, Adept or Archon on the title screen — Vesper's life and relentlessness change.</li>
       <li>Draw a fresh hand of 4 each turn. End your turn with <b>Space</b>.</li>
     </ul>
   </aside>

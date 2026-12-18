@@ -11,7 +11,7 @@ import {
   endTurn,
   playCard,
 } from './engine.js';
-import { pickNextRivalCard, previewIntent } from './rival.js';
+import { pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
 import { cacheElements, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
@@ -36,6 +36,7 @@ let finishing = false;
 const ui = {
   started: false,
   busy: false,
+  difficulty: 'adept',
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -107,6 +108,11 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, 'Sun Charge full — Sunfall Sigil is ready!', 'good');
         playSound('heal');
         break;
+      case 'advantage': {
+        const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+        addLog(state, cap(event.element) + ' beats ' + cap(event.vs) + ' — advantage!', 'good');
+        break;
+      }
       case 'draw':
         if (event.amount > 0) playSound('draw');
         break;
@@ -166,6 +172,7 @@ async function runRivalTurn() {
   ui.rivalPlayedDisplay = [];
   state.turn = 'rival';
   addLog(state, "Vesper's turn.", 'rival');
+  addLog(state, rivalTaunt(state), 'rival');
   refresh();
   await sleep(520);
 
@@ -220,7 +227,12 @@ function freshSeed() {
 }
 
 function startDuel(seed) {
-  state = createDuel(seed);
+  const difficulties = {
+    apprentice: { rivalHp: 26, aggression: -4 },
+    adept: { rivalHp: 30, aggression: 0 },
+    archon: { rivalHp: 34, aggression: 4 },
+  };
+  state = createDuel(seed, difficulties[ui.difficulty] || difficulties.adept);
   finishing = false;
   ui.started = true;
   ui.busy = false;
@@ -232,6 +244,7 @@ function startDuel(seed) {
   els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
   addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
+  addLog(state, rivalTaunt(state), 'rival');
   refresh();
 }
 
@@ -273,15 +286,17 @@ function stagePlayState() {
   state.rival.burn = 3;
   state.rival.energy = 4;
   state.rival.wasHitByFoe = true;
+  state.rival.lastPlayedElement = 'grove';
+  state.player.lastPlayedElement = 'grove';
   state.rival.hand = ['counterwave', 'emberSnap', 'stoneGuard', 'burstbloom'].map((kind) => makeCard(kind));
   ui.playerPlayedDisplay = [...played];
   ui.rivalPlayedDisplay = [
     playedRecordOf('emberSnap', 0, true),
-    playedRecordOf('stoneGuard', 0),
+    playedRecordOf('groveBloom', 0),
   ];
   addLog(state, 'Vesper plays Ember Snap — KINDLED +3!', 'rival');
-  addLog(state, 'You play Burstbloom third — 9 damage!', 'player');
-  addLog(state, 'Sun Charge full — Sunfall Sigil in hand. Vesper is Burning 3.', 'good');
+  addLog(state, 'Flame beats Grove — your next strike gains +2.', 'good');
+  addLog(state, rivalTaunt(state), 'rival');
   const stagedFloat = document.createElement('span');
   stagedFloat.className = 'float-num bad staged-float';
   stagedFloat.textContent = '-9';
@@ -351,6 +366,14 @@ bindDuelControls({
   onToggleMute: toggleMute,
 });
 bindHandClicks(els.playerHand, (uid) => { void playPlayerCard(uid); });
+
+document.querySelectorAll('.diff-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    ui.difficulty = btn.getAttribute('data-diff') || 'adept';
+    document.querySelectorAll('.diff-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    playSound('draw');
+  });
+});
 
 if (shotMode) {
   applyShotMode();
