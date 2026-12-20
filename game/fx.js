@@ -77,6 +77,11 @@ export function playSound(kind) {
     case 'steal':
       tone(700, 0.14, 'sine', 0.07, 0, 300);
       break;
+    case 'sunfall':
+      tone(196, 0.4, 'sawtooth', 0.09, 0, 98);
+      tone(294, 0.35, 'triangle', 0.08, 0.03, 147);
+      tone(392, 0.3, 'sine', 0.07, 0.06, 196);
+      break;
     case 'win':
       [523, 659, 784, 1046].forEach((freq, i) => tone(freq, 0.28, 'triangle', 0.08, i * 0.11));
       break;
@@ -104,7 +109,8 @@ export function burstAt(anchorElement, options) {
   if (!anchorElement) return;
   const settled = Boolean(options && options.settled);
   const good = Boolean(options && options.good);
-  for (let i = 0; i < 10; i++) {
+  const count = (options && options.count) || 10;
+  for (let i = 0; i < count; i++) {
     const spark = document.createElement('i');
     spark.className = 'burst-particle' + (good ? ' burst-good' : '') + (settled ? ' staged-burst' : '');
     const tx = Math.round((Math.random() * 2 - 1) * 54);

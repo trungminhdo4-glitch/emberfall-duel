@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { LOCATIONS, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { LOCATIONS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -24,6 +24,7 @@ function freshSide(name) {
     shield: 0,
     burn: 0,
     thorns: 0,
+    relics: [],
     charge: 0,
     powerUsed: false,
     energy: 3,
@@ -56,6 +57,12 @@ export function createDuel(seed, options) {
   state.rival.maxHp = rivalHp;
   state.rival.hp = rivalHp;
   state.rivalAggression = (options && options.aggression) || 0;
+  state.rivalPersonaId = (options && options.personaId) || 'vesper';
+  state.rivalName = (options && options.rivalName) || 'Vesper';
+  state.rivalTitle = (options && options.rivalTitle) || 'the Ember Witch';
+  state.rivalTrait = (options && options.trait) || null;
+  if (state.rivalTrait === 'warded') state.rival.shield = 4;
+  if (state.rivalTrait === 'thorns') state.rival.thorns = 1;
   state.location = LOCATIONS[Math.floor(rng() * LOCATIONS.length)];
   state.player.rng = rng;
   state.rival.rng = rng;
@@ -108,6 +115,22 @@ export function canPlayCard(state, side, card) {
   return side.energy >= effectiveCost(state, side, card);
 }
 
+export function hasRelic(side, relicId) {
+  return Array.isArray(side.relics) && side.relics.includes(relicId);
+}
+
+function kindlePower(side) {
+  return 3 + (hasRelic(side, 'emberCharm') ? 1 : 0);
+}
+
+function atLocationOf(state, locKind) {
+  return Boolean(state.location && state.location.kind === locKind);
+}
+
+function shieldRelicBonus(side) {
+  return hasRelic(side, 'stoneHeart') ? 2 : 0;
+}
+
 export function elementChainCount(side, elementKey) {
   return side.ctx.played.filter((played) => played.element === elementKey).length;
 }
@@ -126,25 +149,29 @@ export function previewCardImpact(state, side, card) {
   const atLocation = (locKind) => Boolean(state.location && state.location.kind === locKind);
   switch (card.kind) {
     case 'emberSnap':
-      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
-      return { label: 'HITS', amount: 2 + (playedBefore >= 2 ? 4 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 2 + (playedBefore >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) };
     case 'sunfallSigil':
-      return side.charge >= 3 ? { label: 'HITS', amount: 9 + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0) } : null;
+      return side.charge >= 3 ? { label: 'HITS', amount: 9 + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) } : null;
     case 'counterwave':
-      return side.wasHitByFoe ? { label: 'REFLECTS', amount: 5 } : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) };
+      return side.wasHitByFoe ? { label: 'REFLECTS', amount: 5 } : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'wardbreaker':
       return { label: 'HITS', amount: 2 + (hasAdvantage ? 2 : 0) };
     case 'tideMend':
-      return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) };
+      return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'secondWind':
-      return { label: 'HEALS', amount: 7 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) };
+      return { label: 'HEALS', amount: 7 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'stoneGuard':
-      return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) };
+      return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + shieldRelicBonus(side) };
     case 'thornwick':
-      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) };
+      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'witherBloom':
+      return { label: 'HITS', amount: 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    case 'moltenCore':
+      return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'syphon':
       return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
     default:
@@ -180,6 +207,7 @@ function dealDamage(attacker, defender, amount, events, sourceKind) {
 }
 
 function healSide(side, amount, events, sourceKind) {
+  if (hasRelic(side, 'tidePearl')) amount += 2;
   const healed = Math.min(amount, side.maxHp - side.hp);
   side.hp += healed;
   if (healed > 0) side.stats.healsUsed += 1;
@@ -187,6 +215,7 @@ function healSide(side, amount, events, sourceKind) {
 }
 
 function gainShield(side, amount, events, sourceKind) {
+  if (hasRelic(side, 'stoneHeart')) amount += 2;
   side.shield += amount;
   events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
 }
@@ -249,7 +278,7 @@ export function playCard(state, side, cardUid) {
       events.push({ type: 'kindled', sourceKind: card.kind });
       break;
     case 'emberSnap': {
-      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
@@ -261,7 +290,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'cinderWaltz': {
-      const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       if (playedBeforeThisTurn >= 2) {
         foe.burn += 2;
@@ -317,7 +346,17 @@ export function playCard(state, side, cardUid) {
     }
     case 'thornwick':
       gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
-      side.thorns = Math.min(4, side.thorns + 2);
+      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0));
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      break;
+    case 'witherBloom': {
+      const amount = 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'moltenCore':
+      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind);
+      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
     case 'syphon': {
@@ -343,7 +382,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'sunfallSigil': {
-      const amount = 9 + (kindledBonus ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 9 + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
       side.charge = 0;
       dealDamage(side, foe, amount, events, card.kind);
       break;
@@ -374,7 +413,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
@@ -388,8 +427,25 @@ export function draftChoices(state) {
 
 export function applyDraftChoice(side, kind) {
   const card = makeCard(kind);
+  card.foil = true;
   side.deck.push(card);
   return card;
+}
+
+export function pickRelicChoices(state, side) {
+  const pool = Object.keys(RELIC_LIBRARY).filter((id) => !side.relics.includes(id));
+  const choices = [];
+  while (choices.length < 2 && pool.length > 0) {
+    const index = Math.floor(state.rng() * pool.length);
+    choices.push(pool.splice(index, 1)[0]);
+  }
+  return choices;
+}
+
+export function applyRelic(side, relicId) {
+  if (!RELIC_LIBRARY[relicId] || side.relics.includes(relicId)) return null;
+  side.relics.push(relicId);
+  return RELIC_LIBRARY[relicId];
 }
 
 export function beginTurn(state, side) {
@@ -409,6 +465,10 @@ export function beginTurn(state, side) {
   }
   side.shield = 0;
   side.thorns = 0;
+  // Rival personas hold their trait through the round reset: the Thorn
+  // Knight re-grows a thorn, the Tide Oracle re-wards herself.
+  if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
+  if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
   side.ctx = { played: [], kindled: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);

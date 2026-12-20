@@ -7,7 +7,58 @@
 
 import { canPlayCard, elementChainCount, energyForRound, previewCardImpact } from './engine.js';
 
-function strikeBreakdown(hand, energy, charge) {
+// The three duelists of the roster: same table, three different clocks.
+// Bramble the Thorn Knight re-grows a thorn each turn; Odile the Tide
+// Oracle re-wards herself. Vesper is the balanced first duel.
+export const RIVAL_PERSONAS = [
+  {
+    id: 'vesper',
+    name: 'Vesper',
+    title: 'the Ember Witch',
+    hp: 30,
+    aggression: 0,
+    trait: null,
+    blurb: 'balanced · kindles chains',
+    lines: [
+      'Vesper: "Pretty sparks. They will gutter soon."',
+      'Vesper: "The table remembers every coward."',
+      'Vesper: "Shall I show you the deep ash?"',
+      'Vesper: "Your hand trembles, challenger."',
+    ],
+  },
+  {
+    id: 'bramble',
+    name: 'Bramble',
+    title: 'the Thorn Knight',
+    hp: 36,
+    aggression: -3,
+    trait: 'thorns',
+    blurb: '36 HP · a thorn every turn',
+    lines: [
+      'Bramble: "Strike me, and the briar answers."',
+      'Bramble: "My guard is older than your defiance."',
+      'Bramble: "Every rose I keep is drawn in blood."',
+      'Bramble: "You swing at thorns. I wait."',
+    ],
+  },
+  {
+    id: 'odile',
+    name: 'Odile',
+    title: 'the Tide Oracle',
+    hp: 24,
+    aggression: 4,
+    trait: 'warded',
+    blurb: '24 HP · warded every turn',
+    lines: [
+      'Odile: "I have already seen your next three turns."',
+      'Odile: "The tide keeps what it catches."',
+      'Odile: "Your opening spark was in my dream."',
+      'Odile: "Count the waves. Then count again."',
+    ],
+  },
+];
+
+function strikeBreakdown(hand, energy, charge, foeBurn) {
   let power = 0;
   let spent = 0;
   const playedElements = [];
@@ -24,6 +75,9 @@ function strikeBreakdown(hand, energy, charge) {
     } else if (card.kind === 'cinderWaltz') {
       power += playedElements.length >= 2 ? 6 : 2;
       spent += cost;
+    } else if (card.kind === 'witherBloom') {
+      power += 3 + Math.min(4, foeBurn || 0);
+      spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
@@ -37,14 +91,14 @@ function strikeBreakdown(hand, energy, charge) {
   return { power, spent };
 }
 
-export function roughStrikePower(hand, energy, charge) {
-  return strikeBreakdown(hand, energy, charge || 0).power;
+export function roughStrikePower(hand, energy, charge, foeBurn) {
+  return strikeBreakdown(hand, energy, charge || 0, foeBurn || 0).power;
 }
 
 export function rivalLethalPower(state) {
   const rival = state.rival;
   const energy = energyForRound(state.round);
-  const breakdown = strikeBreakdown(rival.hand, energy, rival.charge);
+  const breakdown = strikeBreakdown(rival.hand, energy, rival.charge, state.player.burn);
   const spark = energy - breakdown.spent >= 2 ? 3 : 0;
   return breakdown.power + spark;
 }
@@ -56,51 +110,52 @@ export function previewIntent(state) {
   // Her hand is read with next turn's refreshed energy: during the
   // player's turn her spent energy says nothing about her coming turn.
   const rivalStrike = rivalLethalPower(state);
-  const playerStrike = roughStrikePower(player.hand, player.energy, player.charge);
+  const playerStrike = roughStrikePower(player.hand, player.energy, player.charge, rival.burn);
+  const rivalName = state.rivalName || 'Vesper';
 
   if (rivalStrike >= player.hp + player.shield && rivalStrike > 0) {
     return {
       kind: 'lethal',
-      text: 'Vesper can finish you this turn — guard or counter now!',
+      text: rivalName + ' can finish you this turn — guard or counter now!',
     };
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind'))) {
     return {
       kind: 'mend',
-      text: 'Vesper is hurt and eyeing a mend. Press her!',
+      text: rivalName + ' is hurt and eyeing a mend. Press them now!',
     };
   }
   if (rival.wasHitByFoe && rivalKinds.includes('counterwave')) {
     return {
       kind: 'counter',
-      text: 'Your hit stung her — Counterwave is ready to bite back.',
+      text: 'Your hit stung ' + rivalName + ' — Counterwave is ready to bite back.',
     };
   }
   if (playerStrike >= rival.hp + rival.shield - 3 && (rivalKinds.includes('stoneGuard') || rivalKinds.includes('counterwave'))) {
     return {
       kind: 'guard',
-      text: 'You hit hard — Vesper braces behind Stone.',
+      text: 'You hit hard — ' + rivalName + ' braces behind Stone.',
     };
   }
   if (rivalKinds.includes('kindling') && rivalKinds.includes('emberSnap')) {
     return {
       kind: 'gather',
-      text: 'Vesper is kindling a Flame chain. It will hurt.',
+      text: rivalName + ' is kindling a Flame chain. It will hurt.',
     };
   }
   if (rival.burn >= 3) {
     return {
       kind: 'burning',
-      text: 'Vesper is burning — a Tide Mend would save her.',
+      text: rivalName + ' is burning — a Tide Mend would save them.',
     };
   }
   if (rivalStrike > 0) {
     return {
       kind: 'strike',
-      text: 'Vesper weighs a strike for about ' + rivalStrike + '.',
+      text: rivalName + ' weighs a strike for about ' + rivalStrike + '.',
     };
   }
-  return { kind: 'waiting', text: 'Vesper watches and waits.' };
+  return { kind: 'waiting', text: rivalName + ' watches and waits.' };
 }
 
 function scoreRivalCard(state, card) {
@@ -140,7 +195,11 @@ function scoreRivalCard(state, card) {
     case 'cinderWaltz':
       return 12 + previewAmount * 4 + bias - sequencingPenalty;
     case 'thornwick':
-      return roughStrikePower(player.hand, player.energy) >= 8 ? 26 : 10;
+      return roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 ? 26 : 10;
+    case 'witherBloom':
+      return 12 + previewAmount * 3 + bias;
+    case 'moltenCore':
+      return (roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 || rival.thorns > 0 ? 24 : 10) + bias;
     case 'syphon':
       return player.shield >= 2 ? 24 : 8;
     case 'counterwave':
@@ -148,7 +207,7 @@ function scoreRivalCard(state, card) {
     case 'groveBloom':
       return rival.hand.length <= 2 ? 20 : 9;
     case 'stoneGuard': {
-      const threat = roughStrikePower(player.hand, player.energy);
+      const threat = roughStrikePower(player.hand, player.energy, player.charge, rival.burn);
       return threat >= rival.hp + rival.shield - 4 ? 32 : 10;
     }
     case 'tideMend':
@@ -186,14 +245,11 @@ export function pickNextRivalCard(state) {
 
 export function rivalTaunt(state) {
   const rival = state.rival;
-  if (rival.hp <= 8) return 'Vesper: "Finally, a spark worth fearing."';
-  if (rival.burn >= 3) return 'Vesper: "You burn bright — and briefly."';
-  if (rival.hp >= rival.maxHp) return 'Vesper: "Another challenger to kindle."';
-  const lines = [
-    'Vesper: "Pretty sparks. They will gutter soon."',
-    'Vesper: "The table remembers every coward."',
-    'Vesper: "Shall I show you the deep ash?"',
-    'Vesper: "Your hand trembles, challenger."',
-  ];
+  const rivalName = state.rivalName || 'Vesper';
+  if (rival.hp <= 8) return rivalName + ': "Finally, a spark worth fearing."';
+  if (rival.burn >= 3) return rivalName + ': "You burn bright — and briefly."';
+  if (rival.hp >= rival.maxHp) return rivalName + ': "Another challenger to kindle."';
+  const persona = RIVAL_PERSONAS.find((entry) => entry.id === state.rivalPersonaId);
+  const lines = persona ? persona.lines : RIVAL_PERSONAS[0].lines;
   return lines[state.round % lines.length];
 }

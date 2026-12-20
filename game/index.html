@@ -22,14 +22,14 @@
           </svg>
         </div>
         <div class="duelist-info">
-          <h2>VESPER <span class="title-sm">the Ember Witch</span></h2>
+          <h2><span id="rival-name">VESPER</span> <span class="title-sm" id="rival-title">the Ember Witch</span></h2>
           <div class="hpbar rival-hp"><div class="hp-fill" id="rival-hp-fill"></div><span class="hp-text" id="rival-hp-text">30 / 30 HP</span></div>
           <div class="status-row" id="rival-status"></div>
         </div>
         <div class="pile-card"><span>Deck</span><strong id="rival-deck-count">21</strong></div>
       </div>
       <div id="intent-box" class="intent intent-strike">
-        <span class="intent-kicker">Vesper intends</span>
+        <span class="intent-kicker" id="intent-kicker">Vesper intends</span>
         <span id="intent-text">Vesper watches and waits.</span>
       </div>
       <div id="rival-hand" class="rival-hand" aria-label="Vesper's hand"></div>
@@ -42,7 +42,7 @@
         <div id="chain-meter"></div>
         <div id="triangle-hint" class="triangle-hint"><b class="tri-flame">Flame</b> &#9656; <b class="tri-grove">Grove</b> &#9656; <b class="tri-stone">Stone</b> &#9656; <b class="tri-tide">Tide</b> &#9656; <b class="tri-flame">Flame</b></div>
       </div>
-      <div class="log-wrap"><div id="location-banner" class="location-banner"></div><ol id="log-list"></ol></div>
+      <div class="log-wrap"><div id="location-banner" class="location-banner"></div><ol id="log-list" aria-live="polite"></ol></div>
       <div class="center-right">
         <div id="energy-row" class="energy-row"></div>
         <div id="energy-text">3 energy</div>
@@ -82,17 +82,28 @@
     <div class="title-card">
       <svg viewBox="0 0 48 48" class="title-flame" aria-hidden="true"><path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z" fill="#ff8a3d"/></svg>
       <h1>EMBERFALL<br>DUEL</h1>
-      <p class="tagline">A card duel of sparks, shields and sly counters.<br>Out-play Vesper, the Ember Witch — or burn.</p>
+      <p class="tagline">A card duel of sparks, shields and sly counters.<br>Out-play the rival across the table — or burn.</p>
       <div class="title-chips">
         <span><b>Chain</b> same elements for bonuses</span>
         <span><b>Kindle</b> a Flame, then strike free</span>
         <span><b>Read</b> her intent, counter her plan</span>
       </div>
+      <div class="diff-row persona-row" role="group" aria-label="Rival">
+        <span class="diff-label">Choose your rival</span>
+        <button type="button" class="diff-btn persona-btn selected" data-persona="0">Vesper<span>the Ember Witch · balanced</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="1">Bramble<span>the Thorn Knight · 36 HP, thorn each turn</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="2">Odile<span>the Tide Oracle · 24 HP, warded</span></button>
+      </div>
       <div class="diff-row" role="group" aria-label="Difficulty">
         <span class="diff-label">Choose your duel</span>
-        <button type="button" class="diff-btn" data-diff="apprentice">Apprentice<span>26 HP · gentler Vesper</span></button>
-        <button type="button" class="diff-btn selected" data-diff="adept">Adept<span>30 HP · a fair duel</span></button>
-        <button type="button" class="diff-btn" data-diff="archon">Archon<span>34 HP · relentless Vesper</span></button>
+        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="apprentice">Apprentice<span>rival −4 HP · gentler</span></button>
+        <button type="button" class="diff-btn diff-difficulty-btn selected" data-diff="adept">Adept<span>rival as listed · a fair duel</span></button>
+        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="archon">Archon<span>rival +4 HP · relentless</span></button>
+      </div>
+      <div class="diff-row mode-row" role="group" aria-label="Mode">
+        <span class="diff-label">Mode</span>
+        <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span>one rival, one fall</span></button>
+        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all three rivals · deck &amp; relics kept</span></button>
       </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
@@ -119,6 +130,15 @@
     </div>
   </section>
 
+  <section id="relic-screen" class="overlay reward-screen" hidden>
+    <div class="reward-card">
+      <h2>Choose a Relic</h2>
+      <p id="relic-sub">A spark of the table’s power — yours for the rest of the duel. Your rival takes one too.</p>
+      <div id="relic-choices" class="reward-choices"></div>
+      <p class="controls-hint">Click a relic or press 1–2</p>
+    </div>
+  </section>
+
   <aside id="help-panel" class="help-panel" hidden>
     <button type="button" id="help-close-btn" class="round-btn help-close" aria-label="Close help">×</button>
     <h3>How to play</h3>
@@ -141,7 +161,12 @@
       <li><b>Cinder Waltz:</b> a sequencer — deal 2, but if you already played 2+ cards this turn, deal 4 more and set Burning 2. Land it late in a turn. Badges on your hand (<b>HITS n</b>, <b>HEALS n</b>) preview the exact number a card would produce right now.</li>
       <li><b>Thornwick:</b> gain shield and grow Thorns — the next enemy hit that costs you HP bites them right back. <b>Shield Syphon:</b> steal up to 2 of their shield (or draw a card when they have none).</li>
       <li>Draw a fresh hand of 4 each turn. End your turn with <b>Space</b>.</li>
+      <li><b>Witherbloom</b> cashes in Burning stacks (up to +4). <b>Molten Core</b> stacks shield and Thorns together — set Thorns, then let them bite.</li>
+      <li><b>Relics:</b> every second round, draft a relic (Ember Charm, Stone Heart, Tide Pearl, Thorn Crown) — your rival takes one unseen too. Drafted cards turn <b>foil</b>: gold-sheened and worth remembering.</li>
+      <li><b>Rivals &amp; the Ladder:</b> pick Vesper, Bramble (a thorn every turn) or Odile (warded every turn). In <b>Ladder</b> mode you face all three in order, keeping deck, foil and relics, healed to 60% between falls.</li>
     </ul>
+    <h3>Codex — every card kind</h3>
+    <div id="codex-grid" class="codex-grid"></div>
   </aside>
 </main>
 <script type="module" src="./main.js"></script>

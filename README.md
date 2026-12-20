@@ -1,13 +1,19 @@
 # Emberfall Duel
 
 An original browser card duel built for make.fun's "Make the best card
-game" bounty. You face Vesper, the Ember Witch, across a lamplit table:
+game" bounty. You face one of three rivals across a lamplit table —
+Vesper the Ember Witch, Bramble the Thorn Knight (a thorn every turn) or
+Odile the Tide Oracle (warded every turn) — in a single duel or the
+Ladder, all three in order with deck, foil and relics kept between falls:
 chain cards of the same element for bonuses, kindle a Flame strike so the
 next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
 hit/heal numbers preview on every card before you commit; Thornwick
-bites attackers back and Shield Syphon empties their guard, and every
-card kind carries its own sigil art.
+bites attackers back, Shield Syphon empties their guard, Witherbloom
+cashes in Burning and Molten Core stacks shield with thorns. Every
+second round both duelists draft a passive relic, drafted cards turn
+foil, and every card kind carries its own sigil art (see the in-game
+codex under ?).
 
 - Playable with mouse (click a card) or keyboard (1-5 to play, Space to
   end your turn, R to restart, H help, M mute).

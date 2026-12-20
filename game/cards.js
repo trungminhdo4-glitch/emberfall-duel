@@ -148,6 +148,20 @@ export const CARD_LIBRARY = {
     cost: 0,
     text: 'Steal up to 2 shield from the enemy duelist. If they had none, draw a card.',
   },
+  witherBloom: {
+    kind: 'witherBloom',
+    name: 'Witherbloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Deal 3, plus 1 for each Burning stack on the enemy (max +4).',
+  },
+  moltenCore: {
+    kind: 'moltenCore',
+    name: 'Molten Core',
+    element: 'stone',
+    cost: 2,
+    text: 'Gain 4 shield and grow Thorns +2 (max 4): the next enemy hit that costs you HP bites them back.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -175,6 +189,8 @@ export const CARD_ART = {
   wardbreaker: '<path d="M36 3L13 24l7 7L41 8z"/><path d="M11 29l8 8-4 6-9-7z"/><path d="M6 44l5-5 3 3-5 5z"/>',
   thornwick: '<path d="M8 42C16 30 28 20 42 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M20 30l-3-9 9 4zM30 20l-2-9 9 4zM14 38l-9-2 6 7z"/>',
   syphon: '<path d="M6 6h36l-13 16v14l-9 6V22z"/><circle cx="24" cy="18" r="4" fill="#ffffff"/>',
+  witherBloom: '<path d="M24 44C24 32 24 22 30 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="7"/><path d="M18 34c-6-1-10-6-11-12 7 1 11 5 12 11z"/>',
+  moltenCore: '<circle cx="24" cy="24" r="18"/><path d="M13 31c7 4 15 4 22 0M17 20c4 3 10 3 14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -192,6 +208,37 @@ const DECK_COUNTS = {
   wardbreaker: 2,
   thornwick: 2,
   syphon: 2,
+  witherBloom: 2,
+  moltenCore: 2,
+};
+
+// Relics: passive table-sparks drafted every second round (both duelists).
+// The engine reads them through hasRelic(); render shows the pick screen.
+export const RELIC_LIBRARY = {
+  emberCharm: {
+    id: 'emberCharm',
+    name: 'Ember Charm',
+    text: 'Kindled hits land +1 harder.',
+    icon: '<path d="M24 4c3 9 14 13 14 24a14 14 0 1 1-28 0c0-9 5-13 9-18 1 5 3 8 6 9-1-6 0-11-1-15z"/>',
+  },
+  stoneHeart: {
+    id: 'stoneHeart',
+    name: 'Stone Heart',
+    text: 'Every shield gain is +2 stronger.',
+    icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/>',
+  },
+  tidePearl: {
+    id: 'tidePearl',
+    name: 'Tide Pearl',
+    text: 'Healing restores +2 more.',
+    icon: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/>',
+  },
+  thornCrown: {
+    id: 'thornCrown',
+    name: 'Thorn Crown',
+    text: 'Your Thorns grow +1 stronger.',
+    icon: '<path d="M6 36l3-19 9 9 6-14 6 14 9-9 3 19z"/><path d="M6 40h36v5H6z"/>',
+  },
 };
 
 let nextCardUid = 1;

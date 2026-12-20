@@ -3,7 +3,7 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_ART, CARD_LIBRARY, elementDef } from './cards.js';
+import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 
 export function cacheElements() {
@@ -20,6 +20,9 @@ export function cacheElements() {
     rivalStatus: byId('rival-status'),
     rivalDeckCount: byId('rival-deck-count'),
     rivalPortrait: byId('rival-portrait'),
+    rivalName: byId('rival-name'),
+    rivalTitle: byId('rival-title'),
+    intentKicker: byId('intent-kicker'),
     playerHpFill: byId('player-hp-fill'),
     playerHpText: byId('player-hp-text'),
     playerStatus: byId('player-status'),
@@ -44,6 +47,8 @@ export function cacheElements() {
     locationBanner: byId('location-banner'),
     rewardScreen: byId('reward-screen'),
     rewardChoices: byId('reward-choices'),
+    relicScreen: byId('relic-screen'),
+    relicChoices: byId('relic-choices'),
   };
 }
 
@@ -72,6 +77,10 @@ function statusChipsHtml(side) {
   if (side.shield > 0) chips += '<span class="chip chip-shield">Shield ' + side.shield + '</span>';
   if (side.burn > 0) chips += '<span class="chip chip-burn">Burning ' + side.burn + '</span>';
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">Thorns ' + side.thorns + '</span>';
+  for (const relicId of side.relics || []) {
+    const def = RELIC_LIBRARY[relicId];
+    if (def) chips += '<span class="chip chip-relic">✦ ' + def.name + '</span>';
+  }
   return chips;
 }
 
@@ -97,7 +106,7 @@ export function cardHtml(card, options) {
   if (options.advantage && !impact) badges.push('<span class="card-badge badge-advantage">ADVANTAGE</span>');
   const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
   return (
-    '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
+    '<div class="card-face el-' + card.element + (card.foil ? ' foil' : '') + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
     '<div class="card-top">' + costBadgeHtml(cost) + '<span class="card-element-name">' + def.name + '</span></div>' +
     '<div class="card-name">' + card.name + '</div>' +
     '<div class="card-art">' + kindArtSvg(card.kind, card.element) + '</div>' +
@@ -206,6 +215,10 @@ export function renderAll(els, state, ui) {
     els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
   }
 
+  if (els.rivalName) els.rivalName.textContent = (state.rivalName || 'Vesper').toUpperCase();
+  if (els.rivalTitle) els.rivalTitle.textContent = state.rivalTitle || 'the Ember Witch';
+  if (els.intentKicker) els.intentKicker.textContent = (state.rivalName || 'Vesper') + ' intends';
+
   if (ui.intent) {
     els.intentText.textContent = ui.intent.text;
     els.intentBox.className = 'intent intent-' + ui.intent.kind;
@@ -235,7 +248,7 @@ export function renderAll(els, state, ui) {
     els.endTurnBtn.textContent = 'End turn';
   } else if (ui.busy || state.turn === 'rival') {
     els.endTurnBtn.disabled = true;
-    els.endTurnBtn.textContent = 'Vesper is playing…';
+    els.endTurnBtn.textContent = (state.rivalName || 'Vesper') + ' is playing…';
   } else {
     els.endTurnBtn.disabled = false;
     els.endTurnBtn.textContent = 'End turn';
@@ -261,8 +274,26 @@ export function renderAll(els, state, ui) {
     els.rewardScreen.hidden = true;
   }
 
+  if (ui.relicChoices && ui.relicChoices.length > 0) {
+    els.relicScreen.hidden = false;
+    els.relicChoices.innerHTML = ui.relicChoices
+      .map((relicId) => {
+        const def = RELIC_LIBRARY[relicId];
+        return (
+          '<button type="button" class="relic-choice" data-relic-id="' + relicId + '" aria-label="Take ' + def.name + '">' +
+          '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
+          '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+        );
+      })
+      .join('');
+  } else {
+    els.relicScreen.hidden = true;
+  }
+
   els.root.classList.toggle('ended-win', state.over && state.winner === player);
   els.root.classList.toggle('ended-loss', state.over && state.winner === rival);
+  els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');
+  els.root.classList.toggle('rival-odile', state.rivalPersonaId === 'odile');
   els.root.classList.toggle('title-open', !ui.started);
 }
 
@@ -270,7 +301,7 @@ export function renderEndOverlay(els, state) {
   const playerWon = state.winner === state.player;
   els.endTitle.textContent = playerWon ? 'VICTORY' : 'DEFEAT';
   els.endSub.textContent = playerWon
-    ? "Vesper's flame gutters out. The table is yours."
+    ? (state.rivalName || 'Vesper') + ' falls. The table is yours.'
     : 'The ember takes you — this time.';
   const stats = state.player.stats;
   const rows = [

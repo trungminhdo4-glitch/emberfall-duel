@@ -7,16 +7,19 @@
 import {
   addLog,
   applyDraftChoice,
+  applyRelic,
   beginTurn,
   createDuel,
   draftChoices,
+  drawCards,
   endTurn,
+  pickRelicChoices,
   playCard,
   rollLocation,
   useHeroPower,
 } from './engine.js';
-import { pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
-import { cacheElements, renderAll, renderEndOverlay } from './render.js';
+import { RIVAL_PERSONAS, pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
+import { cacheElements, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
   burstAt,
@@ -27,7 +30,7 @@ import {
   sleep,
   spawnEmbers,
 } from './fx.js';
-import { LOCATIONS, makeCard } from './cards.js';
+import { CARD_LIBRARY, LOCATIONS, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -44,11 +47,21 @@ const ui = {
   started: false,
   busy: false,
   difficulty: 'adept',
+  mode: 'single',
+  personaIdx: 0,
+  currentPersonaIdx: 0,
+  ladderStage: 0,
+  ladderContinue: false,
   rewardChoices: null,
+  relicChoices: null,
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
 };
+
+function rivalName() {
+  return state.rivalName || 'Vesper';
+}
 
 function refresh() {
   ui.intent = ui.started && !state.over ? previewIntent(state) : null;
@@ -64,7 +77,7 @@ function toneFor(side) {
 }
 
 function describePlayedCard(side, playedRecord) {
-  let line = (isPlayerSide(side) ? 'You play ' : 'Vesper plays ') + playedRecord.name;
+  let line = (isPlayerSide(side) ? 'You play ' : rivalName() + ' plays ') + playedRecord.name;
   if (playedRecord.kindledBonus) line += ' — KINDLED +3!';
   else if (playedRecord.chainCount > 0) line += ' — chain bonus!';
   addLog(state, line, toneFor(side));
@@ -80,10 +93,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'damage':
         if (event.hpDamage > 0) {
           floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.hpDamage, 'bad');
-          burstAt(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
+          burstAt(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, { count: event.hpDamage >= 9 ? 18 : 10 });
           shakeElement(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
-          playSound('hit');
-          addLog(state, (isPlayerSide(foeSide) ? 'You take ' : 'Vesper takes ') + event.hpDamage + ' damage.', 'bad');
+          playSound(event.sourceKind === 'sunfallSigil' ? 'sunfall' : 'hit');
+          addLog(state, (isPlayerSide(foeSide) ? 'You take ' : rivalName() + ' takes ') + event.hpDamage + ' damage.', 'bad');
         } else if (event.blocked > 0) {
           floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, event.blocked + ' blocked', 'shield');
           playSound('shield');
@@ -93,11 +106,11 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, 'Counterwave bites back for ' + event.amount + '!', 'info');
         break;
       case 'burn-applied':
-        addLog(state, (isPlayerSide(foeSide) ? 'You are' : 'Vesper is') + ' Burning ' + event.burnTotal + '.', 'bad');
+        addLog(state, (isPlayerSide(foeSide) ? 'You are' : rivalName() + ' is') + ' Burning ' + event.burnTotal + '.', 'bad');
         playSound('burn');
         break;
       case 'shield':
-        addLog(state, (isPlayerSide(actorSide) ? 'You gain ' : 'Vesper gains ') + event.amount + ' shield.', 'info');
+        addLog(state, (isPlayerSide(actorSide) ? 'You gain ' : rivalName() + ' gains ') + event.amount + ' shield.', 'info');
         playSound('shield');
         break;
       case 'heal':
@@ -105,21 +118,21 @@ function describeEvents(actorSide, foeSide, events) {
           floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
           burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, { good: true });
           playSound('heal');
-          addLog(state, (isPlayerSide(actorSide) ? 'You heal ' : 'Vesper heals ') + event.amount + '.', 'good');
+          addLog(state, (isPlayerSide(actorSide) ? 'You heal ' : rivalName() + ' heals ') + event.amount + '.', 'good');
         }
         break;
       case 'cleansed':
-        addLog(state, (isPlayerSide(actorSide) ? 'Your' : "Vesper's") + ' Burning is cleansed!', 'good');
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : rivalName() + "'s") + ' Burning is cleansed!', 'good');
         break;
       case 'kindled':
-        addLog(state, (isPlayerSide(actorSide) ? 'Your' : "Vesper's") + ' next Flame is kindled — free and +3!', 'info');
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : rivalName() + "'s") + ' next Flame is kindled — free and +3!', 'info');
         break;
       case 'sunfall-ready':
         addLog(state, 'Sun Charge full — Sunfall Sigil is ready!', 'good');
         playSound('heal');
         break;
       case 'hero-power':
-        addLog(state, (isPlayerSide(actorSide) ? 'You loose' : 'Vesper looses') + ' Spark Lance!', toneFor(actorSide));
+        addLog(state, (isPlayerSide(actorSide) ? 'You loose ' : rivalName() + ' looses ') + 'Spark Lance!', toneFor(actorSide));
         playSound('burn');
         break;
       case 'returned':
@@ -127,11 +140,11 @@ function describeEvents(actorSide, foeSide, events) {
         break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
-        addLog(state, (isPlayerSide(actorSide) ? 'You pay' : 'Vesper pays') + ' 3 HP for power!', toneFor(actorSide));
+        addLog(state, (isPlayerSide(actorSide) ? 'You pay' : rivalName() + ' pays') + ' 3 HP for power!', toneFor(actorSide));
         break;
       case 'shield-stripped':
         if (event.amount > 0) {
-          addLog(state, (isPlayerSide(actorSide) ? 'You strip' : 'Vesper strips') + ' ' + event.amount + ' shield!', toneFor(actorSide));
+          addLog(state, (isPlayerSide(actorSide) ? 'You strip' : rivalName() + ' strips') + ' ' + event.amount + ' shield!', toneFor(actorSide));
         }
         break;
       case 'thorns':
@@ -141,12 +154,12 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, 'Thornwick bites back for ' + event.amount + '!', 'info');
         break;
       case 'thorns-set':
-        addLog(state, (isPlayerSide(actorSide) ? 'You grow' : 'Vesper grows') + ' Thorns ' + event.amount + '!', toneFor(actorSide));
+        addLog(state, (isPlayerSide(actorSide) ? 'You grow' : rivalName() + ' grows') + ' Thorns ' + event.amount + '!', toneFor(actorSide));
         playSound('shield');
         break;
       case 'syphon':
         if (event.amount > 0) {
-          addLog(state, (isPlayerSide(actorSide) ? 'You syphon' : 'Vesper syphons') + ' ' + event.amount + ' shield away!', toneFor(actorSide));
+          addLog(state, (isPlayerSide(actorSide) ? 'You syphon' : rivalName() + ' syphons') + ' ' + event.amount + ' shield away!', toneFor(actorSide));
           playSound('steal');
         }
         break;
@@ -170,7 +183,7 @@ function describeBurnTick(side, events) {
     floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
     shakeElement(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait);
     playSound('burn');
-    addLog(state, (isPlayerSide(side) ? 'You burn' : 'Vesper burns') + ' for ' + event.amount + '.', 'bad');
+    addLog(state, (isPlayerSide(side) ? 'You burn' : rivalName() + ' burns') + ' for ' + event.amount + '.', 'bad');
   }
 }
 
@@ -187,11 +200,21 @@ async function finishDuel() {
   if (state.winner === state.player) {
     playSound('win');
     spawnEmbers(endEmbers, 46, false);
-    addLog(state, 'Victory! Vesper is beaten.', 'good');
+    addLog(state, 'Victory! ' + rivalName() + ' is beaten.', 'good');
   } else {
     playSound('lose');
     spawnEmbers(endEmbers, 0, false);
-    addLog(state, 'Defeat. Vesper wins this duel.', 'bad');
+    addLog(state, 'Defeat. ' + rivalName() + ' wins this duel.', 'bad');
+  }
+  if (ui.mode === 'ladder' && state.winner === state.player) {
+    if (ui.ladderStage < RIVAL_PERSONAS.length - 1) {
+      ui.ladderContinue = true;
+      const next = RIVAL_PERSONAS[ui.ladderStage + 1];
+      els.againBtn.textContent = 'Face ' + next.name;
+      els.endSub.textContent = rivalName() + ' falls. ' + next.name + ' steps up — deck, foil and relics carry on (healed to 60%).';
+    } else {
+      els.endSub.textContent = 'The ladder is yours — every rival bested.';
+    }
   }
   refresh();
 }
@@ -200,6 +223,28 @@ function waitForRewardPick() {
   return new Promise((resolve) => {
     rewardResolve = resolve;
   });
+}
+
+let relicResolve = null;
+
+function waitForRelicPick() {
+  return new Promise((resolve) => {
+    relicResolve = resolve;
+  });
+}
+
+function pickRelic(relicId) {
+  if (!ui.relicChoices || !ui.relicChoices.includes(relicId)) return;
+  const def = applyRelic(state.player, relicId);
+  ui.relicChoices = null;
+  if (def) addLog(state, 'You take the relic ' + def.name + '!', 'good');
+  playSound('draw');
+  refresh();
+  if (relicResolve) {
+    const resolve = relicResolve;
+    relicResolve = null;
+    resolve();
+  }
 }
 
 function pickReward(kind) {
@@ -250,7 +295,7 @@ async function runRivalTurn() {
   ui.busy = true;
   ui.rivalPlayedDisplay = [];
   state.turn = 'rival';
-  addLog(state, "Vesper's turn.", 'rival');
+  addLog(state, rivalName() + "'s turn.", 'rival');
   addLog(state, rivalTaunt(state), 'rival');
   refresh();
   await sleep(520);
@@ -298,7 +343,7 @@ async function runRivalTurn() {
 
   endTurn(state.rival);
   const rivalDraft = applyDraftChoice(state.rival, draftChoices(state)[0]);
-  addLog(state, 'Vesper drafts ' + rivalDraft.name + '.', 'rival');
+  addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
   addLog(state, 'The table shifts: ' + newLocation.name + ' — ' + newLocation.text, 'info');
@@ -307,6 +352,22 @@ async function runRivalTurn() {
   refresh();
   await waitForRewardPick();
   if (isStale()) return;
+  // Every second round the table offers relics: the rival takes one
+  // unseen, then the player picks from two.
+  if (state.round % 2 === 0) {
+    const rivalRelicId = pickRelicChoices(state, state.rival)[0];
+    if (rivalRelicId) {
+      const rivalRelic = applyRelic(state.rival, rivalRelicId);
+      if (rivalRelic) addLog(state, rivalName() + ' gains the relic ' + rivalRelic.name + '.', 'rival');
+    }
+    ui.relicChoices = pickRelicChoices(state, state.player);
+    if (ui.relicChoices.length > 0) {
+      addLog(state, 'Choose a relic.', 'info');
+      refresh();
+      await waitForRelicPick();
+      if (isStale()) return;
+    }
+  }
   state.turn = 'player';
   const playerBurnEvents = beginTurn(state, state.player);
   ui.playerPlayedDisplay = [];
@@ -333,30 +394,78 @@ function freshSeed() {
   return shotMode ? shotSeed : (Date.now() % 2147483647) + 1;
 }
 
-function startDuel(seed) {
-  duelGeneration += 1;
-  const difficulties = {
-    apprentice: { rivalHp: 26, aggression: -4 },
-    adept: { rivalHp: 30, aggression: 0 },
-    archon: { rivalHp: 34, aggression: 4 },
+function collectPlayerCards() {
+  return [...state.player.deck, ...state.player.hand, ...state.player.discard];
+}
+
+function continueLadder() {
+  ui.ladderContinue = false;
+  els.againBtn.textContent = 'Duel again';
+  ui.ladderStage += 1;
+  const carry = {
+    cards: collectPlayerCards(),
+    relics: [...state.player.relics],
+    hp: Math.ceil(state.player.maxHp * 0.6),
+    totals: { ...state.player.stats },
   };
-  state = createDuel(seed, difficulties[ui.difficulty] || difficulties.adept);
+  startDuel(freshSeed(), { personaIdx: ui.ladderStage, carry });
+}
+
+function startDuel(seed, options) {
+  const opts = options || {};
+  duelGeneration += 1;
+  const persona = RIVAL_PERSONAS[opts.personaIdx ?? ui.personaIdx] || RIVAL_PERSONAS[0];
+  ui.currentPersonaIdx = RIVAL_PERSONAS.indexOf(persona);
+  const diffs = {
+    apprentice: { hp: -4, agg: -2 },
+    adept: { hp: 0, agg: 0 },
+    archon: { hp: 4, agg: 2 },
+  };
+  const diff = diffs[ui.difficulty] || diffs.adept;
+  state = createDuel(seed, {
+    rivalHp: Math.max(18, persona.hp + diff.hp),
+    aggression: persona.aggression + diff.agg,
+    rivalName: persona.name,
+    rivalTitle: persona.title,
+    personaId: persona.id,
+    trait: persona.trait,
+  });
+  if (opts.carry) {
+    const carried = [...opts.carry.cards, ...state.player.hand];
+    state.player.hand = [];
+    state.player.discard = [];
+    state.player.deck = shuffleWithRng(carried, state.rng);
+    drawCards(state.player, 4);
+    state.player.relics = [...opts.carry.relics];
+    state.player.hp = Math.min(state.player.maxHp, opts.carry.hp);
+    const totals = opts.carry.totals || {};
+    state.player.stats = {
+      ...state.player.stats,
+      damageDealt: totals.damageDealt || 0,
+      cardsPlayed: totals.cardsPlayed || 0,
+      healsUsed: totals.healsUsed || 0,
+      advantages: totals.advantages || 0,
+      bestTurnCards: Math.max(state.player.stats.bestTurnCards, totals.bestTurnCards || 0),
+    };
+  }
   finishing = false;
   ui.started = true;
   ui.busy = false;
   ui.rewardChoices = null;
+  ui.relicChoices = null;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
   els.endScreen.hidden = true;
+  els.relicScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
   els.rivalPortrait.querySelectorAll('.staged-float, .staged-burst').forEach((el) => el.remove());
   els.playerPortrait.querySelectorAll('.staged-float, .staged-burst').forEach((el) => el.remove());
   // Turn coroutines from the previous duel are abandoned: the
   // generation token makes them bail at their next await, and a
   // reward wait left pending never resolves at all.
-  addLog(state, 'A new duel begins against Vesper, the Ember Witch.', 'info');
-  addLog(state, 'Chain elements, kindle flames, and mind her intent.', 'info');
+  addLog(state, 'A new duel begins against ' + persona.name + ', ' + persona.title + '.', 'info');
+  addLog(state, 'Chain elements, kindle flames, and mind the intent banner.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
   refresh();
 }
@@ -405,6 +514,8 @@ function stagePlayState() {
   state.player.charge = 3;
   state.player.wasHitByFoe = true;
   state.player.hand = ['sunfallSigil', 'emberSnap', 'thornwick', 'counterwave', 'syphon'].map((kind) => makeCard(kind));
+  state.player.hand[0].foil = true;
+  state.player.hand[4].foil = true;
   const played = [
     playedRecordOf('kindling', 0, false),
     playedRecordOf('emberSnap', 1, true),
@@ -427,7 +538,7 @@ function stagePlayState() {
     playedRecordOf('emberSnap', 0, true),
     playedRecordOf('groveBloom', 0),
   ];
-  addLog(state, 'Vesper plays Ember Snap — KINDLED +3!', 'rival');
+  addLog(state, rivalName() + ' plays Ember Snap — KINDLED +3!', 'rival');
   addLog(state, 'Flame beats Grove — your next strike gains +2.', 'good');
   addLog(state, rivalTaunt(state), 'rival');
   const stagedFloat = document.createElement('span');
@@ -462,7 +573,7 @@ function stageEndState(playerWon) {
   state.rival.energy = 5;
   ui.playerPlayedDisplay = [playedRecordOf('burstbloom', 1, false), playedRecordOf('emberSnap', 0, true)];
   ui.rivalPlayedDisplay = [playedRecordOf('stoneGuard', 0), playedRecordOf('tideMend', 0)];
-  addLog(state, playerWon ? 'Victory! Vesper is beaten.' : 'Defeat. Vesper wins this duel.', playerWon ? 'good' : 'bad');
+  addLog(state, playerWon ? 'Victory! ' + rivalName() + ' is beaten.' : 'Defeat. ' + rivalName() + ' wins this duel.', playerWon ? 'good' : 'bad');
   els.titleScreen.hidden = true;
 }
 
@@ -486,13 +597,24 @@ function applyShotMode() {
 }
 
 bindDuelControls({
-  onStart: () => startDuel(freshSeed()),
+  onStart: () => {
+    ui.ladderStage = 0;
+    startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
+  },
   onEndTurn: () => { void endPlayerTurn(); },
-  onRestart: () => startDuel(freshSeed()),
+  onRestart: () => {
+    if (ui.ladderContinue) continueLadder();
+    else startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+  },
   onRestartKey: () => {
-    if (ui.started) startDuel(freshSeed());
+    if (ui.started) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
   },
   onCardKey: (index) => {
+    if (ui.relicChoices) {
+      const relicId = ui.relicChoices[index];
+      if (relicId) pickRelic(relicId);
+      return;
+    }
     if (ui.rewardChoices) {
       const kind = ui.rewardChoices[index];
       if (kind) pickReward(kind);
@@ -503,8 +625,11 @@ bindDuelControls({
   },
   onHeroPower: () => { void playHeroPower(); },
   onConfirm: () => {
-    if (!ui.started) startDuel(freshSeed());
-    else if (state.over) startDuel(freshSeed());
+    if (!ui.started) {
+      ui.ladderStage = 0;
+      startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
+    } else if (ui.ladderContinue) continueLadder();
+    else if (state.over) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
     else { void endPlayerTurn(); }
   },
   onToggleHelp: toggleHelp,
@@ -515,15 +640,51 @@ els.rewardChoices.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-reward-kind]');
   if (btn) pickReward(btn.getAttribute('data-reward-kind'));
 });
+els.relicChoices.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-relic-id]');
+  if (btn) pickRelic(btn.getAttribute('data-relic-id'));
+});
 
-document.querySelectorAll('.diff-btn').forEach((btn) => {
+document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     ui.difficulty = btn.getAttribute('data-diff') || 'adept';
-    document.querySelectorAll('.diff-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    document.querySelectorAll('.diff-difficulty-btn').forEach((other) => other.classList.toggle('selected', other === btn));
     savePref('emberfall-difficulty', ui.difficulty);
     playSound('draw');
   });
 });
+document.querySelectorAll('.persona-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    ui.personaIdx = Number(btn.getAttribute('data-persona') || 0);
+    document.querySelectorAll('.persona-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    playSound('draw');
+  });
+});
+document.querySelectorAll('.mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    ui.mode = btn.getAttribute('data-mode') || 'single';
+    document.querySelectorAll('.mode-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    const row = document.querySelector('.persona-row');
+    if (row) row.style.opacity = ui.mode === 'ladder' ? '0.45' : '';
+    playSound('draw');
+  });
+});
+
+function buildCodex() {
+  const grid = document.getElementById('codex-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.values(CARD_LIBRARY)
+    .map((def) => {
+      return (
+        '<div class="codex-cell">' + kindArtSvg(def.kind, def.element) +
+        '<span>' + def.name + '</span>' +
+        '<small>' + elementDef(def.element).name + ' · ' + (def.cost === 0 ? 'FREE' : def.cost + ' ◆') + '</small></div>'
+      );
+    })
+    .join('');
+}
+
+buildCodex();
 
 const savedDifficulty = loadPref('emberfall-difficulty');
 if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {
@@ -540,6 +701,6 @@ if (loadPref('emberfall-muted') === '1') {
 if (shotMode) {
   applyShotMode();
 } else {
-  addLog(state, 'Vesper waits across the table, embers rising.', 'info');
+  addLog(state, rivalName() + ' waits across the table, embers rising.', 'info');
   refresh();
 }
