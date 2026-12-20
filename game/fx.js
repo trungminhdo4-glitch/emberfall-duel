@@ -15,6 +15,7 @@ export function isMuted() {
 
 export function setMuted(value) {
   muted = value;
+  if (value) stopAmbience();
 }
 
 function ensureAudioContext() {
@@ -90,6 +91,56 @@ export function playSound(kind) {
       break;
     default:
       break;
+  }
+}
+
+// A quiet table hum under the duel: two detuned sines through a lowpass
+// with a slow breathing gain. Starts on a user gesture (Begin), stops
+// with mute. Pure decoration — no rules read it.
+let ambienceNodes = null;
+
+export function startAmbience() {
+  const ctx = ensureAudioContext();
+  if (!ctx || muted || ambienceNodes) return;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.0001;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 420;
+  const oscA = ctx.createOscillator();
+  oscA.type = 'sine';
+  oscA.frequency.value = 110;
+  const oscB = ctx.createOscillator();
+  oscB.type = 'sine';
+  oscB.frequency.value = 164.81;
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 0.07;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.012;
+  lfo.connect(lfoGain).connect(gain.gain);
+  oscA.connect(filter);
+  oscB.connect(filter);
+  filter.connect(gain).connect(ctx.destination);
+  gain.gain.linearRampToValueAtTime(0.035, ctx.currentTime + 2.5);
+  oscA.start();
+  oscB.start();
+  lfo.start();
+  ambienceNodes = { gain, oscA, oscB, lfo };
+}
+
+export function stopAmbience() {
+  if (!ambienceNodes) return;
+  const { gain, oscA, oscB, lfo } = ambienceNodes;
+  ambienceNodes = null;
+  try {
+    const ctx = ensureAudioContext();
+    if (ctx) gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+    setTimeout(() => {
+      try { oscA.stop(); oscB.stop(); lfo.stop(); } catch { /* already stopped */ }
+    }, 500);
+  } catch {
+    // context gone: nothing to stop
   }
 }
 

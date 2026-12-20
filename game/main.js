@@ -29,8 +29,9 @@ import {
   shakeElement,
   sleep,
   spawnEmbers,
+  startAmbience,
 } from './fx.js';
-import { CARD_LIBRARY, LOCATIONS, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -54,6 +55,8 @@ const ui = {
   ladderContinue: false,
   rewardChoices: null,
   relicChoices: null,
+  shopChoices: null,
+  pendingCarry: null,
   dailyActive: false,
   intent: null,
   playerPlayedDisplay: [],
@@ -189,6 +192,11 @@ function describeEvents(actorSide, foeSide, events) {
 
 function describeBurnTick(side, events) {
   for (const event of events) {
+    if (event.type === 'smolder') {
+      floatOver(els.playerPortrait, 'BURNING +1', 'bad');
+      addLog(state, rivalName() + ' smolders — you gain Burning 1.', 'rival');
+      continue;
+    }
     if (event.type !== 'burn-tick') continue;
     floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
     shakeElement(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait);
@@ -235,6 +243,8 @@ async function finishDuel() {
     } else {
       els.endSub.textContent = 'The ladder is yours — every rival bested.';
     }
+  } else if (ui.mode === 'ladder') {
+    els.endSub.textContent = 'The ladder claims you — ' + (ui.ladderStage > 0 ? 'you bested ' + ui.ladderStage + (ui.ladderStage > 1 ? ' rivals' : ' rival') + ' before falling to ' + rivalName() + '.' : 'the first rival stands tall.');
   }
   refresh();
 }
@@ -418,16 +428,44 @@ function collectPlayerCards() {
   return [...state.player.deck, ...state.player.hand, ...state.player.discard];
 }
 
+function shopChoiceIds() {
+  const ids = ['mend', 'recruit'];
+  if (pickRelicChoices(state, state.player).length > 0) ids.push('relic');
+  return ids;
+}
+
 function continueLadder() {
   ui.ladderContinue = false;
   els.againBtn.textContent = 'Duel again';
-  ui.ladderStage += 1;
-  const carry = {
+  ui.pendingCarry = {
     cards: collectPlayerCards(),
     relics: [...state.player.relics],
     hp: Math.ceil(state.player.maxHp * 0.6),
     totals: { ...state.player.stats },
   };
+  ui.shopChoices = shopChoiceIds();
+  refresh();
+}
+
+function pickShop(shopId) {
+  if (!ui.shopChoices || !ui.shopChoices.includes(shopId)) return;
+  const carry = ui.pendingCarry;
+  if (!carry) return;
+  if (shopId === 'mend') {
+    carry.hp = Math.min(state.player.maxHp, carry.hp + 12);
+  } else if (shopId === 'recruit') {
+    const kinds = Object.keys(CARD_LIBRARY);
+    const card = makeCard(kinds[Math.floor(Math.random() * kinds.length)]);
+    card.foil = true;
+    carry.cards.push(card);
+  } else if (shopId === 'relic') {
+    const rid = pickRelicChoices(state, state.player)[0];
+    if (rid && applyRelic(state.player, rid)) carry.relics = [...state.player.relics];
+  }
+  ui.shopChoices = null;
+  ui.pendingCarry = null;
+  ui.ladderStage += 1;
+  playSound('draw');
   startDuel(freshSeed(), { personaIdx: ui.ladderStage, carry });
 }
 
@@ -497,7 +535,14 @@ function startDuel(seed, options) {
   addLog(state, 'A new duel begins against ' + persona.name + ', ' + persona.title + '.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind the intent banner.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
+  if (persona.trait === 'greedy') {
+    for (const relicId of state.rival.relics) {
+      const def = RELIC_LIBRARY[relicId];
+      if (def) stageNotes.push(state.rivalName + ' arrives with the relic ' + def.name + '.');
+    }
+  }
   for (const note of stageNotes) addLog(state, note, 'rival');
+  startAmbience();
   refresh();
 }
 
@@ -511,6 +556,7 @@ function toggleMute() {
   const nowMuted = els.muteBtn.classList.contains('muted');
   setMuted(nowMuted);
   savePref('emberfall-muted', nowMuted ? '1' : '0');
+  if (!nowMuted && ui.started) startAmbience();
 }
 
 // Difficulty and mute survive a reload; storage can be unavailable in
@@ -642,6 +688,11 @@ bindDuelControls({
     if (ui.started) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
   },
   onCardKey: (index) => {
+    if (ui.shopChoices) {
+      const shopId = ui.shopChoices[index];
+      if (shopId) pickShop(shopId);
+      return;
+    }
     if (ui.relicChoices) {
       const relicId = ui.relicChoices[index];
       if (relicId) pickRelic(relicId);
@@ -675,6 +726,10 @@ els.rewardChoices.addEventListener('click', (event) => {
 els.relicChoices.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-relic-id]');
   if (btn) pickRelic(btn.getAttribute('data-relic-id'));
+});
+els.shopChoices.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-shop-id]');
+  if (btn) pickShop(btn.getAttribute('data-shop-id'));
 });
 
 document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {

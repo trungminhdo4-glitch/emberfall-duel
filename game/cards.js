@@ -183,6 +183,20 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Gain 3 shield. Your next Flame card this turn hits +2 harder.',
   },
+  glassDagger: {
+    kind: 'glassDagger',
+    name: 'Glass Dagger',
+    element: 'tide',
+    cost: 1,
+    text: 'Deal 2. If it is the first card you played this turn, deal 3 more.',
+  },
+  anchorstone: {
+    kind: 'anchorstone',
+    name: 'Anchorstone',
+    element: 'stone',
+    cost: 0,
+    text: 'Gain 2 shield. If you already have Thorns, gain 2 more shield.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -215,6 +229,8 @@ export const CARD_ART = {
   galeStep: '<path d="M6 20h22a8 8 0 1 0-8-8M8 32h26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M34 26l9 6-10 3z"/>',
   briarPatch: '<path d="M6 38C18 28 30 19 42 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M16 30l-2-9 9 4zM27 21l-1-9 9 4zM37 13l0-9 7 6z"/>',
   cinderVeil: '<path d="M31 4a20 20 0 1 0 13 35A16 16 0 1 1 31 4z"/><circle cx="35" cy="10" r="3"/>',
+  glassDagger: '<path d="M36 6L14 26l6 4 16-18z"/><path d="M12 28l8 2-4 8z"/><path d="M8 40l4-4 3 3-4 4z"/>',
+  anchorstone: '<circle cx="24" cy="10" r="6"/><path d="M24 16v22M10 26h28M12 38c3 5 8 7 12 7s9-2 12-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -237,6 +253,31 @@ const DECK_COUNTS = {
   galeStep: 2,
   briarPatch: 2,
   cinderVeil: 2,
+  glassDagger: 2,
+  anchorstone: 2,
+};
+
+// Between ladder falls the table offers one service. Render builds the
+// buttons; main.js applies the pick to the carry-over.
+export const SHOP_SERVICES = {
+  mend: {
+    id: 'mend',
+    name: 'Mend',
+    text: 'Heal 12 HP before the next fall (on top of the 60% mend).',
+    icon: '<path d="M20 6h8v14h14v8H28v14h-8V28H6v-8h14z"/>',
+  },
+  recruit: {
+    id: 'recruit',
+    name: 'Recruit',
+    text: 'Add a random foil card to your deck.',
+    icon: '<path d="M14 6h20v28H14z"/><path d="M20 34h14v8H20z" opacity="0.65"/><path d="M24 16v10M19 21h10" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  },
+  relic: {
+    id: 'relic',
+    name: 'Relic',
+    text: 'Take a random relic you do not yet hold.',
+    icon: '<path d="M24 4l14 14-14 26L10 18z"/><path d="M10 18h28M24 4l-6 14 6 26 6-26z" fill="none" stroke="#ffffff" stroke-width="2.5"/>',
+  },
 };
 
 // Relics: passive table-sparks drafted every second round (both duelists).

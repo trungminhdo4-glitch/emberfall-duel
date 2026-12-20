@@ -3,7 +3,7 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, elementDef } from './cards.js';
+import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, SHOP_SERVICES, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 import { RIVAL_PERSONAS } from './rival.js';
 
@@ -95,6 +95,8 @@ export function cacheElements() {
     rewardChoices: byId('reward-choices'),
     relicScreen: byId('relic-screen'),
     relicChoices: byId('relic-choices'),
+    shopScreen: byId('shop-screen'),
+    shopChoices: byId('shop-choices'),
   };
 }
 
@@ -381,8 +383,26 @@ export function renderAll(els, state, ui) {
 
   els.root.classList.toggle('ended-win', state.over && state.winner === player);
   els.root.classList.toggle('ended-loss', state.over && state.winner === rival);
+  if (ui.shopChoices && ui.shopChoices.length > 0) {
+    els.shopScreen.hidden = false;
+    els.shopChoices.innerHTML = ui.shopChoices
+      .map((shopId) => {
+        const def = SHOP_SERVICES[shopId];
+        return (
+          '<button type="button" class="relic-choice" data-shop-id="' + shopId + '" aria-label="' + def.name + '">' +
+          '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
+          '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+        );
+      })
+      .join('');
+  } else {
+    els.shopScreen.hidden = true;
+  }
+
   els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');
   els.root.classList.toggle('rival-odile', state.rivalPersonaId === 'odile');
+  els.root.classList.toggle('rival-sable', state.rivalPersonaId === 'sable');
+  els.root.classList.toggle('rival-ivo', state.rivalPersonaId === 'ivo');
   els.root.classList.toggle('title-open', !ui.started);
 }
 

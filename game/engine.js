@@ -63,6 +63,10 @@ export function createDuel(seed, options) {
   state.rivalTrait = (options && options.trait) || null;
   if (state.rivalTrait === 'warded') state.rival.shield = 4;
   if (state.rivalTrait === 'thorns') state.rival.thorns = 1;
+  if (state.rivalTrait === 'greedy') {
+    const greedyRelic = pickRelicChoices(state, state.rival)[0];
+    if (greedyRelic) applyRelic(state.rival, greedyRelic);
+  }
   state.location = LOCATIONS[Math.floor(rng() * LOCATIONS.length)];
   state.player.rng = rng;
   state.rival.rng = rng;
@@ -177,6 +181,10 @@ export function previewCardImpact(state, side, card) {
       return chainCount > 0 ? { label: 'DRAWS', amount: 1 } : { label: '+ENERGY', amount: 1 };
     case 'briarPatch':
       return side.thorns > 0 ? { label: 'DRAWS', amount: 1 } : { label: 'THORNS', amount: 2 };
+    case 'glassDagger':
+      return { label: 'HITS', amount: 2 + (playedBefore === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'anchorstone':
+      return { label: '+SHIELD', amount: 2 + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'syphon':
       return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
     default:
@@ -389,6 +397,14 @@ export function playCard(state, side, cardUid) {
       side.ctx.veil = true;
       events.push({ type: 'veiled', sourceKind: card.kind });
       break;
+    case 'glassDagger': {
+      const amount = 2 + (playedBeforeThisTurn === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'anchorstone':
+      gainShield(side, 2 + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind);
+      break;
     case 'syphon': {
       const stolen = Math.min(2, foe.shield);
       foe.shield -= stolen;
@@ -443,7 +459,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
@@ -499,6 +515,10 @@ export function beginTurn(state, side) {
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
   if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
+  if (side === state.rival && state.rivalTrait === 'smolder') {
+    opponentOf(state, side).burn += 1;
+    events.push({ type: 'smolder', sourceKind: 'smolder', amount: 1 });
+  }
   side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);

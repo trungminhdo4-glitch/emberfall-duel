@@ -56,6 +56,36 @@ export const RIVAL_PERSONAS = [
       'Odile: "Count the waves. Then count again."',
     ],
   },
+  {
+    id: 'sable',
+    name: 'Sable',
+    title: 'the Ashen Monk',
+    hp: 30,
+    aggression: 1,
+    trait: 'smolder',
+    blurb: '30 HP · you burn +1 each turn',
+    lines: [
+      'Sable: "Sit. Burn a while. Breathe it in."',
+      'Sable: "Ash on ash — that is the whole lesson."',
+      'Sable: "Your glow only feeds the smolder."',
+      'Sable: "Stillness, then the catching spark."',
+    ],
+  },
+  {
+    id: 'ivo',
+    name: 'Ivo',
+    title: 'the Gear King',
+    hp: 28,
+    aggression: 6,
+    trait: 'greedy',
+    blurb: '28 HP · starts with a relic',
+    lines: [
+      'Ivo: "Every duel winds my clock tighter."',
+      'Ivo: "I collect relics. And turns. And throats."',
+      'Ivo: "Tick. Tock. Your shield is due."',
+      'Ivo: "A king never enters empty-handed."',
+    ],
+  },
 ];
 
 function strikeBreakdown(hand, energy, charge, foeBurn) {
@@ -86,6 +116,9 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       spent += cost;
     } else if (card.kind === 'witherBloom') {
       power += 3 + Math.min(4, foeBurn || 0);
+      spent += cost;
+    } else if (card.kind === 'glassDagger') {
+      power += playedElements.length === 0 ? 5 : 2;
       spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
@@ -216,6 +249,10 @@ function scoreRivalCard(state, card) {
       return rival.thorns > 0 ? 22 : 10;
     case 'cinderVeil':
       return kinds.some((kind) => kind === 'emberSnap' || kind === 'cinderWaltz' || kind === 'sunfallSigil') ? 20 : 9;
+    case 'glassDagger':
+      return 12 + previewAmount * 3 + bias;
+    case 'anchorstone':
+      return rival.thorns > 0 ? 20 : 9;
     case 'syphon':
       return player.shield >= 2 ? 24 : 8;
     case 'counterwave':

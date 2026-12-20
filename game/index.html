@@ -94,6 +94,8 @@
         <button type="button" class="diff-btn persona-btn selected" data-persona="0">Vesper<span>the Ember Witch · balanced</span></button>
         <button type="button" class="diff-btn persona-btn" data-persona="1">Bramble<span>the Thorn Knight · 36 HP, thorn each turn</span></button>
         <button type="button" class="diff-btn persona-btn" data-persona="2">Odile<span>the Tide Oracle · 24 HP, warded</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="3">Sable<span>the Ashen Monk · you burn each turn</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="4">Ivo<span>the Gear King · starts with a relic</span></button>
       </div>
       <div class="diff-row" role="group" aria-label="Difficulty">
         <span class="diff-label">Choose your duel</span>
@@ -104,7 +106,7 @@
       <div class="diff-row mode-row" role="group" aria-label="Mode">
         <span class="diff-label">Mode</span>
         <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span>one rival, one fall</span></button>
-        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all three rivals · deck &amp; relics kept</span></button>
+        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all five rivals · deck &amp; relics kept</span></button>
       </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
@@ -142,6 +144,15 @@
     </div>
   </section>
 
+  <section id="shop-screen" class="overlay reward-screen" hidden>
+    <div class="reward-card">
+      <h2>Between Falls</h2>
+      <p id="shop-sub">One service before the next rival steps up.</p>
+      <div id="shop-choices" class="reward-choices"></div>
+      <p class="controls-hint">Click a service or press 1–3</p>
+    </div>
+  </section>
+
   <aside id="help-panel" class="help-panel" hidden>
     <button type="button" id="help-close-btn" class="round-btn help-close" aria-label="Close help">×</button>
     <h3>How to play</h3>
@@ -168,6 +179,7 @@
       <li><b>Relics:</b> every second round, draft a relic (Ember Charm, Stone Heart, Tide Pearl, Thorn Crown) — your rival takes one unseen too. Drafted cards turn <b>foil</b>: gold-sheened and worth remembering.</li>
       <li><b>Rivals &amp; the Ladder:</b> pick Vesper, Bramble (a thorn every turn) or Odile (warded every turn). In <b>Ladder</b> mode you face all three in order, keeping deck, foil and relics, healed to 60% between falls — and each later rival brings +4 HP and a relic of their own.</li>
       <li><b>Gale Step</b> ramps energy (and draws after a Tide card). <b>Briar Patch</b> grows thorns and draws if you already had some. <b>Cinder Veil</b> shields you and veils your next Flame hit +2 — veil and kindle stack. The <b>Daily Duel</b> seeds the whole table from the date, rival included.</li>
+      <li><b>Glass Dagger</b> strikes hardest as your opening card. <b>Anchorstone</b> shields more when thorns already bristle. Between ladder falls, the table offers a <b>service</b>: mend, recruit a foil card, or take a relic.</li>
     </ul>
     <h3>Codex — every card kind</h3>
     <div id="codex-grid" class="codex-grid"></div>

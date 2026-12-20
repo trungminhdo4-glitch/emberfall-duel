@@ -1,10 +1,13 @@
 # Emberfall Duel
 
 An original browser card duel built for make.fun's "Make the best card
-game" bounty. You face one of three rivals across a lamplit table —
-Vesper the Ember Witch, Bramble the Thorn Knight (a thorn every turn) or
-Odile the Tide Oracle (warded every turn) — in a single duel or the
-Ladder, all three in order with deck, foil and relics kept between falls:
+game" bounty. You face one of five rivals across a lamplit table —
+Vesper the Ember Witch, Bramble the Thorn Knight (a thorn every turn),
+Odile the Tide Oracle (warded every turn), Sable the Ashen Monk (you
+burn a little more each turn) or Ivo the Gear King (arrives with a
+relic) — in a single duel, the date-seeded Daily Duel, or the Ladder:
+all five in order with deck, foil and relics kept between falls, a shop
+service between fights, and each later rival stronger:
 chain cards of the same element for bonuses, kindle a Flame strike so the
 next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
