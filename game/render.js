@@ -5,6 +5,51 @@
 
 import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
+import { RIVAL_PERSONAS } from './rival.js';
+
+// Render caches: rebuilding a hand every refresh replays its deal-in
+// animation and flickers the table. Each zone rebuilds only when the
+// state its HTML depends on actually changed (uids are unique per card
+// instance, so a new duel always misses the cache).
+let lastRivalHandKey = '';
+let lastPlayedRivalKey = '';
+let lastPlayedPlayerKey = '';
+let lastHandKey = '';
+
+// Codex discovery: card kinds the player has seen (hand, played, draft)
+// are recorded and persisted; the codex shows the rest as silhouettes.
+const seenKinds = loadSeenKinds();
+
+function loadSeenKinds() {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem('emberfall-seen') || '[]');
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function discoveredKinds() {
+  return seenKinds;
+}
+
+function noteSeen(kind) {
+  if (!kind || seenKinds.has(kind)) return;
+  seenKinds.add(kind);
+  try {
+    window.localStorage.setItem('emberfall-seen', JSON.stringify([...seenKinds]));
+  } catch {
+    // storage unavailable: discovery lasts for this page only
+  }
+  const cell = document.querySelector('.codex-cell[data-kind="' + kind + '"]');
+  if (cell) {
+    cell.classList.remove('undiscovered');
+    const nameEl = cell.querySelector('.codex-name');
+    if (nameEl && cell.dataset.name) nameEl.textContent = cell.dataset.name;
+    const subEl = cell.querySelector('.codex-sub');
+    if (subEl && cell.dataset.small) subEl.textContent = cell.dataset.small;
+  }
+}
 
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
@@ -31,6 +76,7 @@ export function cacheElements() {
     energyRow: byId('energy-row'),
     energyText: byId('energy-text'),
     roundLabel: byId('round-label'),
+    ladderLabel: byId('ladder-label'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
@@ -145,6 +191,11 @@ export function renderAll(els, state, ui) {
   const player = state.player;
   const rival = state.rival;
 
+  for (const card of player.hand) noteSeen(card.kind);
+  for (const record of ui.playerPlayedDisplay || []) noteSeen(record.kind);
+  for (const record of ui.rivalPlayedDisplay || []) noteSeen(record.kind);
+  for (const kind of ui.rewardChoices || []) noteSeen(kind);
+
   els.rivalHpFill.style.width = Math.max(0, (rival.hp / rival.maxHp) * 100) + '%';
   els.rivalHpText.textContent = Math.max(0, rival.hp) + ' / ' + rival.maxHp + ' HP';
   els.playerHpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
@@ -154,14 +205,47 @@ export function renderAll(els, state, ui) {
   els.rivalDeckCount.textContent = String(rival.deck.length);
   els.playerDeckCount.textContent = String(player.deck.length);
 
-  els.rivalHand.innerHTML = rival.hand
-    .map((unused, index) => '<div class="mini-back" style="--tilt:' + fanTilt(index, rival.hand.length) + '"><span></span></div>')
-    .join('');
+  const rivalHandKey = rival.hand.map((card) => card.uid).join(',');
+  if (rivalHandKey !== lastRivalHandKey) {
+    els.rivalHand.innerHTML = rival.hand
+      .map((unused, index) => '<div class="mini-back" style="--tilt:' + fanTilt(index, rival.hand.length) + '"><span></span></div>')
+      .join('');
+    lastRivalHandKey = rivalHandKey;
+  }
 
-  els.rivalPlayed.innerHTML = playedRowHtml(ui.rivalPlayedDisplay || [], 'flip-in');
-  els.playerPlayed.innerHTML = playedRowHtml(ui.playerPlayedDisplay || [], 'snap-in');
+  const rivalPlayedKey = (ui.rivalPlayedDisplay || []).map((record) => record.uid).join(',');
+  if (rivalPlayedKey !== lastPlayedRivalKey) {
+    els.rivalPlayed.innerHTML = playedRowHtml(ui.rivalPlayedDisplay || [], 'flip-in');
+    lastPlayedRivalKey = rivalPlayedKey;
+  }
+  const playerPlayedKey = (ui.playerPlayedDisplay || []).map((record) => record.uid).join(',');
+  if (playerPlayedKey !== lastPlayedPlayerKey) {
+    els.playerPlayed.innerHTML = playedRowHtml(ui.playerPlayedDisplay || [], 'snap-in');
+    lastPlayedPlayerKey = playerPlayedKey;
+  }
 
   const playerTurn = ui.started && !state.over && state.turn === 'player' && !ui.busy;
+  const handKey = [
+    player.hand.map((card) => card.uid).join(','),
+    player.energy,
+    player.hp,
+    player.ctx.kindled ? 1 : 0,
+    player.ctx.veil ? 1 : 0,
+    player.charge,
+    player.wasHitByFoe ? 1 : 0,
+    player.burn,
+    rival.lastPlayedElement || '',
+    rival.shield,
+    rival.burn,
+    state.location ? state.location.kind : '',
+    state.turn,
+    ui.busy ? 1 : 0,
+    ui.started ? 1 : 0,
+    state.over ? 1 : 0,
+    player.ctx.played.map((played) => played.element).join(','),
+    (player.relics || []).join(','),
+  ].join('|');
+  if (handKey !== lastHandKey) {
   els.playerHand.innerHTML = player.hand
     .map((card, index) => {
       const effCost = effectiveCost(state, player, card);
@@ -189,6 +273,8 @@ export function renderAll(els, state, ui) {
       );
     })
     .join('');
+    lastHandKey = handKey;
+  }
 
   const maxEnergy = Math.max(energyForRound(state.round), player.energy);
   let gems = '';
@@ -198,6 +284,9 @@ export function renderAll(els, state, ui) {
   els.energyRow.innerHTML = gems;
   els.energyText.textContent = player.energy + ' energy';
   els.roundLabel.textContent = 'Round ' + state.round;
+  if (els.ladderLabel) {
+    els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started ? 'Ladder · Rival ' + ((ui.ladderStage || 0) + 1) + '/' + RIVAL_PERSONAS.length : '';
+  }
 
   const playedNow = ui.playerPlayedDisplay || [];
   if (player.ctx.kindled && state.turn === 'player' && !state.over) {

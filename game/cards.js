@@ -162,6 +162,27 @@ export const CARD_LIBRARY = {
     cost: 2,
     text: 'Gain 4 shield and grow Thorns +2 (max 4): the next enemy hit that costs you HP bites them back.',
   },
+  galeStep: {
+    kind: 'galeStep',
+    name: 'Gale Step',
+    element: 'tide',
+    cost: 0,
+    text: 'Gain 1 energy. If a Tide card came first this turn, draw a card.',
+  },
+  briarPatch: {
+    kind: 'briarPatch',
+    name: 'Briar Patch',
+    element: 'grove',
+    cost: 0,
+    text: 'Grow Thorns 2 (max 4). If you already had Thorns, draw a card.',
+  },
+  cinderVeil: {
+    kind: 'cinderVeil',
+    name: 'Cinder Veil',
+    element: 'flame',
+    cost: 1,
+    text: 'Gain 3 shield. Your next Flame card this turn hits +2 harder.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -191,6 +212,9 @@ export const CARD_ART = {
   syphon: '<path d="M6 6h36l-13 16v14l-9 6V22z"/><circle cx="24" cy="18" r="4" fill="#ffffff"/>',
   witherBloom: '<path d="M24 44C24 32 24 22 30 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="31" cy="10" r="7"/><path d="M18 34c-6-1-10-6-11-12 7 1 11 5 12 11z"/>',
   moltenCore: '<circle cx="24" cy="24" r="18"/><path d="M13 31c7 4 15 4 22 0M17 20c4 3 10 3 14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  galeStep: '<path d="M6 20h22a8 8 0 1 0-8-8M8 32h26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M34 26l9 6-10 3z"/>',
+  briarPatch: '<path d="M6 38C18 28 30 19 42 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M16 30l-2-9 9 4zM27 21l-1-9 9 4zM37 13l0-9 7 6z"/>',
+  cinderVeil: '<path d="M31 4a20 20 0 1 0 13 35A16 16 0 1 1 31 4z"/><circle cx="35" cy="10" r="3"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -210,6 +234,9 @@ const DECK_COUNTS = {
   syphon: 2,
   witherBloom: 2,
   moltenCore: 2,
+  galeStep: 2,
+  briarPatch: 2,
+  cinderVeil: 2,
 };
 
 // Relics: passive table-sparks drafted every second round (both duelists).

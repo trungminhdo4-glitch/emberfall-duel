@@ -31,7 +31,7 @@ function freshSide(name) {
     deck: [],
     hand: [],
     discard: [],
-    ctx: { played: [], kindled: false },
+    ctx: { played: [], kindled: false, veil: false },
     wasHitByFoe: false,
     lastPlayedElement: null,
     stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0, advantages: 0 },
@@ -143,19 +143,20 @@ export function previewCardImpact(state, side, card) {
   const foe = opponentOf(state, side);
   const chainCount = elementChainCount(side, card.element);
   const kindledBonus = card.element === 'flame' && side.ctx.kindled && card.kind !== 'kindling';
+  const veiledBonus = card.element === 'flame' && side.ctx.veil && card.kind !== 'kindling' && card.kind !== 'cinderVeil';
   const hasAdvantage =
     elementDef(card.element).strongVs === foe.lastPlayedElement && card.kind !== 'kindling' && card.kind !== 'rekindle';
   const playedBefore = side.ctx.played.length;
   const atLocation = (locKind) => Boolean(state.location && state.location.kind === locKind);
   switch (card.kind) {
     case 'emberSnap':
-      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
-      return { label: 'HITS', amount: 2 + (playedBefore >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 2 + (playedBefore >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'sunfallSigil':
-      return side.charge >= 3 ? { label: 'HITS', amount: 9 + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0) } : null;
+      return side.charge >= 3 ? { label: 'HITS', amount: 9 + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) } : null;
     case 'counterwave':
       return side.wasHitByFoe ? { label: 'REFLECTS', amount: 5 } : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'wardbreaker':
@@ -172,6 +173,10 @@ export function previewCardImpact(state, side, card) {
       return { label: 'HITS', amount: 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'moltenCore':
       return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'galeStep':
+      return chainCount > 0 ? { label: 'DRAWS', amount: 1 } : { label: '+ENERGY', amount: 1 };
+    case 'briarPatch':
+      return side.thorns > 0 ? { label: 'DRAWS', amount: 1 } : { label: 'THORNS', amount: 2 };
     case 'syphon':
       return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
     default:
@@ -247,13 +252,15 @@ export function playCard(state, side, cardUid) {
   const chainCount = elementChainCount(side, card.element);
   const kindledBonus = card.element === 'flame' && side.ctx.kindled;
   if (kindledBonus) side.ctx.kindled = false;
+  const veiledBonus = card.element === 'flame' && side.ctx.veil && card.kind !== 'kindling' && card.kind !== 'cinderVeil';
+  if (veiledBonus) side.ctx.veil = false;
   const hasAdvantage = elementDef(card.element).strongVs === foe.lastPlayedElement;
   side.lastPlayedElement = card.element;
   const advantageApplies = hasAdvantage && card.kind !== 'kindling' && card.kind !== 'rekindle';
 
   side.hand.splice(handIndex, 1);
   side.energy -= cost;
-  const playedRecord = { ...card, chainCount, kindledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
+  const playedRecord = { ...card, chainCount, kindledBonus, veiledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
   side.stats.cardsPlayed += 1;
   if (advantageApplies) side.stats.advantages += 1;
@@ -278,7 +285,7 @@ export function playCard(state, side, cardUid) {
       events.push({ type: 'kindled', sourceKind: card.kind });
       break;
     case 'emberSnap': {
-      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
@@ -290,7 +297,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'cinderWaltz': {
-      const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       if (playedBeforeThisTurn >= 2) {
         foe.burn += 2;
@@ -359,6 +366,29 @@ export function playCard(state, side, cardUid) {
       side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
+    case 'galeStep':
+      side.energy += 1;
+      events.push({ type: 'gale', sourceKind: card.kind });
+      if (chainCount > 0) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    case 'briarPatch': {
+      const hadThorns = side.thorns > 0;
+      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0));
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      if (hadThorns) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
+    case 'cinderVeil':
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
+      side.ctx.veil = true;
+      events.push({ type: 'veiled', sourceKind: card.kind });
+      break;
     case 'syphon': {
       const stolen = Math.min(2, foe.shield);
       foe.shield -= stolen;
@@ -382,7 +412,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'sunfallSigil': {
-      const amount = 9 + (kindledBonus ? kindlePower(side) : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 9 + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       side.charge = 0;
       dealDamage(side, foe, amount, events, card.kind);
       break;
@@ -413,7 +443,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
@@ -469,7 +499,7 @@ export function beginTurn(state, side) {
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
   if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
-  side.ctx = { played: [], kindled: false };
+  side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
   if (!state.over) {
@@ -487,7 +517,7 @@ export function endTurn(side) {
   if (side.ctx.played.length > 0) {
     side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   }
-  side.ctx = { played: [], kindled: false };
+  side.ctx = { played: [], kindled: false, veil: false };
   side.wasHitByFoe = false;
   // The unplayed hand stays on the table: it is discarded at the start
   // of this side's next turn (beginTurn), so the rival's remaining hand

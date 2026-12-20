@@ -19,7 +19,7 @@ import {
   useHeroPower,
 } from './engine.js';
 import { RIVAL_PERSONAS, pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
-import { cacheElements, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
+import { cacheElements, discoveredKinds, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
   burstAt,
@@ -54,6 +54,7 @@ const ui = {
   ladderContinue: false,
   rewardChoices: null,
   relicChoices: null,
+  dailyActive: false,
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -79,6 +80,7 @@ function toneFor(side) {
 function describePlayedCard(side, playedRecord) {
   let line = (isPlayerSide(side) ? 'You play ' : rivalName() + ' plays ') + playedRecord.name;
   if (playedRecord.kindledBonus) line += ' — KINDLED +3!';
+  else if (playedRecord.veiledBonus) line += ' — veiled +2!';
   else if (playedRecord.chainCount > 0) line += ' — chain bonus!';
   addLog(state, line, toneFor(side));
 }
@@ -126,6 +128,14 @@ function describeEvents(actorSide, foeSide, events) {
         break;
       case 'kindled':
         addLog(state, (isPlayerSide(actorSide) ? 'Your' : rivalName() + "'s") + ' next Flame is kindled — free and +3!', 'info');
+        break;
+      case 'veiled':
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : rivalName() + "'s") + ' next Flame is veiled — +2!', 'info');
+        playSound('shield');
+        break;
+      case 'gale':
+        addLog(state, (isPlayerSide(actorSide) ? 'You ride' : rivalName() + ' rides') + ' a Gale Step (+1 energy)!', toneFor(actorSide));
+        playSound('draw');
         break;
       case 'sunfall-ready':
         addLog(state, 'Sun Charge full — Sunfall Sigil is ready!', 'good');
@@ -192,6 +202,16 @@ async function finishDuel() {
   const generation = duelGeneration;
   finishing = true;
   ui.busy = false;
+  const career = loadCareer();
+  career.duels += 1;
+  if (state.winner === state.player) {
+    career.wins += 1;
+    if (ui.dailyActive) career.daily[new Date().toISOString().slice(0, 10)] = true;
+    if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) career.ladderClears += 1;
+  }
+  saveCareer(career);
+  refreshCareerLine();
+  refreshDailyButton();
   refresh();
   await sleep(850);
   if (generation !== duelGeneration) return;
@@ -422,14 +442,24 @@ function startDuel(seed, options) {
     archon: { hp: 4, agg: 2 },
   };
   const diff = diffs[ui.difficulty] || diffs.adept;
+  const stage = ui.mode === 'ladder' ? (opts.personaIdx ?? ui.personaIdx) : 0;
   state = createDuel(seed, {
-    rivalHp: Math.max(18, persona.hp + diff.hp),
+    rivalHp: Math.max(18, persona.hp + diff.hp + stage * 4),
     aggression: persona.aggression + diff.agg,
     rivalName: persona.name,
     rivalTitle: persona.title,
     personaId: persona.id,
     trait: persona.trait,
   });
+  const stageNotes = [];
+  for (let i = 0; i < stage; i++) {
+    const rid = pickRelicChoices(state, state.rival)[0];
+    if (rid) {
+      const def = applyRelic(state.rival, rid);
+      if (def) stageNotes.push(state.rivalName + ' brings the relic ' + def.name + ' to the ladder.');
+    }
+  }
+  ui.dailyActive = Boolean(opts.daily);
   if (opts.carry) {
     const carried = [...opts.carry.cards, ...state.player.hand];
     state.player.hand = [];
@@ -467,6 +497,7 @@ function startDuel(seed, options) {
   addLog(state, 'A new duel begins against ' + persona.name + ', ' + persona.title + '.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind the intent banner.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
+  for (const note of stageNotes) addLog(state, note, 'rival');
   refresh();
 }
 
@@ -509,6 +540,7 @@ function stagePlayState() {
   state.round = 4;
   state.player.hp = 18;
   state.player.shield = 4;
+  state.player.thorns = 2;
   state.player.burn = 0;
   state.player.energy = 4;
   state.player.charge = 3;
@@ -673,18 +705,76 @@ document.querySelectorAll('.mode-btn').forEach((btn) => {
 function buildCodex() {
   const grid = document.getElementById('codex-grid');
   if (!grid) return;
+  const seen = discoveredKinds();
   grid.innerHTML = Object.values(CARD_LIBRARY)
     .map((def) => {
+      const sub = elementDef(def.element).name + ' · ' + (def.cost === 0 ? 'FREE' : def.cost + ' ◆');
+      const found = seen.has(def.kind);
       return (
-        '<div class="codex-cell">' + kindArtSvg(def.kind, def.element) +
-        '<span>' + def.name + '</span>' +
-        '<small>' + elementDef(def.element).name + ' · ' + (def.cost === 0 ? 'FREE' : def.cost + ' ◆') + '</small></div>'
+        '<div class="codex-cell' + (found ? '' : ' undiscovered') + '" data-kind="' + def.kind + '" data-name="' + def.name + '" data-small="' + sub + '">' +
+        kindArtSvg(def.kind, def.element) +
+        '<span class="codex-name">' + (found ? def.name : '???') + '</span>' +
+        '<small class="codex-sub">' + (found ? sub : 'undiscovered') + '</small></div>'
       );
     })
     .join('');
 }
 
+function loadCareer() {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
+    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, daily: raw.daily || {} };
+  } catch {
+    return { duels: 0, wins: 0, ladderClears: 0, daily: {} };
+  }
+}
+
+function saveCareer(career) {
+  try {
+    window.localStorage.setItem('emberfall-career', JSON.stringify(career));
+  } catch {
+    // storage unavailable: career lasts for this page only
+  }
+}
+
+function refreshCareerLine() {
+  const el = document.getElementById('career-line');
+  if (!el) return;
+  const career = loadCareer();
+  el.textContent = career.duels > 0 ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears : '';
+}
+
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function refreshDailyButton() {
+  const btn = document.getElementById('daily-btn');
+  if (!btn) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const persona = RIVAL_PERSONAS[hashSeed(today) % RIVAL_PERSONAS.length];
+  const cleared = loadCareer().daily[today] === true;
+  btn.textContent = 'Daily Duel · ' + persona.name + (cleared ? ' ✓ cleared' : '');
+}
+
+const dailyBtn = document.getElementById('daily-btn');
+if (dailyBtn) {
+  dailyBtn.addEventListener('click', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const seed = hashSeed(today);
+    ui.ladderStage = 0;
+    startDuel(seed, { personaIdx: seed % RIVAL_PERSONAS.length, daily: true });
+  });
+}
+
 buildCodex();
+refreshCareerLine();
+refreshDailyButton();
 
 const savedDifficulty = loadPref('emberfall-difficulty');
 if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {

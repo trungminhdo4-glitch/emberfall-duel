@@ -62,18 +62,27 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
   let power = 0;
   let spent = 0;
   const playedElements = [];
+  let veiled = false;
   const ordered = [...hand].sort((a, b) => a.cost - b.cost);
   for (const card of ordered) {
     const cost = card.element === 'flame' && playedElements.includes('kindling') ? 0 : card.cost;
     if (spent + cost > energy) continue;
     if (card.kind === 'emberSnap') {
-      power += 3 + (playedElements.includes('flame') ? 2 : 0);
+      power += 3 + (playedElements.includes('flame') ? 2 : 0) + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
       spent += cost;
     } else if (card.kind === 'burstbloom') {
       power += 5 + 2 * playedElements.length;
       spent += cost;
     } else if (card.kind === 'cinderWaltz') {
-      power += playedElements.length >= 2 ? 6 : 2;
+      power += (playedElements.length >= 2 ? 6 : 2) + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
+      spent += cost;
+    } else if (card.kind === 'galeStep') {
+      energy += 1;
+      spent += cost;
+    } else if (card.kind === 'cinderVeil') {
+      veiled = true;
       spent += cost;
     } else if (card.kind === 'witherBloom') {
       power += 3 + Math.min(4, foeBurn || 0);
@@ -82,10 +91,11 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       power += 2;
       spent += cost;
     } else if (card.kind === 'sunfallSigil' && charge >= 3) {
-      power += 9;
+      power += 9 + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
       spent += cost;
     }
-    playedElements.push(card.kind === 'kindling' ? 'flame' : card.element);
+    playedElements.push(card.kind === 'kindling' || card.kind === 'cinderVeil' ? 'flame' : card.element);
     if (card.kind === 'kindling') spent += cost;
   }
   return { power, spent };
@@ -200,6 +210,12 @@ function scoreRivalCard(state, card) {
       return 12 + previewAmount * 3 + bias;
     case 'moltenCore':
       return (roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 || rival.thorns > 0 ? 24 : 10) + bias;
+    case 'galeStep':
+      return chain > 0 ? 24 : 13;
+    case 'briarPatch':
+      return rival.thorns > 0 ? 22 : 10;
+    case 'cinderVeil':
+      return kinds.some((kind) => kind === 'emberSnap' || kind === 'cinderWaltz' || kind === 'sunfallSigil') ? 20 : 9;
     case 'syphon':
       return player.shield >= 2 ? 24 : 8;
     case 'counterwave':

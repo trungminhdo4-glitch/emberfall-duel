@@ -40,6 +40,7 @@
       <div class="center-left">
         <div id="round-label">Round 1</div>
         <div id="chain-meter"></div>
+        <div id="ladder-label" class="ladder-label"></div>
         <div id="triangle-hint" class="triangle-hint"><b class="tri-flame">Flame</b> &#9656; <b class="tri-grove">Grove</b> &#9656; <b class="tri-stone">Stone</b> &#9656; <b class="tri-tide">Tide</b> &#9656; <b class="tri-flame">Flame</b></div>
       </div>
       <div class="log-wrap"><div id="location-banner" class="location-banner"></div><ol id="log-list" aria-live="polite"></ol></div>
@@ -106,6 +107,8 @@
         <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all three rivals · deck &amp; relics kept</span></button>
       </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
+      <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
+      <p id="career-line" class="controls-hint career-line"></p>
       <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
     </div>
   </section>
@@ -163,7 +166,8 @@
       <li>Draw a fresh hand of 4 each turn. End your turn with <b>Space</b>.</li>
       <li><b>Witherbloom</b> cashes in Burning stacks (up to +4). <b>Molten Core</b> stacks shield and Thorns together — set Thorns, then let them bite.</li>
       <li><b>Relics:</b> every second round, draft a relic (Ember Charm, Stone Heart, Tide Pearl, Thorn Crown) — your rival takes one unseen too. Drafted cards turn <b>foil</b>: gold-sheened and worth remembering.</li>
-      <li><b>Rivals &amp; the Ladder:</b> pick Vesper, Bramble (a thorn every turn) or Odile (warded every turn). In <b>Ladder</b> mode you face all three in order, keeping deck, foil and relics, healed to 60% between falls.</li>
+      <li><b>Rivals &amp; the Ladder:</b> pick Vesper, Bramble (a thorn every turn) or Odile (warded every turn). In <b>Ladder</b> mode you face all three in order, keeping deck, foil and relics, healed to 60% between falls — and each later rival brings +4 HP and a relic of their own.</li>
+      <li><b>Gale Step</b> ramps energy (and draws after a Tide card). <b>Briar Patch</b> grows thorns and draws if you already had some. <b>Cinder Veil</b> shields you and veils your next Flame hit +2 — veil and kindle stack. The <b>Daily Duel</b> seeds the whole table from the date, rival included.</li>
     </ul>
     <h3>Codex — every card kind</h3>
     <div id="codex-grid" class="codex-grid"></div>
