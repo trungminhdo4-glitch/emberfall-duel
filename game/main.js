@@ -19,6 +19,7 @@ import { pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
 import { cacheElements, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
+  burstAt,
   floatOver,
   playSound,
   setMuted,
@@ -79,6 +80,7 @@ function describeEvents(actorSide, foeSide, events) {
       case 'damage':
         if (event.hpDamage > 0) {
           floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.hpDamage, 'bad');
+          burstAt(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
           shakeElement(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
           playSound('hit');
           addLog(state, (isPlayerSide(foeSide) ? 'You take ' : 'Vesper takes ') + event.hpDamage + ' damage.', 'bad');
@@ -101,6 +103,7 @@ function describeEvents(actorSide, foeSide, events) {
       case 'heal':
         if (event.amount > 0) {
           floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
+          burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, { good: true });
           playSound('heal');
           addLog(state, (isPlayerSide(actorSide) ? 'You heal ' : 'Vesper heals ') + event.amount + '.', 'good');
         }
@@ -129,6 +132,22 @@ function describeEvents(actorSide, foeSide, events) {
       case 'shield-stripped':
         if (event.amount > 0) {
           addLog(state, (isPlayerSide(actorSide) ? 'You strip' : 'Vesper strips') + ' ' + event.amount + ' shield!', toneFor(actorSide));
+        }
+        break;
+      case 'thorns':
+        floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount + ' THORNS', 'bad');
+        burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait);
+        playSound('thorns');
+        addLog(state, 'Thornwick bites back for ' + event.amount + '!', 'info');
+        break;
+      case 'thorns-set':
+        addLog(state, (isPlayerSide(actorSide) ? 'You grow' : 'Vesper grows') + ' Thorns ' + event.amount + '!', toneFor(actorSide));
+        playSound('shield');
+        break;
+      case 'syphon':
+        if (event.amount > 0) {
+          addLog(state, (isPlayerSide(actorSide) ? 'You syphon' : 'Vesper syphons') + ' ' + event.amount + ' shield away!', toneFor(actorSide));
+          playSound('steal');
         }
         break;
       case 'advantage': {
@@ -331,8 +350,8 @@ function startDuel(seed) {
   els.titleScreen.hidden = true;
   els.endScreen.hidden = true;
   if (endEmbers) endEmbers.innerHTML = '';
-  els.rivalPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
-  els.playerPortrait.querySelectorAll('.staged-float').forEach((el) => el.remove());
+  els.rivalPortrait.querySelectorAll('.staged-float, .staged-burst').forEach((el) => el.remove());
+  els.playerPortrait.querySelectorAll('.staged-float, .staged-burst').forEach((el) => el.remove());
   // Turn coroutines from the previous duel are abandoned: the
   // generation token makes them bail at their next await, and a
   // reward wait left pending never resolves at all.
@@ -351,6 +370,25 @@ function toggleMute() {
   els.muteBtn.classList.toggle('muted', els.muteBtn.classList.contains('muted') ? false : true);
   const nowMuted = els.muteBtn.classList.contains('muted');
   setMuted(nowMuted);
+  savePref('emberfall-muted', nowMuted ? '1' : '0');
+}
+
+// Difficulty and mute survive a reload; storage can be unavailable in
+// odd embeddings, so both directions fail soft.
+function loadPref(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function savePref(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // private mode or blocked storage: the duel plays on regardless
+  }
 }
 
 function playedRecordOf(kind, chainCount, kindledBonus) {
@@ -366,7 +404,7 @@ function stagePlayState() {
   state.player.energy = 4;
   state.player.charge = 3;
   state.player.wasHitByFoe = true;
-  state.player.hand = ['sunfallSigil', 'emberSnap', 'stoneGuard', 'counterwave', 'cinderWaltz'].map((kind) => makeCard(kind));
+  state.player.hand = ['sunfallSigil', 'emberSnap', 'thornwick', 'counterwave', 'syphon'].map((kind) => makeCard(kind));
   const played = [
     playedRecordOf('kindling', 0, false),
     playedRecordOf('emberSnap', 1, true),
@@ -376,7 +414,7 @@ function stagePlayState() {
   state.player.ctx.kindled = false;
   state.player.stats.bestTurnCards = 4;
   state.rival.hp = 8;
-  state.rival.shield = 0;
+  state.rival.shield = 2;
   state.rival.burn = 3;
   state.rival.energy = 4;
   state.rival.wasHitByFoe = true;
@@ -400,6 +438,8 @@ function stagePlayState() {
   stagedShield.className = 'float-num shield staged-float';
   stagedShield.textContent = '+4 SHIELD';
   els.playerPortrait.appendChild(stagedShield);
+  burstAt(els.rivalPortrait, { settled: true });
+  burstAt(els.playerPortrait, { settled: true, good: true });
   els.titleScreen.hidden = true;
 }
 
@@ -480,9 +520,22 @@ document.querySelectorAll('.diff-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     ui.difficulty = btn.getAttribute('data-diff') || 'adept';
     document.querySelectorAll('.diff-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    savePref('emberfall-difficulty', ui.difficulty);
     playSound('draw');
   });
 });
+
+const savedDifficulty = loadPref('emberfall-difficulty');
+if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {
+  ui.difficulty = savedDifficulty;
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    btn.classList.toggle('selected', btn.getAttribute('data-diff') === savedDifficulty);
+  });
+}
+if (loadPref('emberfall-muted') === '1') {
+  setMuted(true);
+  els.muteBtn.classList.add('muted');
+}
 
 if (shotMode) {
   applyShotMode();

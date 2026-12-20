@@ -3,7 +3,7 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_LIBRARY, elementDef } from './cards.js';
+import { CARD_ART, CARD_LIBRARY, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 
 export function cacheElements() {
@@ -55,10 +55,23 @@ export function elementIconSvg(elementKey, className) {
   );
 }
 
+// The card's own sigil: one silhouette per kind in its element colour, so
+// same-element cards never look alike. Falls back to the element icon.
+export function kindArtSvg(kind, elementKey) {
+  const def = elementDef(elementKey);
+  const art = CARD_ART[kind];
+  if (!art) return elementIconSvg(elementKey, 'card-art-icon');
+  return (
+    '<svg class="element-icon card-art-icon" viewBox="0 0 48 48" style="color:' + def.color + '" aria-hidden="true">' +
+    '<g fill="' + def.color + '">' + art + '</g></svg>'
+  );
+}
+
 function statusChipsHtml(side) {
   let chips = '';
   if (side.shield > 0) chips += '<span class="chip chip-shield">Shield ' + side.shield + '</span>';
   if (side.burn > 0) chips += '<span class="chip chip-burn">Burning ' + side.burn + '</span>';
+  if (side.thorns > 0) chips += '<span class="chip chip-thorns">Thorns ' + side.thorns + '</span>';
   return chips;
 }
 
@@ -87,7 +100,7 @@ export function cardHtml(card, options) {
     '<div class="card-face el-' + card.element + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
     '<div class="card-top">' + costBadgeHtml(cost) + '<span class="card-element-name">' + def.name + '</span></div>' +
     '<div class="card-name">' + card.name + '</div>' +
-    '<div class="card-art">' + elementIconSvg(card.element, 'card-art-icon') + '</div>' +
+    '<div class="card-art">' + kindArtSvg(card.kind, card.element) + '</div>' +
     '<p class="card-text">' + card.text + '</p>' +
     '<div class="card-badges">' + badges.join('') + '</div>' +
     '</div>'
@@ -148,6 +161,7 @@ export function renderAll(els, state, ui) {
       if (playable) classes += ' playable';
       else if (ui.started && !state.over) classes += ' unaffordable';
       const counterReady = card.kind === 'counterwave' && player.wasHitByFoe;
+      if (card.kind === 'sunfallSigil' && player.charge >= 3 && ui.started) classes += ' sun-ready';
       return (
         '<button type="button" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
         'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, player.hand.length) + '" ' +

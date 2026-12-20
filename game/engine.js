@@ -23,6 +23,7 @@ function freshSide(name) {
     maxHp: 30,
     shield: 0,
     burn: 0,
+    thorns: 0,
     charge: 0,
     powerUsed: false,
     energy: 3,
@@ -142,6 +143,10 @@ export function previewCardImpact(state, side, card) {
       return { label: 'HEALS', amount: 7 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) };
     case 'stoneGuard':
       return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) };
+    case 'thornwick':
+      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) };
+    case 'syphon':
+      return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
     default:
       return null;
   }
@@ -163,6 +168,15 @@ function dealDamage(attacker, defender, amount, events, sourceKind) {
     hpDamage,
     targetHp: Math.max(0, defender.hp),
   });
+  // Thornwick bite: a defender who took HP damage answers once, through
+  // any shield, straight back at the attacker. Direct HP loss here (no
+  // recursion); checkDuelEnd later in playCard/useHeroPower scores it.
+  if (hpDamage > 0 && defender.thorns > 0) {
+    const bite = defender.thorns;
+    defender.thorns = 0;
+    attacker.hp -= bite;
+    events.push({ type: 'thorns', sourceKind: 'thorns', amount: bite });
+  }
 }
 
 function healSide(side, amount, events, sourceKind) {
@@ -301,6 +315,22 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind);
       break;
     }
+    case 'thornwick':
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
+      side.thorns = Math.min(4, side.thorns + 2);
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      break;
+    case 'syphon': {
+      const stolen = Math.min(2, foe.shield);
+      foe.shield -= stolen;
+      side.shield += stolen;
+      events.push({ type: 'syphon', sourceKind: card.kind, amount: stolen });
+      if (stolen === 0) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
     case 'rekindle': {
       const previous = side.ctx.played.length >= 2 ? side.ctx.played[side.ctx.played.length - 2] : null;
       if (previous && previous.kind !== 'sunfallSigil') {
@@ -344,7 +374,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
@@ -378,6 +408,7 @@ export function beginTurn(state, side) {
     checkDuelEnd(state, foe, side);
   }
   side.shield = 0;
+  side.thorns = 0;
   side.ctx = { played: [], kindled: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);

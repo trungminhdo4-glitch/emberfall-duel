@@ -134,6 +134,20 @@ export const CARD_LIBRARY = {
     cost: 2,
     text: 'Strip all shield from the enemy duelist, then deal 2.',
   },
+  thornwick: {
+    kind: 'thornwick',
+    name: 'Thornwick',
+    element: 'grove',
+    cost: 2,
+    text: 'Gain 3 shield and grow Thorns 2: the next time the enemy hits you for HP, they take 2 back.',
+  },
+  syphon: {
+    kind: 'syphon',
+    name: 'Shield Syphon',
+    element: 'stone',
+    cost: 0,
+    text: 'Steal up to 2 shield from the enemy duelist. If they had none, draw a card.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -141,6 +155,27 @@ export const CARD_LIBRARY = {
     cost: 3,
     text: 'Deal 9. Only at full Sun Charge — chain cards of one element to charge it.',
   },
+};
+
+// One sigil per card kind, drawn in the element colour: kinds of the same
+// element stay told apart by silhouette, never by text alone. Strokes use
+// currentColor (render sets the element colour on the svg).
+export const CARD_ART = {
+  kindling: '<path d="M21 44h6l-1-16h-4z"/><circle cx="24" cy="10" r="6"/><path d="M6 8l5 4M42 8l-5 4M24 1v4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  emberSnap: '<path d="M24 1l5 16 9-14-3 16 16-4-11 11 14 6-15 4 6 14-12-8-8 13-3-15-14 6 7-13L2 21l15-1z"/>',
+  cinderWaltz: '<path d="M24 25c-1-9 7-15 14-12 8 3 9 13 2 18-6 4-14 1-15-6-1-6 5-10 10-8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><circle cx="38" cy="36" r="3"/>',
+  burstbloom: '<circle cx="24" cy="13" r="8"/><circle cx="13" cy="21" r="8"/><circle cx="35" cy="21" r="8"/><circle cx="17" cy="34" r="8"/><circle cx="31" cy="34" r="8"/><circle cx="24" cy="24" r="6" fill="#ffffff" opacity="0.85"/>',
+  groveBloom: '<path d="M22 44h4V26h-4z"/><path d="M24 26C14 26 6 19 5 8c11 1 18 8 19 18z"/><path d="M24 20c9-1 17-8 19-18C33 3 25 10 24 20z"/>',
+  rekindle: '<path d="M24 5a19 19 0 1 1-13 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M4 20l12 6-8 9z"/>',
+  stoneGuard: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 14l8 5v9l-8 6-8-6v-9z" fill="#ffffff" opacity="0.6"/>',
+  tideMend: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M20 23h8M24 19v8" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  counterwave: '<path d="M10 14c8-7 20-7 28 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M38 8v10H28z"/><path d="M6 32c6-7 12-7 18 0s12 7 18 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+  secondWind: '<path d="M6 18h22a7 7 0 1 0-7-7M4 30h30a7 7 0 1 1-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+  ashenPact: '<circle cx="24" cy="24" r="20"/><path d="M27 5l-6 15 10 5-7 18" fill="none" stroke="#ffffff" stroke-width="3"/>',
+  wardbreaker: '<path d="M36 3L13 24l7 7L41 8z"/><path d="M11 29l8 8-4 6-9-7z"/><path d="M6 44l5-5 3 3-5 5z"/>',
+  thornwick: '<path d="M8 42C16 30 28 20 42 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M20 30l-3-9 9 4zM30 20l-2-9 9 4zM14 38l-9-2 6 7z"/>',
+  syphon: '<path d="M6 6h36l-13 16v14l-9 6V22z"/><circle cx="24" cy="18" r="4" fill="#ffffff"/>',
+  sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
 const DECK_COUNTS = {
@@ -155,6 +190,8 @@ const DECK_COUNTS = {
   counterwave: 2,
   ashenPact: 2,
   wardbreaker: 2,
+  thornwick: 2,
+  syphon: 2,
 };
 
 let nextCardUid = 1;

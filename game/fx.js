@@ -71,6 +71,12 @@ export function playSound(kind) {
     case 'burn':
       tone(120, 0.25, 'square', 0.06, 0, 60);
       break;
+    case 'thorns':
+      tone(880, 0.09, 'square', 0.06, 0, 620);
+      break;
+    case 'steal':
+      tone(700, 0.14, 'sine', 0.07, 0, 300);
+      break;
     case 'win':
       [523, 659, 784, 1046].forEach((freq, i) => tone(freq, 0.28, 'triangle', 0.08, i * 0.11));
       break;
@@ -89,6 +95,25 @@ export function floatOver(anchorElement, text, className) {
   floater.textContent = text;
   anchorElement.appendChild(floater);
   setTimeout(() => floater.remove(), 1150);
+}
+
+// A small spark burst at a portrait when a hit lands (or a heal, good).
+// Settled bursts freeze mid-flight for screenshot staging and stay until
+// the next duel clears them.
+export function burstAt(anchorElement, options) {
+  if (!anchorElement) return;
+  const settled = Boolean(options && options.settled);
+  const good = Boolean(options && options.good);
+  for (let i = 0; i < 10; i++) {
+    const spark = document.createElement('i');
+    spark.className = 'burst-particle' + (good ? ' burst-good' : '') + (settled ? ' staged-burst' : '');
+    const tx = Math.round((Math.random() * 2 - 1) * 54);
+    const ty = Math.round((Math.random() * 2 - 1) * 46);
+    spark.style.setProperty('--tx', tx + 'px');
+    spark.style.setProperty('--ty', ty + 'px');
+    anchorElement.appendChild(spark);
+    if (!settled) setTimeout(() => spark.remove(), 620);
+  }
 }
 
 export function shakeElement(element) {

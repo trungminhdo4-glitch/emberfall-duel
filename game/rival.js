@@ -5,7 +5,7 @@
 // kindling and counter state, so her turns build combos instead of
 // playing cards in deck order.
 
-import { canPlayCard, elementChainCount, energyForRound } from './engine.js';
+import { canPlayCard, elementChainCount, energyForRound, previewCardImpact } from './engine.js';
 
 function strikeBreakdown(hand, energy, charge) {
   let power = 0;
@@ -109,15 +109,40 @@ function scoreRivalCard(state, card) {
   const kinds = rival.hand.map((held) => held.kind);
   const chain = elementChainCount(rival, card.element);
   const bias = state.rivalAggression || 0;
+  // Damage cards are scored by the exact previewed number (chain, kindle,
+  // advantage and location already inside it), so Vesper sequences the
+  // same way a player reading the badges would.
+  const preview = previewCardImpact(state, rival, card);
+  const previewAmount = preview ? preview.amount : 0;
+  // Sequencing: a setup already in hand (Kindling before its Flame payoff,
+  // cheap plays before Burstbloom) goes first, so the payoff scores its
+  // full preview when its turn comes — unless it finishes the duel now.
+  let sequencingPenalty = 0;
+  const lethalNow = rivalLethalPower(state) >= player.hp + player.shield;
+  if (!lethalNow && !rival.ctx.kindled && kinds.includes('kindling') && card.element === 'flame' && card.kind !== 'kindling') {
+    sequencingPenalty += 12;
+  }
+  if (
+    !lethalNow &&
+    card.kind === 'burstbloom' &&
+    rival.ctx.played.length < 2 &&
+    rival.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, rival, held))
+  ) {
+    sequencingPenalty += 8;
+  }
   switch (card.kind) {
     case 'kindling':
-      return kinds.includes('emberSnap') ? 34 : 8;
+      return kinds.includes('emberSnap') || kinds.includes('cinderWaltz') ? 34 : 8;
     case 'emberSnap':
-      return 21 + chain * 7 + (rival.ctx.kindled ? 9 : 0) + bias;
+      return 16 + previewAmount * 3 + bias - sequencingPenalty;
     case 'burstbloom':
-      return 12 + rival.ctx.played.length * 8 + bias;
+      return 10 + previewAmount * 3 + bias - sequencingPenalty;
     case 'cinderWaltz':
-      return (rival.ctx.played.length >= 2 ? 36 : 12) + (rival.ctx.kindled ? 6 : 0) + bias;
+      return 12 + previewAmount * 4 + bias - sequencingPenalty;
+    case 'thornwick':
+      return roughStrikePower(player.hand, player.energy) >= 8 ? 26 : 10;
+    case 'syphon':
+      return player.shield >= 2 ? 24 : 8;
     case 'counterwave':
       return rival.wasHitByFoe ? 33 : 7;
     case 'groveBloom':
@@ -138,7 +163,7 @@ function scoreRivalCard(state, card) {
     case 'rekindle':
       return rival.ctx.played.length >= 1 ? 17 : 5;
     case 'sunfallSigil':
-      return 38;
+      return 30 + previewAmount * 2 - sequencingPenalty;
     default:
       return 5;
   }
