@@ -191,6 +191,14 @@ export function previewCardImpact(state, side, card) {
         : { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'emberMoss':
       return { label: 'HEALS', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'galeBloom': {
+      const stoneFirst = side.ctx.played.some((played) => played.element === 'stone');
+      return { label: 'HITS', amount: 3 + (stoneFirst ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    }
+    case 'frostSnare':
+      return foe.burn > 0
+        ? { label: 'HITS', amount: 2 + (hasAdvantage ? 2 : 0) }
+        : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'syphon':
       return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
     default:
@@ -422,6 +430,21 @@ export function playCard(state, side, cardUid) {
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       }
       break;
+    case 'galeBloom': {
+      const stoneFirst = side.ctx.played.some((played) => played.element === 'stone');
+      const amount = 3 + (stoneFirst ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'frostSnare':
+      if (foe.burn > 0) {
+        foe.burn -= 1;
+        events.push({ type: 'snuffed', sourceKind: card.kind, amount: 1, burnTotal: foe.burn });
+        dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind);
+      } else {
+        gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
+      }
+      break;
     case 'syphon': {
       const stolen = Math.min(2, foe.shield);
       foe.shield -= stolen;
@@ -476,7 +499,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];

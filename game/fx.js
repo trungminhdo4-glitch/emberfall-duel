@@ -127,9 +127,49 @@ export function startAmbience() {
   oscB.start();
   lfo.start();
   ambienceNodes = { gain, oscA, oscB, lfo };
+  startMelody(ctx);
+}
+
+// Sparse pentatonic plucks over the hum: one soft triangle note every
+// ~2.6s walking a fixed pattern. Decoration only — stops with the hum.
+const MELODY_FREQS = [329.63, 392.0, 440.0, 493.88, 587.33, 659.25];
+const MELODY_PATTERN = [0, 2, 3, 2, 4, 3, 5, 4, 2, 1];
+let melodyTimer = null;
+let melodyStep = 0;
+
+function pluckNote(ctx) {
+  if (muted || !ambienceNodes) return;
+  const freq = MELODY_FREQS[MELODY_PATTERN[melodyStep % MELODY_PATTERN.length]];
+  melodyStep += 1;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  const noteGain = ctx.createGain();
+  noteGain.gain.setValueAtTime(0.0001, now);
+  noteGain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+  noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+  osc.connect(noteGain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 1.2);
+}
+
+function startMelody(ctx) {
+  if (melodyTimer !== null) return;
+  melodyTimer = setInterval(() => {
+    try { pluckNote(ctx); } catch { /* audio context went away */ }
+  }, 2600);
+}
+
+function stopMelody() {
+  if (melodyTimer !== null) {
+    clearInterval(melodyTimer);
+    melodyTimer = null;
+  }
 }
 
 export function stopAmbience() {
+  stopMelody();
   if (!ambienceNodes) return;
   const { gain, oscA, oscB, lfo } = ambienceNodes;
   ambienceNodes = null;

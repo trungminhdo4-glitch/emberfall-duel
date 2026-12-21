@@ -15,6 +15,7 @@ let lastRivalHandKey = '';
 let lastPlayedRivalKey = '';
 let lastPlayedPlayerKey = '';
 let lastHandKey = '';
+let lastDeckViewKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -100,6 +101,7 @@ export function cacheElements() {
     shopChoices: byId('shop-choices'),
     pruneScreen: byId('prune-screen'),
     pruneChoices: byId('prune-choices'),
+    deckViewer: byId('deck-viewer'),
   };
 }
 
@@ -332,6 +334,26 @@ export function renderAll(els, state, ui) {
     els.locationBanner.style.display = '';
   } else if (els.locationBanner) {
     els.locationBanner.style.display = 'none';
+  }
+
+  // Deck viewer (help panel): every card you own right now, grouped by
+  // kind across deck, hand and discard so prune/draft choices are informed.
+  if (els.deckViewer) {
+    const counts = new Map();
+    for (const card of [...player.deck, ...player.hand, ...player.discard]) {
+      const entry = counts.get(card.kind) || { name: card.name, total: 0, foil: 0 };
+      entry.total += 1;
+      if (card.foil) entry.foil += 1;
+      counts.set(card.kind, entry);
+    }
+    const deckKey = [...counts.entries()].map(([kind, e]) => kind + ':' + e.total + ':' + e.foil).sort().join(',');
+    if (deckKey !== lastDeckViewKey) {
+      els.deckViewer.innerHTML = [...counts.values()]
+        .sort((a, b) => (a.name < b.name ? -1 : 1))
+        .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + '</span>')
+        .join('');
+      lastDeckViewKey = deckKey;
+    }
   }
 
   const recentLog = state.log.slice(-3);

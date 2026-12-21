@@ -211,6 +211,20 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Heal 5. If you are not Burning, draw a card.',
   },
+  galeBloom: {
+    kind: 'galeBloom',
+    name: 'Gale Bloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Deal 3. If a Stone card came first this turn, deal 3 more.',
+  },
+  frostSnare: {
+    kind: 'frostSnare',
+    name: 'Frost Snare',
+    element: 'tide',
+    cost: 0,
+    text: 'If they are Burning, snuff 1 stack and deal 2. Otherwise gain 3 shield.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -247,6 +261,8 @@ export const CARD_ART = {
   anchorstone: '<circle cx="24" cy="10" r="6"/><path d="M24 16v22M10 26h28M12 38c3 5 8 7 12 7s9-2 12-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   runeWard: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M17 19l5 5 9-9" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
   emberMoss: '<path d="M8 40c10-4 22-4 32 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="30" r="6"/><circle cx="26" cy="22" r="7"/><circle cx="36" cy="30" r="6"/>',
+  galeBloom: '<circle cx="24" cy="18" r="8"/><path d="M24 26v18M24 34c-6-1-10-5-11-10 6 1 10 4 11 10zM24 30c6-1 10-5 11-10-6 1-10 4-11 10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  frostSnare: '<path d="M24 4v40M6 14l36 20M42 14L6 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="24" r="5"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -273,6 +289,8 @@ const DECK_COUNTS = {
   anchorstone: 2,
   runeWard: 2,
   emberMoss: 2,
+  galeBloom: 2,
+  frostSnare: 2,
 };
 
 // Between ladder falls the table offers one service. Render builds the

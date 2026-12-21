@@ -156,6 +156,9 @@ function describeEvents(actorSide, foeSide, events) {
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
         addLog(state, (isPlayerSide(actorSide) ? 'You pay' : rivalName() + ' pays') + ' 3 HP for power!', toneFor(actorSide));
         break;
+      case 'snuffed':
+        addLog(state, (isPlayerSide(actorSide) ? 'You snuff' : rivalName() + ' snuffs') + ' a layer of Burning!', toneFor(actorSide));
+        break;
       case 'shield-stripped':
         if (event.amount > 0) {
           addLog(state, (isPlayerSide(actorSide) ? 'You strip' : rivalName() + ' strips') + ' ' + event.amount + ' shield!', toneFor(actorSide));
@@ -835,12 +838,25 @@ function saveCareer(career) {
   }
 }
 
+function dailyStreak(daily) {
+  let streak = 0;
+  const day = new Date();
+  // A streak counts back from today (or yesterday, before today's duel).
+  if (!daily[day.toISOString().slice(0, 10)]) day.setDate(day.getDate() - 1);
+  while (daily[day.toISOString().slice(0, 10)] === true) {
+    streak += 1;
+    day.setDate(day.getDate() - 1);
+  }
+  return streak;
+}
+
 function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
   const career = loadCareer();
+  const streak = dailyStreak(career.daily || {});
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
     : '';
 }
 

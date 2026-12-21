@@ -120,6 +120,12 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
     } else if (card.kind === 'glassDagger') {
       power += playedElements.length === 0 ? 5 : 2;
       spent += cost;
+    } else if (card.kind === 'galeBloom') {
+      power += 3 + (playedElements.includes('stone') ? 3 : 0);
+      spent += cost;
+    } else if (card.kind === 'frostSnare') {
+      power += (foeBurn || 0) > 0 ? 2 : 0;
+      spent += cost;
     } else if (card.kind === 'runeWard') {
       // Breakdown has no foe-shield read; count the strike half only
       // when it is likely live against a guarded player.
@@ -273,6 +279,13 @@ function scoreRivalCard(state, card) {
       return player.shield >= 3 ? 26 : 10;
     case 'emberMoss':
       return rival.burn === 0 ? (rival.hp <= 16 ? 24 : 16) : 7;
+    case 'galeBloom': {
+      const stonePlayed = rival.ctx.played.some((played) => played.element === 'stone');
+      const stoneWaiting = !stonePlayed && rival.hand.some((held) => held.uid !== card.uid && held.element === 'stone' && canPlayCard(state, rival, held));
+      return 12 + previewAmount * 3 + bias - (!lethalNow && stoneWaiting ? 6 : 0);
+    }
+    case 'frostSnare':
+      return player.burn > 0 ? 22 : 7;
     case 'syphon':
       return player.shield >= 2 ? 24 : 8;
     case 'counterwave':
