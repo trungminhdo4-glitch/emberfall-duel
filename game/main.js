@@ -25,6 +25,7 @@ import {
   burstAt,
   floatOver,
   playSound,
+  setFxCalm,
   setMuted,
   shakeElement,
   sleep,
@@ -59,6 +60,8 @@ const ui = {
   shopChoices: null,
   pruneChoices: null,
   undoSnapshot: null,
+  paused: false,
+  calmFx: false,
   pendingCarry: null,
   dailyActive: false,
   intent: null,
@@ -316,7 +319,7 @@ function snapshotState() {
 }
 
 function undoLastAction() {
-  if (!ui.started || ui.busy || state.over || state.turn !== 'player' || !ui.undoSnapshot) return;
+  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player' || !ui.undoSnapshot) return;
   const saved = ui.undoSnapshot;
   ui.undoSnapshot = null;
   const restored = JSON.parse(saved);
@@ -331,7 +334,7 @@ function undoLastAction() {
 }
 
 async function playHeroPower() {
-  if (!ui.started || ui.busy || state.over || state.turn !== 'player' || ui.rewardChoices) return;
+  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player' || ui.rewardChoices) return;
   const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
@@ -346,7 +349,7 @@ async function playHeroPower() {
 }
 
 async function playPlayerCard(cardUid) {
-  if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player') return;
   const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
@@ -453,7 +456,7 @@ async function runRivalTurn() {
 }
 
 async function endPlayerTurn() {
-  if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player') return;
   ui.undoSnapshot = null;
   const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
@@ -605,6 +608,7 @@ function startDuel(seed, options) {
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.undoSnapshot = null;
+  ui.paused = false;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
@@ -632,6 +636,53 @@ function startDuel(seed, options) {
 
 function toggleHelp() {
   els.helpPanel.hidden = !els.helpPanel.hidden;
+}
+
+function toggleFx() {
+  ui.calmFx = !ui.calmFx;
+  setFxCalm(ui.calmFx);
+  savePref('emberfall-calmfx', ui.calmFx ? '1' : '0');
+  playSound('draw');
+  refresh();
+}
+
+function renderPauseStats() {
+  const p = state.player;
+  const r = state.rival;
+  const rows = [
+    ['Round', String(state.round) + (ui.mode === 'ladder' ? ' · Ladder rival ' + ((ui.ladderStage || 0) + 1) : (!ui.dailyActive && (ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : ''))],
+    ['You', Math.max(0, p.hp) + ' / ' + p.maxHp + ' HP · shield ' + p.shield + (p.burn > 0 ? ' · burning ' + p.burn : '')],
+    [rivalName(), Math.max(0, r.hp) + ' / ' + r.maxHp + ' HP · shield ' + r.shield + (r.burn > 0 ? ' · burning ' + r.burn : '')],
+    ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length],
+    ['Cards played', String(p.stats.cardsPlayed)],
+    ['Damage dealt', String(p.stats.damageDealt)],
+  ];
+  els.pauseStats.innerHTML = rows.map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>').join('');
+}
+
+// Pause is an idle-turn freeze: the rival turn runs on animated
+// coroutines, so pausing mid-turn would lie. Opening during rewards,
+// shop or prune picks is likewise refused — finish the pick first.
+function togglePause() {
+  if (!ui.started || state.over) return;
+  if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices)) return;
+  ui.paused = !ui.paused;
+  if (ui.paused) renderPauseStats();
+  playSound('draw');
+  refresh();
+}
+
+function pauseToTitle() {
+  ui.paused = false;
+  ui.started = false;
+  ui.busy = false;
+  ui.undoSnapshot = null;
+  duelGeneration += 1;
+  els.titleScreen.hidden = false;
+  els.endScreen.hidden = true;
+  refreshCareerLine();
+  refreshDailyButton();
+  refresh();
 }
 
 function toggleMute() {
@@ -807,6 +858,14 @@ bindDuelControls({
   },
   onToggleHelp: toggleHelp,
   onToggleMute: toggleMute,
+  onToggleFx: toggleFx,
+  onTogglePause: togglePause,
+  onPauseResume: () => { if (ui.paused) togglePause(); },
+  onPauseRestart: () => {
+    ui.paused = false;
+    startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+  },
+  onPauseTitle: pauseToTitle,
 });
 bindHandClicks(els.playerHand, (uid) => { void playPlayerCard(uid); });
 els.rewardChoices.addEventListener('click', (event) => {
@@ -961,6 +1020,10 @@ if (Number.isInteger(savedAscension) && savedAscension >= 0 && savedAscension <=
   document.querySelectorAll('.asc-btn').forEach((btn) => {
     btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(savedAscension));
   });
+}
+if (loadPref('emberfall-calmfx') === '1') {
+  ui.calmFx = true;
+  setFxCalm(true);
 }
 if (loadPref('emberfall-muted') === '1') {
   setMuted(true);

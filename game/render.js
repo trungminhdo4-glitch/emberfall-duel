@@ -93,6 +93,9 @@ export function cacheElements() {
     helpPanel: byId('help-panel'),
     muteBtn: byId('mute-btn'),
     undoBtn: byId('undo-btn'),
+    fxBtn: byId('fx-btn'),
+    pauseScreen: byId('pause-screen'),
+    pauseStats: byId('pause-stats'),
     powerBtn: byId('power-btn'),
     locationBanner: byId('location-banner'),
     rewardScreen: byId('reward-screen'),
@@ -478,6 +481,9 @@ export function renderAll(els, state, ui) {
     els.undoBtn.disabled = !(ui.undoSnapshot && ui.started && !state.over && state.turn === 'player' && !ui.busy);
   }
   els.root.classList.toggle('title-open', !ui.started);
+  els.root.classList.toggle('fx-calm', Boolean(ui.calmFx));
+  if (els.fxBtn) els.fxBtn.setAttribute('aria-pressed', ui.calmFx ? 'true' : 'false');
+  if (els.pauseScreen) els.pauseScreen.hidden = !ui.paused;
 }
 
 export function renderEndOverlay(els, state) {

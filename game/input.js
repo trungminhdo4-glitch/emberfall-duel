@@ -17,6 +17,10 @@ export function bindDuelControls(handlers) {
   on('#mute-btn', 'click', handlers.onToggleMute);
   on('#power-btn', 'click', handlers.onHeroPower);
   on('#undo-btn', 'click', handlers.onUndo);
+  on('#fx-btn', 'click', handlers.onToggleFx);
+  on('#pause-resume-btn', 'click', handlers.onPauseResume);
+  on('#pause-restart-btn', 'click', handlers.onPauseRestart);
+  on('#pause-title-btn', 'click', handlers.onPauseTitle);
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
@@ -36,6 +40,10 @@ export function bindDuelControls(handlers) {
       handlers.onToggleMute();
     } else if (key === 'u' || key === 'U') {
       if (handlers.onUndo) handlers.onUndo();
+    } else if (key === 'Escape' || key === 'p' || key === 'P') {
+      if (handlers.onTogglePause) handlers.onTogglePause();
+    } else if (key === 'c' || key === 'C') {
+      if (handlers.onToggleFx) handlers.onToggleFx();
     }
   });
 }

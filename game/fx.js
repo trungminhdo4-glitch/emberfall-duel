@@ -184,6 +184,14 @@ export function stopAmbience() {
   }
 }
 
+// Calm FX: particle bursts and shakes off, embers thinned. The CSS
+// animations go still via the fx-calm class on the root (render.js).
+let calmFx = false;
+
+export function setFxCalm(value) {
+  calmFx = Boolean(value);
+}
+
 export function floatOver(anchorElement, text, className) {
   if (!anchorElement) return;
   const floater = document.createElement('span');
@@ -198,6 +206,7 @@ export function floatOver(anchorElement, text, className) {
 // the next duel clears them.
 export function burstAt(anchorElement, options) {
   if (!anchorElement) return;
+  if (calmFx && !(options && options.settled)) return;
   const settled = Boolean(options && options.settled);
   const good = Boolean(options && options.good);
   const count = (options && options.count) || 10;
@@ -214,7 +223,7 @@ export function burstAt(anchorElement, options) {
 }
 
 export function shakeElement(element) {
-  if (!element) return;
+  if (!element || calmFx) return;
   element.classList.remove('shake');
   void element.offsetWidth;
   element.classList.add('shake');
@@ -223,6 +232,7 @@ export function shakeElement(element) {
 
 export function spawnEmbers(container, count, settled) {
   if (!container) return;
+  if (calmFx) count = Math.min(count, 6);
   container.innerHTML = '';
   for (let i = 0; i < count; i++) {
     const ember = document.createElement('i');

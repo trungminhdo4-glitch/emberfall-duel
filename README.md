@@ -26,7 +26,8 @@ foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).
 
 - Playable with mouse (click a card) or keyboard (1-5 to play, Space to
-  end your turn, R to restart, H help, M mute).
+  end your turn, R to restart, H help, M mute). Esc/P pauses your turn
+  with a stats sheet; C toggles calm animations; U undoes your last play.
 - The game is plain static files in `game/` — no build step, no network.
 - `main.ts` hands the game in: it copies `game/` and `screenshots/` to
   the output directory and writes `dossier.json`.

@@ -637,6 +637,9 @@ body {
 .prune-choice { min-height: 64px; }
 .prune-choice .card-art-icon { width: 30px; height: 30px; }
 .deck-viewer { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+#game-root.fx-calm * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+#fx-btn[aria-pressed="true"] { opacity: 0.5; }
+.pause-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 .deck-viewer span { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
 .foil-mark { color: #ffcf8f; }
 .codex-cell.undiscovered { opacity: 0.45; filter: grayscale(1); }
