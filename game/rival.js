@@ -359,6 +359,46 @@ export function pickNextRivalCard(state) {
   return bestCard;
 }
 
+// The Rite: every Warden guards one Spark of the Emberfall. Winning a
+// Ladder fall claims that rival's Spark (persisted in the career stats).
+export const PERSONA_SPARKS = {
+  vesper: 'Ember Spark',
+  bramble: 'Thorn Spark',
+  odile: 'Tide Spark',
+  sable: 'Ash Spark',
+  ivo: 'Gear Spark',
+  kael: 'Storm Spark',
+  mira: 'Hollow Spark',
+};
+
+export function sparkForPersona(personaId) {
+  return PERSONA_SPARKS[personaId] || 'Spark';
+}
+
+// First-duel coaching: one contextual tip for the player's idle turn,
+// the same reads a longer tutorial would teach. Pure — main.js decides
+// when tips are active (first duel or ?coach=1).
+export function pickTip(state) {
+  const p = state.player;
+  const kinds = p.hand.map((card) => card.kind);
+  if (p.charge >= 3 && kinds.includes('sunfallSigil')) {
+    return 'Sun Charge is full — unleash the Sunfall Sigil!';
+  }
+  if (!p.ctx.kindled && kinds.includes('kindling') && kinds.some((k) => k === 'emberSnap' || k === 'cinderWaltz' || k === 'sunfallSigil')) {
+    return 'Tip: play Kindling first — your next Flame strike is free and hits harder.';
+  }
+  if (p.hp <= 12 && kinds.some((k) => k === 'tideMend' || k === 'secondWind' || k === 'emberMoss')) {
+    return 'Tip: you are hurt — a mend card would steady you.';
+  }
+  if (state.round === 1 && p.ctx.played.length === 0) {
+    return 'Tip: click a card (or press 1–5), then Space to end your turn. Chain the same element for bonuses.';
+  }
+  if (p.ctx.played.length >= 2 && !p.powerUsed && p.energy >= 2) {
+    return 'Tip: Spark Lance (Q) spends 2 energy to deal 3 — once per turn.';
+  }
+  return null;
+}
+
 // Ladder/gauntlet stage scaling: +4 HP per stage, and the last rival of
 // every gauntlet loop (stages 9, 14, …) fights as a loop boss with +8 HP.
 export function stageRivalBonus(stage, rosterLength) {

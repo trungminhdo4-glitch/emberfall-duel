@@ -79,6 +79,7 @@ export function cacheElements() {
     energyText: byId('energy-text'),
     roundLabel: byId('round-label'),
     ladderLabel: byId('ladder-label'),
+    tipBox: byId('tip-box'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
@@ -308,6 +309,11 @@ export function renderAll(els, state, ui) {
           : (isBoss ? 'Gauntlet · BOSS rival ' + (stageIdx + 1) : 'Gauntlet · loop rival ' + (stageIdx + 1)))
         + ((ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : '')
       : ((ui.ascension || 0) > 0 && ui.started ? 'Ascension ' + ui.ascension : '');
+  }
+
+  if (els.tipBox) {
+    els.tipBox.hidden = !ui.tip;
+    if (ui.tip) els.tipBox.textContent = ui.tip;
   }
 
   const playedNow = ui.playerPlayedDisplay || [];

@@ -18,7 +18,7 @@ import {
   rollLocation,
   useHeroPower,
 } from './engine.js';
-import { RIVAL_PERSONAS, pickNextRivalCard, previewIntent, rivalTaunt, stageRivalBonus } from './rival.js';
+import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
 import { cacheElements, discoveredKinds, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
@@ -62,6 +62,8 @@ const ui = {
   undoSnapshot: null,
   paused: false,
   calmFx: false,
+  tip: null,
+  tipsActive: false,
   pendingCarry: null,
   dailyActive: false,
   intent: null,
@@ -75,6 +77,10 @@ function rivalName() {
 
 function refresh() {
   ui.intent = ui.started && !state.over ? previewIntent(state) : null;
+  ui.tip = ui.tipsActive && ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.paused
+    && !ui.rewardChoices && !ui.relicChoices && !ui.shopChoices && !ui.pruneChoices
+    ? pickTip(state)
+    : null;
   renderAll(els, state, ui);
 }
 
@@ -238,7 +244,11 @@ async function finishDuel() {
       career.ladderClears += 1;
       career.bestAscensionClear = Math.max(career.bestAscensionClear || 0, ui.ascension || 0);
     }
-    if (ui.mode === 'ladder') career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
+    if (ui.mode === 'ladder') {
+      career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
+      const sparkId = RIVAL_PERSONAS[ui.currentPersonaIdx] && RIVAL_PERSONAS[ui.currentPersonaIdx].id;
+      if (sparkId && Array.isArray(career.sparks) && !career.sparks.includes(sparkId)) career.sparks.push(sparkId);
+    }
   }
   saveCareer(career);
   refreshCareerLine();
@@ -262,11 +272,11 @@ async function finishDuel() {
       ui.ladderContinue = true;
       const next = RIVAL_PERSONAS[ui.ladderStage + 1];
       els.againBtn.textContent = 'Face ' + next.name;
-      els.endSub.textContent = rivalName() + ' falls. ' + next.name + ' steps up — deck, foil and relics carry on (healed to 60%).';
+      els.endSub.textContent = rivalName() + ' falls — you claim the ' + sparkForPersona(state.rivalPersonaId) + '. ' + next.name + ', the next Warden, steps up — deck, foil and relics carry on (healed to 60%).';
     } else {
       ui.ladderContinue = true;
       els.againBtn.textContent = 'Endless gauntlet…';
-      els.endSub.textContent = 'The ladder is yours — every rival bested. Face them again in the Gauntlet, stronger each loop.';
+      els.endSub.textContent = 'The Emberheart blazes — the Rite of ' + RIVAL_PERSONAS.length + ' Sparks is complete. Face the Wardens again in the Gauntlet, stronger each loop.';
     }
   } else if (ui.mode === 'ladder') {
     els.endSub.textContent = 'The ladder claims you — ' + (ui.ladderStage > 0 ? 'you bested ' + ui.ladderStage + (ui.ladderStage > 1 ? ' rivals' : ' rival') + ' before falling to ' + rivalName() + '.' : 'the first rival stands tall.');
@@ -580,6 +590,7 @@ function startDuel(seed, options) {
   }
   if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP).');
   ui.dailyActive = Boolean(opts.daily);
+  ui.tipsActive = loadCareer().duels === 0 || params.get('coach') === '1';
   if (opts.carry) {
     const carried = [...opts.carry.cards, ...state.player.hand];
     state.player.hand = [];
@@ -661,6 +672,7 @@ function renderPauseStats() {
     ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length],
     ['Cards played', String(p.stats.cardsPlayed)],
     ['Damage dealt', String(p.stats.damageDealt)],
+    ['Sparks claimed', ((loadCareer().sparks || []).length) + '/' + RIVAL_PERSONAS.length],
   ];
   els.pauseStats.innerHTML = rows.map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>').join('');
   if (els.pauseHistory) {
@@ -947,9 +959,9 @@ function buildCodex() {
 function loadCareer() {
   try {
     const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
-    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, daily: raw.daily || {} };
+    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, sparks: Array.isArray(raw.sparks) ? raw.sparks : [], daily: raw.daily || {} };
   } catch {
-    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, daily: {} };
+    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, sparks: [], daily: {} };
   }
 }
 
@@ -979,7 +991,7 @@ function refreshCareerLine() {
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
     : '';
 }
 
