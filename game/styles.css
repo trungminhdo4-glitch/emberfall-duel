@@ -480,7 +480,10 @@ body {
   background: radial-gradient(ellipse at 50% 30%, rgba(120, 50, 10, 0.35), rgba(4, 10, 11, 0.78) 70%);
   backdrop-filter: blur(2px);
 }
-.title-card { text-align: center; max-width: 640px; padding: 20px; max-height: 94vh; overflow-y: auto; }
+.title-card { text-align: center; max-width: 640px; padding: 20px; max-height: 94vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8a6a3f transparent; }
+.title-card::-webkit-scrollbar { width: 8px; }
+.title-card::-webkit-scrollbar-thumb { background: #8a6a3f; border-radius: 4px; }
+.title-card::-webkit-scrollbar-track { background: transparent; }
 .rite-intro { font-size: 13px; line-height: 1.45; color: #ffcf8f; margin: 0 0 12px; }
 .title-flame { width: 72px; height: 72px; animation: flicker 1.6s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,140,60,0.8)); }
 .title-card h1 {
@@ -646,6 +649,11 @@ body {
 #game-root.fx-calm * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 #fx-btn[aria-pressed="true"] { opacity: 0.5; }
 .pause-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.spark-gallery { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.spark-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font-size: 12.5px; font-weight: 700; }
+.spark-cell small { font-size: 10.5px; font-weight: 600; color: #a9c4bd; }
+.spark-cell.got { border-color: #ffcf8f; background: rgba(255, 190, 90, 0.16); color: #ffe6bd; box-shadow: 0 0 10px rgba(255, 180, 80, 0.25); }
+.spark-cell.locked { opacity: 0.55; }
 .deck-viewer span { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
 .foil-mark { color: #ffcf8f; }
 .codex-cell.undiscovered { opacity: 0.45; filter: grayscale(1); }
@@ -815,6 +823,12 @@ body {
   .controls-hint { margin-top: 2px; }
   .big-btn { padding: 8px 30px; font-size: 16px; }
   .daily-btn { margin-top: 2px; padding: 7px 20px; font-size: 13px; }
+}
+@media (pointer: coarse) {
+  .round-btn, .diff-btn, .big-btn { min-height: 44px; }
+  .end-turn-btn { padding: 14px 24px; }
+  .power-btn { padding: 10px 16px; }
+  .hand-card { touch-action: manipulation; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

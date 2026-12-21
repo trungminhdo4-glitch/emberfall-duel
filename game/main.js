@@ -609,6 +609,13 @@ function startDuel(seed, options) {
       bestTurnCards: Math.max(state.player.stats.bestTurnCards, totals.bestTurnCards || 0),
     };
   }
+  // First-duel lesson (skipped for the seeded Daily and ladder carries):
+  // a fixed opening hand that teaches the kindle-then-strike sequence.
+  if (ui.tipsActive && !opts.daily && !opts.carry) {
+    state.player.discard.push(...state.player.hand);
+    state.player.hand = ['kindling', 'emberSnap', 'stoneGuard', 'tideMend'].map((kind) => makeCard(kind));
+    stageNotes.push('The Rite begins with a lesson: kindle first, then strike.');
+  }
   if ((ui.ascension || 0) >= 2) {
     const ascRelic = pickRelicChoices(state, state.player)[0];
     if (ascRelic) {
@@ -985,9 +992,20 @@ function dailyStreak(daily) {
   return streak;
 }
 
+function refreshSparkGallery() {
+  const gallery = document.getElementById('spark-gallery');
+  if (!gallery) return;
+  const owned = new Set(loadCareer().sparks || []);
+  gallery.innerHTML = RIVAL_PERSONAS.map((persona) => {
+    const got = owned.has(persona.id);
+    return '<span class="spark-cell' + (got ? ' got' : ' locked') + '">' + sparkForPersona(persona.id) + '<small>' + (got ? 'claimed from ' : 'guarded by ') + persona.name + '</small></span>';
+  }).join('');
+}
+
 function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
+  refreshSparkGallery();
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});
   el.textContent = career.duels > 0

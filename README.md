@@ -3,8 +3,9 @@
 An original browser card duel built for make.fun's "Make the best card
 game" bounty, framed as the Rite of Seven Sparks: seven Wardens guard
 the last Sparks of the Emberfall, and every Ladder fall you win claims
-a Spark toward lighting the Emberheart. You face one of the seven
-Wardens across a lamplit table —
+a Spark toward lighting the Emberheart (see the spark gallery in the
+help panel). The first duel opens as a short guided lesson. You face
+one of the seven Wardens across a lamplit table —
 Vesper the Ember Witch, Bramble the Thorn Knight (a thorn every turn),
 Odile the Tide Oracle (warded every turn), Sable the Ashen Monk (you
 burn a little more each turn), Ivo the Gear King (arrives with a relic),
