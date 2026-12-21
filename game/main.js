@@ -58,6 +58,7 @@ const ui = {
   relicChoices: null,
   shopChoices: null,
   pruneChoices: null,
+  undoSnapshot: null,
   pendingCarry: null,
   dailyActive: false,
   intent: null,
@@ -197,6 +198,11 @@ function describeEvents(actorSide, foeSide, events) {
 
 function describeBurnTick(side, events) {
   for (const event of events) {
+    if (event.type === 'surge') {
+      floatOver(els.rivalPortrait, '+1 ENERGY', 'shield');
+      addLog(state, rivalName() + ' surges — +1 energy this turn.', 'rival');
+      continue;
+    }
     if (event.type === 'smolder') {
       floatOver(els.playerPortrait, 'BURNING +1', 'bad');
       addLog(state, rivalName() + ' smolders — you gain Burning 1.', 'rival');
@@ -302,14 +308,38 @@ function pickReward(kind) {
   }
 }
 
+// Undo: JSON snapshot taken before each player play (functions such as
+// the rng are dropped by stringify and reattached on restore). One step
+// only, and only on the player's own turn.
+function snapshotState() {
+  return JSON.stringify(state);
+}
+
+function undoLastAction() {
+  if (!ui.started || ui.busy || state.over || state.turn !== 'player' || !ui.undoSnapshot) return;
+  const saved = ui.undoSnapshot;
+  ui.undoSnapshot = null;
+  const restored = JSON.parse(saved);
+  restored.rng = state.rng;
+  restored.player.rng = state.rng;
+  restored.rival.rng = state.rng;
+  state = restored;
+  ui.playerPlayedDisplay = [...state.player.ctx.played];
+  addLog(state, 'You take back that play.', 'info');
+  playSound('draw');
+  refresh();
+}
+
 async function playHeroPower() {
   if (!ui.started || ui.busy || state.over || state.turn !== 'player' || ui.rewardChoices) return;
+  const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
     shakeElement(els.powerBtn);
     refresh();
     return;
   }
+  ui.undoSnapshot = before;
   describeEvents(state.player, state.rival, result.events);
   refresh();
   if (state.over) await finishDuel();
@@ -317,6 +347,7 @@ async function playHeroPower() {
 
 async function playPlayerCard(cardUid) {
   if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
     shakeElement(els.playerHand);
@@ -324,6 +355,7 @@ async function playPlayerCard(cardUid) {
     refresh();
     return;
   }
+  ui.undoSnapshot = before;
   ui.playerPlayedDisplay = [...state.player.ctx.played];
   describeEvents(state.player, state.rival, result.events);
   refresh();
@@ -422,6 +454,7 @@ async function runRivalTurn() {
 
 async function endPlayerTurn() {
   if (!ui.started || ui.busy || state.over || state.turn !== 'player') return;
+  ui.undoSnapshot = null;
   const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
   endTurn(state.player);
@@ -571,6 +604,7 @@ function startDuel(seed, options) {
   ui.relicChoices = null;
   ui.shopChoices = null;
   ui.pruneChoices = null;
+  ui.undoSnapshot = null;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
@@ -762,6 +796,7 @@ bindDuelControls({
     if (card) void playPlayerCard(card.uid);
   },
   onHeroPower: () => { void playHeroPower(); },
+  onUndo: () => { undoLastAction(); },
   onConfirm: () => {
     if (!ui.started) {
       ui.ladderStage = 0;

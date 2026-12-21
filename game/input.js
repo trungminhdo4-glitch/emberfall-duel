@@ -16,6 +16,7 @@ export function bindDuelControls(handlers) {
   on('#help-close-btn', 'click', handlers.onToggleHelp);
   on('#mute-btn', 'click', handlers.onToggleMute);
   on('#power-btn', 'click', handlers.onHeroPower);
+  on('#undo-btn', 'click', handlers.onUndo);
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
@@ -33,6 +34,8 @@ export function bindDuelControls(handlers) {
       handlers.onHeroPower();
     } else if (key === 'm' || key === 'M') {
       handlers.onToggleMute();
+    } else if (key === 'u' || key === 'U') {
+      if (handlers.onUndo) handlers.onUndo();
     }
   });
 }

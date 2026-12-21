@@ -92,6 +92,7 @@ export function cacheElements() {
     embers: byId('embers'),
     helpPanel: byId('help-panel'),
     muteBtn: byId('mute-btn'),
+    undoBtn: byId('undo-btn'),
     powerBtn: byId('power-btn'),
     locationBanner: byId('location-banner'),
     rewardScreen: byId('reward-screen'),
@@ -472,6 +473,10 @@ export function renderAll(els, state, ui) {
   els.root.classList.toggle('rival-odile', state.rivalPersonaId === 'odile');
   els.root.classList.toggle('rival-sable', state.rivalPersonaId === 'sable');
   els.root.classList.toggle('rival-ivo', state.rivalPersonaId === 'ivo');
+  els.root.classList.toggle('rival-kael', state.rivalPersonaId === 'kael');
+  if (els.undoBtn) {
+    els.undoBtn.disabled = !(ui.undoSnapshot && ui.started && !state.over && state.turn === 'player' && !ui.busy);
+  }
   els.root.classList.toggle('title-open', !ui.started);
 }
 

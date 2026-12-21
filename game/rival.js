@@ -86,6 +86,21 @@ export const RIVAL_PERSONAS = [
       'Ivo: "A king never enters empty-handed."',
     ],
   },
+  {
+    id: 'kael',
+    name: 'Kael',
+    title: 'the Storm Herald',
+    hp: 26,
+    aggression: 7,
+    trait: 'surge',
+    blurb: '26 HP · +1 energy every turn',
+    lines: [
+      'Kael: "Hear that hum? That is my heraldry."',
+      'Kael: "Storms do not wait for permission."',
+      'Kael: "Count my turns if you like. I will not."',
+      'Kael: "One more spark than you brought."',
+    ],
+  },
 ];
 
 function strikeBreakdown(hand, energy, charge, foeBurn) {

@@ -70,6 +70,7 @@
         <div class="bar-buttons">
           <button type="button" id="help-btn" class="round-btn" aria-label="How to play">?</button>
           <button type="button" id="mute-btn" class="round-btn" aria-label="Toggle sound">&#9834;</button>
+          <button type="button" id="undo-btn" class="round-btn" disabled aria-label="Undo last card or Spark Lance">&#8629;</button>
           <button type="button" id="power-btn" class="power-btn" disabled aria-label="Spark Lance hero power: deal 3 for 2 energy, once per turn">&#10022; Spark · 2</button>
           <button type="button" id="end-turn-btn" class="end-turn-btn" disabled>End turn</button>
         </div>
@@ -96,6 +97,7 @@
         <button type="button" class="diff-btn persona-btn" data-persona="2">Odile<span>the Tide Oracle · 24 HP, warded</span></button>
         <button type="button" class="diff-btn persona-btn" data-persona="3">Sable<span>the Ashen Monk · you burn each turn</span></button>
         <button type="button" class="diff-btn persona-btn" data-persona="4">Ivo<span>the Gear King · starts with a relic</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="5">Kael<span>the Storm Herald · +1 energy each turn</span></button>
       </div>
       <div class="diff-row" role="group" aria-label="Difficulty">
         <span class="diff-label">Choose your duel</span>
@@ -106,7 +108,7 @@
       <div class="diff-row mode-row" role="group" aria-label="Mode">
         <span class="diff-label">Mode</span>
         <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span>one rival, one fall</span></button>
-        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all five rivals · deck &amp; relics kept</span></button>
+        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all six rivals · deck &amp; relics kept</span></button>
       </div>
       <div class="diff-row asc-row" role="group" aria-label="Ascension">
         <span class="diff-label">Ascension</span>
@@ -193,7 +195,8 @@
       <li>Draw a fresh hand of 4 each turn. End your turn with <b>Space</b>.</li>
       <li><b>Witherbloom</b> cashes in Burning stacks (up to +4). <b>Molten Core</b> stacks shield and Thorns together — set Thorns, then let them bite.</li>
       <li><b>Relics:</b> every second round, draft a relic (Ember Charm, Stone Heart, Tide Pearl, Thorn Crown) — your rival takes one unseen too. Drafted cards turn <b>foil</b>: gold-sheened and worth remembering.</li>
-      <li><b>Rivals &amp; the Ladder:</b> pick Vesper, Bramble (a thorn every turn) or Odile (warded every turn). In <b>Ladder</b> mode you face all three in order, keeping deck, foil and relics, healed to 60% between falls — and each later rival brings +4 HP and a relic of their own.</li>
+      <li><b>Rivals &amp; the Ladder:</b> pick from six — Vesper, Bramble (a thorn every turn), Odile (warded), Sable (you burn), Ivo (starts with a relic) or Kael (+1 energy every turn). In <b>Ladder</b> mode you face all six in order, keeping deck, foil and relics, healed to 60% between falls — and each later rival brings +4 HP and a relic of their own.</li>
+      <li><b>Undo:</b> press <b>U</b> (or the ↩ button) to take back your last card or Spark Lance — your turn only, before you end it.</li>
       <li><b>Gale Step</b> ramps energy (and draws after a Tide card). <b>Briar Patch</b> grows thorns and draws if you already had some. <b>Cinder Veil</b> shields you and veils your next Flame hit +2 — veil and kindle stack. The <b>Daily Duel</b> seeds the whole table from the date, rival included.</li>
       <li><b>Glass Dagger</b> strikes hardest as your opening card. <b>Anchorstone</b> shields more when thorns already bristle. Between ladder falls, the table offers a <b>service</b>: mend, recruit a foil card, take a relic, or <b>prune</b> one card out of your deck.</li>
       <li><b>Rune Ward</b> shields you — and strikes back for 2 if they are shielded. <b>Ember Moss</b> heals 5 and draws when you are not Burning. Clear the Ladder and the <b>Gauntlet</b> keeps going: the same five rivals, stronger each loop.</li>

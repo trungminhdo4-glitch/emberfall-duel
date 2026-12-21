@@ -562,6 +562,10 @@ export function beginTurn(state, side) {
   side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
+  if (side === state.rival && state.rivalTrait === 'surge') {
+    side.energy += 1;
+    events.push({ type: 'surge', sourceKind: 'surge', amount: 1 });
+  }
   if (!state.over) {
     discardHand(side);
     drawCards(side, 4);
