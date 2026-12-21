@@ -824,6 +824,10 @@ body {
   .big-btn { padding: 8px 30px; font-size: 16px; }
   .daily-btn { margin-top: 2px; padding: 7px 20px; font-size: 13px; }
 }
+.detail-card { max-width: 360px; }
+.detail-card-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
+.detail-card-wrap .card-face { width: 210px; height: auto; min-height: 280px; }
+.detail-lines { text-align: left; margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
 @media (pointer: coarse) {
   .round-btn, .diff-btn, .big-btn { min-height: 44px; }
   .end-turn-btn { padding: 14px 24px; }

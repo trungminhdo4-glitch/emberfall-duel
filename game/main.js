@@ -12,9 +12,11 @@ import {
   createDuel,
   draftChoices,
   drawCards,
+  effectiveCost,
   endTurn,
   pickRelicChoices,
   playCard,
+  previewCardImpact,
   rollLocation,
   useHeroPower,
 } from './engine.js';
@@ -64,6 +66,8 @@ const ui = {
   calmFx: false,
   tip: null,
   tipsActive: false,
+  detail: null,
+  suppressClick: false,
   pendingCarry: null,
   dailyActive: false,
   intent: null,
@@ -334,7 +338,7 @@ function snapshotState() {
 }
 
 function undoLastAction() {
-  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player' || !ui.undoSnapshot) return;
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || !ui.undoSnapshot) return;
   const saved = ui.undoSnapshot;
   ui.undoSnapshot = null;
   const restored = JSON.parse(saved);
@@ -349,7 +353,7 @@ function undoLastAction() {
 }
 
 async function playHeroPower() {
-  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player' || ui.rewardChoices) return;
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.rewardChoices) return;
   const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
@@ -364,7 +368,7 @@ async function playHeroPower() {
 }
 
 async function playPlayerCard(cardUid) {
-  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player') return;
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
   const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
@@ -471,7 +475,7 @@ async function runRivalTurn() {
 }
 
 async function endPlayerTurn() {
-  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player') return;
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
   ui.undoSnapshot = null;
   const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
@@ -632,6 +636,7 @@ function startDuel(seed, options) {
   ui.pruneChoices = null;
   ui.undoSnapshot = null;
   ui.paused = false;
+  ui.detail = null;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
@@ -690,7 +695,62 @@ function renderPauseStats() {
 // Pause is an idle-turn freeze: the rival turn runs on animated
 // coroutines, so pausing mid-turn would lie. Opening during rewards,
 // shop or prune picks is likewise refused — finish the pick first.
+// Card detail: an enlarged look with the live reads (right-click or
+// long-press on a hand card, click on a discovered codex entry).
+function closeDetail() {
+  if (!ui.detail) return;
+  ui.detail = null;
+  refresh();
+}
+
+function openHandDetail(cardUid) {
+  if (!ui.started || ui.busy || ui.paused || state.over || state.turn !== 'player') return;
+  const card = state.player.hand.find((held) => held.uid === cardUid);
+  if (!card) return;
+  const def = elementDef(card.element);
+  const strongName = elementDef(def.strongVs).name;
+  const advantageNow = card.kind !== 'kindling' && card.kind !== 'rekindle' && def.strongVs === state.rival.lastPlayedElement;
+  const lines = [
+    def.name + ' beats ' + strongName + (advantageNow ? ' — advantage right now (+2)' : ''),
+  ];
+  const effCost = effectiveCost(state, state.player, card);
+  if (card.element === 'flame' && state.player.ctx.kindled && card.kind !== 'kindling') {
+    lines.push('Kindled: this play is free and hits harder.');
+  } else if (effCost !== card.cost) {
+    lines.push('Costs ' + effCost + ' this play (base ' + card.cost + ') at ' + state.location.name + '.');
+  }
+  if (card.kind === 'sunfallSigil') lines.push('Sun Charge ' + state.player.charge + '/3 — playable only at full charge.');
+  if (card.foil) lines.push('Foil — drafted with care.');
+  ui.detail = { key: 'hand:' + card.uid, card: { ...card }, effCost, impact: previewCardImpact(state, state.player, card), lines };
+  playSound('draw');
+  refresh();
+}
+
+function openKindDetail(kind) {
+  const def = CARD_LIBRARY[kind];
+  const seen = discoveredKinds();
+  if (!def || !seen.has(kind)) return;
+  const defEl = elementDef(def.element);
+  const owned = [...state.player.deck, ...state.player.hand, ...state.player.discard].filter((card) => card.kind === kind).length;
+  ui.detail = {
+    key: 'kind:' + kind,
+    card: { uid: 'codex-' + kind, kind: def.kind, name: def.name, element: def.element, cost: def.cost, text: def.text },
+    effCost: def.cost,
+    impact: null,
+    lines: [
+      defEl.name + ' beats ' + elementDef(defEl.strongVs).name + '.',
+      owned > 0 ? 'You own ×' + owned + ' (deck, hand and discard).' : 'Not in your deck right now — draft it after a round.',
+    ],
+  };
+  playSound('draw');
+  refresh();
+}
+
 function togglePause() {
+  if (ui.detail) {
+    closeDetail();
+    return;
+  }
   if (!ui.started || state.over) return;
   if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices)) return;
   ui.paused = !ui.paused;
@@ -850,6 +910,10 @@ bindDuelControls({
     if (ui.started) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
   },
   onCardKey: (index) => {
+    if (ui.detail) {
+      closeDetail();
+      return;
+    }
     if (ui.pruneChoices) {
       const entry = ui.pruneChoices[index];
       if (entry) pickPrune(entry.kind);
@@ -894,7 +958,50 @@ bindDuelControls({
   },
   onPauseTitle: pauseToTitle,
 });
-bindHandClicks(els.playerHand, (uid) => { void playPlayerCard(uid); });
+bindHandClicks(els.playerHand, (uid) => {
+  if (ui.suppressClick) {
+    ui.suppressClick = false;
+    return;
+  }
+  void playPlayerCard(uid);
+});
+els.playerHand.addEventListener('contextmenu', (event) => {
+  const el = event.target.closest('[data-card-uid]');
+  if (!el) return;
+  event.preventDefault();
+  openHandDetail(el.getAttribute('data-card-uid'));
+});
+let detailPressTimer = null;
+els.playerHand.addEventListener('pointerdown', (event) => {
+  const el = event.target.closest('[data-card-uid]');
+  if (!el) return;
+  const uid = el.getAttribute('data-card-uid');
+  detailPressTimer = setTimeout(() => {
+    ui.suppressClick = true;
+    setTimeout(() => { ui.suppressClick = false; }, 900);
+    openHandDetail(uid);
+  }, 500);
+});
+for (const endEvent of ['pointerup', 'pointerleave', 'pointercancel']) {
+  els.playerHand.addEventListener(endEvent, () => {
+    if (detailPressTimer) {
+      clearTimeout(detailPressTimer);
+      detailPressTimer = null;
+    }
+  });
+}
+const codexGrid = document.getElementById('codex-grid');
+if (codexGrid) {
+  codexGrid.addEventListener('click', (event) => {
+    const cell = event.target.closest('[data-kind]');
+    if (cell) openKindDetail(cell.getAttribute('data-kind'));
+  });
+}
+const detailCloseBtn = document.getElementById('detail-close-btn');
+if (detailCloseBtn) detailCloseBtn.addEventListener('click', closeDetail);
+els.detailScreen.addEventListener('click', (event) => {
+  if (event.target === els.detailScreen) closeDetail();
+});
 els.rewardChoices.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-reward-kind]');
   if (btn) pickReward(btn.getAttribute('data-reward-kind'));

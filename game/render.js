@@ -17,6 +17,7 @@ let lastPlayedPlayerKey = '';
 let lastHandKey = '';
 let lastDeckViewKey = '';
 let lastRivalDeckViewKey = '';
+let lastDetailKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -98,6 +99,8 @@ export function cacheElements() {
     pauseScreen: byId('pause-screen'),
     pauseStats: byId('pause-stats'),
     pauseHistory: byId('pause-history'),
+    detailScreen: byId('card-detail-screen'),
+    detailBody: byId('card-detail-body'),
     powerBtn: byId('power-btn'),
     locationBanner: byId('location-banner'),
     rewardScreen: byId('reward-screen'),
@@ -488,6 +491,23 @@ export function renderAll(els, state, ui) {
   if (els.undoBtn) {
     els.undoBtn.disabled = !(ui.undoSnapshot && ui.started && !state.over && state.turn === 'player' && !ui.busy);
   }
+  if (els.detailScreen) {
+    if (ui.detail) {
+      els.detailScreen.hidden = false;
+      if (ui.detail.key !== lastDetailKey) {
+        els.detailBody.innerHTML =
+          '<div class="detail-card-wrap">' +
+          cardHtml(ui.detail.card, { effectiveCost: ui.detail.effCost, impact: ui.detail.impact }) +
+          '</div>' +
+          (ui.detail.lines.length > 0 ? '<ul class="detail-lines">' + ui.detail.lines.map((line) => '<li>' + line + '</li>').join('') + '</ul>' : '');
+        lastDetailKey = ui.detail.key;
+      }
+    } else {
+      els.detailScreen.hidden = true;
+      lastDetailKey = '';
+    }
+  }
+
   els.root.classList.toggle('title-open', !ui.started);
   els.root.classList.toggle('fx-calm', Boolean(ui.calmFx));
   if (els.fxBtn) els.fxBtn.setAttribute('aria-pressed', ui.calmFx ? 'true' : 'false');
