@@ -18,7 +18,7 @@ import {
   rollLocation,
   useHeroPower,
 } from './engine.js';
-import { RIVAL_PERSONAS, pickNextRivalCard, previewIntent, rivalTaunt } from './rival.js';
+import { RIVAL_PERSONAS, pickNextRivalCard, previewIntent, rivalTaunt, stageRivalBonus } from './rival.js';
 import { cacheElements, discoveredKinds, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
@@ -48,6 +48,7 @@ const ui = {
   started: false,
   busy: false,
   difficulty: 'adept',
+  ascension: 0,
   mode: 'single',
   personaIdx: 0,
   currentPersonaIdx: 0,
@@ -219,7 +220,10 @@ async function finishDuel() {
   if (state.winner === state.player) {
     career.wins += 1;
     if (ui.dailyActive) career.daily[new Date().toISOString().slice(0, 10)] = true;
-    if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) career.ladderClears += 1;
+    if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) {
+      career.ladderClears += 1;
+      career.bestAscensionClear = Math.max(career.bestAscensionClear || 0, ui.ascension || 0);
+    }
     if (ui.mode === 'ladder') career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
   }
   saveCareer(career);
@@ -516,9 +520,10 @@ function startDuel(seed, options) {
   };
   const diff = diffs[ui.difficulty] || diffs.adept;
   const stage = ui.mode === 'ladder' ? (opts.personaIdx ?? ui.personaIdx) : 0;
+  const bonus = stageRivalBonus(stage, RIVAL_PERSONAS.length);
   state = createDuel(seed, {
-    rivalHp: Math.max(18, persona.hp + diff.hp + stage * 4),
-    aggression: persona.aggression + diff.agg,
+    rivalHp: Math.max(18, persona.hp + diff.hp + bonus.hpBonus + (ui.ascension || 0) * 4),
+    aggression: persona.aggression + diff.agg + (ui.ascension || 0),
     rivalName: persona.name,
     rivalTitle: persona.title,
     personaId: persona.id,
@@ -532,6 +537,7 @@ function startDuel(seed, options) {
       if (def) stageNotes.push(state.rivalName + ' brings the relic ' + def.name + ' to the ladder.');
     }
   }
+  if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP).');
   ui.dailyActive = Boolean(opts.daily);
   if (opts.carry) {
     const carried = [...opts.carry.cards, ...state.player.hand];
@@ -550,6 +556,13 @@ function startDuel(seed, options) {
       advantages: totals.advantages || 0,
       bestTurnCards: Math.max(state.player.stats.bestTurnCards, totals.bestTurnCards || 0),
     };
+  }
+  if ((ui.ascension || 0) >= 2) {
+    const ascRelic = pickRelicChoices(state, state.player)[0];
+    if (ascRelic) {
+      const def = applyRelic(state.player, ascRelic);
+      if (def) stageNotes.push('Ascension ' + ui.ascension + ' grants you the relic ' + def.name + '.');
+    }
   }
   finishing = false;
   ui.started = true;
@@ -786,6 +799,14 @@ document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {
     playSound('draw');
   });
 });
+document.querySelectorAll('.asc-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    ui.ascension = Number(btn.getAttribute('data-asc') || 0);
+    document.querySelectorAll('.asc-btn').forEach((other) => other.classList.toggle('selected', other === btn));
+    savePref('emberfall-ascension', String(ui.ascension));
+    playSound('draw');
+  });
+});
 document.querySelectorAll('.persona-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     ui.personaIdx = Number(btn.getAttribute('data-persona') || 0);
@@ -824,9 +845,9 @@ function buildCodex() {
 function loadCareer() {
   try {
     const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
-    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, daily: raw.daily || {} };
+    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, daily: raw.daily || {} };
   } catch {
-    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, daily: {} };
+    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, daily: {} };
   }
 }
 
@@ -856,7 +877,7 @@ function refreshCareerLine() {
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
     : '';
 }
 
@@ -897,6 +918,13 @@ if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficult
   ui.difficulty = savedDifficulty;
   document.querySelectorAll('.diff-btn').forEach((btn) => {
     btn.classList.toggle('selected', btn.getAttribute('data-diff') === savedDifficulty);
+  });
+}
+const savedAscension = Number(loadPref('emberfall-ascension') || 0);
+if (Number.isInteger(savedAscension) && savedAscension >= 0 && savedAscension <= 3) {
+  ui.ascension = savedAscension;
+  document.querySelectorAll('.asc-btn').forEach((btn) => {
+    btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(savedAscension));
   });
 }
 if (loadPref('emberfall-muted') === '1') {

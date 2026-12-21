@@ -108,6 +108,13 @@
         <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span>one rival, one fall</span></button>
         <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all five rivals · deck &amp; relics kept</span></button>
       </div>
+      <div class="diff-row asc-row" role="group" aria-label="Ascension">
+        <span class="diff-label">Ascension</span>
+        <button type="button" class="diff-btn asc-btn selected" data-asc="0">Calm<span>a fair table</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="1">Sharp<span>rival +4 HP</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="2">Keen<span>rival +8 HP · you start with a relic</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="3">Cruel<span>rival +12 HP · you start with a relic</span></button>
+      </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
       <p id="career-line" class="controls-hint career-line"></p>
@@ -191,9 +198,12 @@
       <li><b>Glass Dagger</b> strikes hardest as your opening card. <b>Anchorstone</b> shields more when thorns already bristle. Between ladder falls, the table offers a <b>service</b>: mend, recruit a foil card, take a relic, or <b>prune</b> one card out of your deck.</li>
       <li><b>Rune Ward</b> shields you — and strikes back for 2 if they are shielded. <b>Ember Moss</b> heals 5 and draws when you are not Burning. Clear the Ladder and the <b>Gauntlet</b> keeps going: the same five rivals, stronger each loop.</li>
       <li><b>Gale Bloom</b> deals 3 more if a Stone card came first this turn. <b>Frost Snare</b> snuffs 1 of their Burning and strikes for 2 — or shields you when they are not Burning. The deck list above counts every copy you own, drafts included.</li>
+      <li><b>Ascension</b> (title screen): Sharpen the rival — +4 HP and +1 aggression per level. From Keen (2) you also begin with a relic. In the Gauntlet every fifth loop ends with a <b>loop boss</b>: +8 HP and a crown to claim.</li>
     </ul>
     <h3>Your deck right now</h3>
     <div id="deck-viewer" class="deck-viewer"></div>
+    <h3>Rival’s discard (seen)</h3>
+    <div id="rival-deck-viewer" class="deck-viewer"></div>
     <h3>Codex — every card kind</h3>
     <div id="codex-grid" class="codex-grid"></div>
   </aside>

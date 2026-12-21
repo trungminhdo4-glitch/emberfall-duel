@@ -16,6 +16,7 @@ let lastPlayedRivalKey = '';
 let lastPlayedPlayerKey = '';
 let lastHandKey = '';
 let lastDeckViewKey = '';
+let lastRivalDeckViewKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -102,6 +103,7 @@ export function cacheElements() {
     pruneScreen: byId('prune-screen'),
     pruneChoices: byId('prune-choices'),
     deckViewer: byId('deck-viewer'),
+    rivalDeckViewer: byId('rival-deck-viewer'),
   };
 }
 
@@ -293,11 +295,14 @@ export function renderAll(els, state, ui) {
   els.roundLabel.textContent = 'Round ' + state.round;
   if (els.ladderLabel) {
     const stageIdx = ui.ladderStage || 0;
+    const len = RIVAL_PERSONAS.length;
+    const isBoss = stageIdx >= len && stageIdx % len === len - 1;
     els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started
-      ? (stageIdx < RIVAL_PERSONAS.length
-          ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + RIVAL_PERSONAS.length
-          : 'Gauntlet · loop rival ' + (stageIdx + 1))
-      : '';
+      ? (stageIdx < len
+          ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + len
+          : (isBoss ? 'Gauntlet · BOSS rival ' + (stageIdx + 1) : 'Gauntlet · loop rival ' + (stageIdx + 1)))
+        + ((ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : '')
+      : ((ui.ascension || 0) > 0 && ui.started ? 'Ascension ' + ui.ascension : '');
   }
 
   const playedNow = ui.playerPlayedDisplay || [];
@@ -353,6 +358,24 @@ export function renderAll(els, state, ui) {
         .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + '</span>')
         .join('');
       lastDeckViewKey = deckKey;
+    }
+  }
+
+  // Rival discard viewer: only cards already seen on the table (their
+  // discard pile), so planning against their deck stays honest.
+  if (els.rivalDeckViewer) {
+    const rivalCounts = new Map();
+    for (const card of rival.discard) {
+      const entry = rivalCounts.get(card.kind) || { name: card.name, total: 0 };
+      entry.total += 1;
+      rivalCounts.set(card.kind, entry);
+    }
+    const rivalDeckKey = [...rivalCounts.entries()].map(([kind, e]) => kind + ':' + e.total).sort().join(',');
+    if (rivalDeckKey !== lastRivalDeckViewKey) {
+      els.rivalDeckViewer.innerHTML = rivalCounts.size > 0
+        ? [...rivalCounts.values()].sort((a, b) => (a.name < b.name ? -1 : 1)).map((e) => '<span>' + e.name + ' ×' + e.total + '</span>').join('')
+        : '<span>nothing seen yet</span>';
+      lastRivalDeckViewKey = rivalDeckKey;
     }
   }
 

@@ -788,18 +788,22 @@ body {
   .center-band { grid-template-columns: 200px 1fr 150px; }
 }
 @media (max-height: 800px) {
-  .title-flame { width: 44px; height: 44px; }
-  .title-card h1 { font-size: 48px; }
-  .persona-btn { font-size: 13px; padding: 4px 10px; }
+  .title-flame { width: 34px; height: 34px; }
+  .title-card h1 { font-size: 40px; }
+  .persona-btn { font-size: 13px; padding: 3px 10px; }
   .persona-btn span { font-size: 10px; }
-  .tagline { margin-bottom: 10px; }
-  .title-chips { margin-bottom: 12px; }
-  .diff-row { margin-bottom: 12px; }
-  .diff-btn { padding: 5px 12px; font-size: 14px; }
-  .title-card { padding: 12px 20px; }
-  .controls-hint { margin-top: 8px; }
-  .big-btn { padding: 12px 34px; font-size: 18px; }
-  .daily-btn { margin-top: 8px; padding: 8px 22px; font-size: 14px; }
+  .asc-btn { font-size: 12px; padding: 3px 9px; }
+  .asc-btn span { font-size: 9.5px; }
+  .tagline { margin-bottom: 6px; font-size: 14px; }
+  .title-chips { margin-bottom: 8px; }
+  .title-chips span { padding: 3px 10px; font-size: 12px; }
+  .diff-row { margin-bottom: 8px; }
+  .diff-btn { padding: 4px 12px; font-size: 14px; }
+  .title-card { padding: 10px 20px; }
+  .career-line { margin-top: 4px; min-height: 14px; }
+  .controls-hint { margin-top: 4px; }
+  .big-btn { padding: 10px 30px; font-size: 16px; }
+  .daily-btn { margin-top: 6px; padding: 7px 20px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -329,6 +329,14 @@ export function pickNextRivalCard(state) {
   return bestCard;
 }
 
+// Ladder/gauntlet stage scaling: +4 HP per stage, and the last rival of
+// every gauntlet loop (stages 9, 14, …) fights as a loop boss with +8 HP.
+export function stageRivalBonus(stage, rosterLength) {
+  const len = Math.max(1, rosterLength || RIVAL_PERSONAS.length);
+  const isBoss = stage >= len && stage % len === len - 1;
+  return { hpBonus: stage * 4 + (isBoss ? 8 : 0), isBoss };
+}
+
 export function rivalTaunt(state) {
   const rival = state.rival;
   const rivalName = state.rivalName || 'Vesper';
