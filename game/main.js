@@ -201,6 +201,11 @@ function describeEvents(actorSide, foeSide, events) {
 
 function describeBurnTick(side, events) {
   for (const event of events) {
+    if (event.type === 'feast') {
+      floatOver(els.rivalPortrait, '+1 ENERGY · +1 CARD', 'shield');
+      addLog(state, rivalName() + ' feasts — +1 energy and +1 card this turn.', 'rival');
+      continue;
+    }
     if (event.type === 'surge') {
       floatOver(els.rivalPortrait, '+1 ENERGY', 'shield');
       addLog(state, rivalName() + ' surges — +1 energy this turn.', 'rival');
@@ -658,6 +663,9 @@ function renderPauseStats() {
     ['Damage dealt', String(p.stats.damageDealt)],
   ];
   els.pauseStats.innerHTML = rows.map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>').join('');
+  if (els.pauseHistory) {
+    els.pauseHistory.innerHTML = state.log.slice(-6).map((entry) => '<li class="log-' + entry.tone + '">' + entry.text + '</li>').join('');
+  }
 }
 
 // Pause is an idle-turn freeze: the rival turn runs on animated

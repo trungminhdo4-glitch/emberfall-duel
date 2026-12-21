@@ -566,12 +566,18 @@ export function beginTurn(state, side) {
     side.energy += 1;
     events.push({ type: 'surge', sourceKind: 'surge', amount: 1 });
   }
+  const feasting = side === state.rival && state.rivalTrait === 'feast';
+  if (feasting) side.energy += 1;
   if (!state.over) {
     discardHand(side);
     drawCards(side, 4);
     if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
       side.hand.push(makeCard('sunfallSigil'));
       events.push({ type: 'sunfall-ready', sourceKind: 'turn-start' });
+    }
+    if (feasting) {
+      drawCards(side, 1);
+      events.push({ type: 'feast', sourceKind: 'feast', amount: 1 });
     }
   }
   return events;

@@ -101,6 +101,21 @@ export const RIVAL_PERSONAS = [
       'Kael: "One more spark than you brought."',
     ],
   },
+  {
+    id: 'mira',
+    name: 'Mira',
+    title: 'the Hollow Saint',
+    hp: 34,
+    aggression: 3,
+    trait: 'feast',
+    blurb: '34 HP · +1 energy & card each turn',
+    lines: [
+      'Mira: "Bring me your brightest turns. I am hungry."',
+      'Mira: "A full hand, a full table — mercy is portioned thin."',
+      'Mira: "Saints feast. Chalices break. Begin again."',
+      'Mira: "Every spark you spend feeds the hollow."',
+    ],
+  },
 ];
 
 function strikeBreakdown(hand, energy, charge, foeBurn) {

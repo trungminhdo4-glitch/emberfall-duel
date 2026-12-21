@@ -96,6 +96,7 @@ export function cacheElements() {
     fxBtn: byId('fx-btn'),
     pauseScreen: byId('pause-screen'),
     pauseStats: byId('pause-stats'),
+    pauseHistory: byId('pause-history'),
     powerBtn: byId('power-btn'),
     locationBanner: byId('location-banner'),
     rewardScreen: byId('reward-screen'),
@@ -477,6 +478,7 @@ export function renderAll(els, state, ui) {
   els.root.classList.toggle('rival-sable', state.rivalPersonaId === 'sable');
   els.root.classList.toggle('rival-ivo', state.rivalPersonaId === 'ivo');
   els.root.classList.toggle('rival-kael', state.rivalPersonaId === 'kael');
+  els.root.classList.toggle('rival-mira', state.rivalPersonaId === 'mira');
   if (els.undoBtn) {
     els.undoBtn.disabled = !(ui.undoSnapshot && ui.started && !state.over && state.turn === 'player' && !ui.busy);
   }

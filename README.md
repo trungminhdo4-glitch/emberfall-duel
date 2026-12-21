@@ -1,12 +1,13 @@
 # Emberfall Duel
 
 An original browser card duel built for make.fun's "Make the best card
-game" bounty. You face one of six rivals across a lamplit table —
+game" bounty. You face one of seven rivals across a lamplit table —
 Vesper the Ember Witch, Bramble the Thorn Knight (a thorn every turn),
 Odile the Tide Oracle (warded every turn), Sable the Ashen Monk (you
-burn a little more each turn), Ivo the Gear King (arrives with a relic)
-or Kael the Storm Herald (+1 energy every turn) — in a single duel, the
-date-seeded Daily Duel, or the Ladder: all six in order with deck, foil
+burn a little more each turn), Ivo the Gear King (arrives with a relic),
+Kael the Storm Herald (+1 energy every turn) or Mira the Hollow Saint
+(+1 energy and +1 card every turn) — in a single duel, the
+date-seeded Daily Duel, or the Ladder: all seven in order with deck, foil
 and relics kept between falls, a shop
 service between fights (mend, recruit a foil, take a relic, or prune a
 card from your deck), and each later rival stronger — clear the Ladder
