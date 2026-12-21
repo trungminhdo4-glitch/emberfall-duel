@@ -632,6 +632,9 @@ body {
   background: linear-gradient(180deg, #bfe3ff, #5b9bd5);
   box-shadow: 0 8px 22px rgba(60, 130, 200, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
 }
+.prune-choices { flex-wrap: wrap; max-height: 52vh; overflow-y: auto; padding: 4px; }
+.prune-choice { min-height: 64px; }
+.prune-choice .card-art-icon { width: 30px; height: 30px; }
 .codex-cell.undiscovered { opacity: 0.45; filter: grayscale(1); }
 .codex-cell.undiscovered .codex-name { letter-spacing: 0.2em; }
 .reward-choice .card-face { height: 214px; }

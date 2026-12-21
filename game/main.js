@@ -31,7 +31,7 @@ import {
   spawnEmbers,
   startAmbience,
 } from './fx.js';
-import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -56,6 +56,7 @@ const ui = {
   rewardChoices: null,
   relicChoices: null,
   shopChoices: null,
+  pruneChoices: null,
   pendingCarry: null,
   dailyActive: false,
   intent: null,
@@ -216,6 +217,7 @@ async function finishDuel() {
     career.wins += 1;
     if (ui.dailyActive) career.daily[new Date().toISOString().slice(0, 10)] = true;
     if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) career.ladderClears += 1;
+    if (ui.mode === 'ladder') career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
   }
   saveCareer(career);
   refreshCareerLine();
@@ -241,7 +243,9 @@ async function finishDuel() {
       els.againBtn.textContent = 'Face ' + next.name;
       els.endSub.textContent = rivalName() + ' falls. ' + next.name + ' steps up — deck, foil and relics carry on (healed to 60%).';
     } else {
-      els.endSub.textContent = 'The ladder is yours — every rival bested.';
+      ui.ladderContinue = true;
+      els.againBtn.textContent = 'Endless gauntlet…';
+      els.endSub.textContent = 'The ladder is yours — every rival bested. Face them again in the Gauntlet, stronger each loop.';
     }
   } else if (ui.mode === 'ladder') {
     els.endSub.textContent = 'The ladder claims you — ' + (ui.ladderStage > 0 ? 'you bested ' + ui.ladderStage + (ui.ladderStage > 1 ? ' rivals' : ' rival') + ' before falling to ' + rivalName() + '.' : 'the first rival stands tall.');
@@ -431,12 +435,37 @@ function collectPlayerCards() {
 function shopChoiceIds() {
   const ids = ['mend', 'recruit'];
   if (pickRelicChoices(state, state.player).length > 0) ids.push('relic');
+  // Pruning only pays with a deck worth thinning: offer it once the
+  // carry-over holds more than a dozen cards.
+  if (ui.pendingCarry && ui.pendingCarry.cards.length > 12) ids.push('prune');
   return ids;
+}
+
+function advanceLadder(carry) {
+  ui.shopChoices = null;
+  ui.pruneChoices = null;
+  ui.pendingCarry = null;
+  ui.ladderStage += 1;
+  playSound('draw');
+  startDuel(freshSeed(), { personaIdx: ui.ladderStage, carry });
+}
+
+function pickPrune(kind) {
+  if (!ui.pruneChoices || !ui.pruneChoices.some((entry) => entry.kind === kind)) return;
+  const carry = ui.pendingCarry;
+  if (!carry) return;
+  // Prefer dropping a non-foil copy: foil cards were drafted on purpose.
+  let index = carry.cards.findIndex((card) => card.kind === kind && !card.foil);
+  if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind);
+  if (index === -1) return;
+  carry.cards.splice(index, 1);
+  advanceLadder(carry);
 }
 
 function continueLadder() {
   ui.ladderContinue = false;
   els.againBtn.textContent = 'Duel again';
+  els.endScreen.hidden = true;
   ui.pendingCarry = {
     cards: collectPlayerCards(),
     relics: [...state.player.relics],
@@ -461,18 +490,21 @@ function pickShop(shopId) {
   } else if (shopId === 'relic') {
     const rid = pickRelicChoices(state, state.player)[0];
     if (rid && applyRelic(state.player, rid)) carry.relics = [...state.player.relics];
+  } else if (shopId === 'prune') {
+    ui.shopChoices = null;
+    ui.pruneChoices = deckKindCounts(carry.cards);
+    playSound('draw');
+    refresh();
+    return;
   }
-  ui.shopChoices = null;
-  ui.pendingCarry = null;
-  ui.ladderStage += 1;
-  playSound('draw');
-  startDuel(freshSeed(), { personaIdx: ui.ladderStage, carry });
+  advanceLadder(carry);
 }
 
 function startDuel(seed, options) {
   const opts = options || {};
   duelGeneration += 1;
-  const persona = RIVAL_PERSONAS[opts.personaIdx ?? ui.personaIdx] || RIVAL_PERSONAS[0];
+  // Gauntlet loops past the roster: stage 5+ cycles the personas again.
+  const persona = RIVAL_PERSONAS[(opts.personaIdx ?? ui.personaIdx) % RIVAL_PERSONAS.length] || RIVAL_PERSONAS[0];
   ui.currentPersonaIdx = RIVAL_PERSONAS.indexOf(persona);
   const diffs = {
     apprentice: { hp: -4, agg: -2 },
@@ -490,7 +522,7 @@ function startDuel(seed, options) {
     trait: persona.trait,
   });
   const stageNotes = [];
-  for (let i = 0; i < stage; i++) {
+  for (let i = 0; i < stage && state.rival.relics.length < 3; i++) {
     const rid = pickRelicChoices(state, state.rival)[0];
     if (rid) {
       const def = applyRelic(state.rival, rid);
@@ -521,6 +553,8 @@ function startDuel(seed, options) {
   ui.busy = false;
   ui.rewardChoices = null;
   ui.relicChoices = null;
+  ui.shopChoices = null;
+  ui.pruneChoices = null;
   ui.playerPlayedDisplay = [];
   ui.rivalPlayedDisplay = [];
   els.titleScreen.hidden = true;
@@ -688,6 +722,11 @@ bindDuelControls({
     if (ui.started) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
   },
   onCardKey: (index) => {
+    if (ui.pruneChoices) {
+      const entry = ui.pruneChoices[index];
+      if (entry) pickPrune(entry.kind);
+      return;
+    }
     if (ui.shopChoices) {
       const shopId = ui.shopChoices[index];
       if (shopId) pickShop(shopId);
@@ -730,6 +769,10 @@ els.relicChoices.addEventListener('click', (event) => {
 els.shopChoices.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-shop-id]');
   if (btn) pickShop(btn.getAttribute('data-shop-id'));
+});
+els.pruneChoices.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-prune-kind]');
+  if (btn) pickPrune(btn.getAttribute('data-prune-kind'));
 });
 
 document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {
@@ -778,9 +821,9 @@ function buildCodex() {
 function loadCareer() {
   try {
     const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
-    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, daily: raw.daily || {} };
+    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, daily: raw.daily || {} };
   } catch {
-    return { duels: 0, wins: 0, ladderClears: 0, daily: {} };
+    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, daily: {} };
   }
 }
 
@@ -796,7 +839,9 @@ function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
   const career = loadCareer();
-  el.textContent = career.duels > 0 ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears : '';
+  el.textContent = career.duels > 0
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '')
+    : '';
 }
 
 function hashSeed(text) {

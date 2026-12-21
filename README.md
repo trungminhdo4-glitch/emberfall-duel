@@ -7,13 +7,16 @@ Odile the Tide Oracle (warded every turn), Sable the Ashen Monk (you
 burn a little more each turn) or Ivo the Gear King (arrives with a
 relic) — in a single duel, the date-seeded Daily Duel, or the Ladder:
 all five in order with deck, foil and relics kept between falls, a shop
-service between fights, and each later rival stronger:
+service between fights (mend, recruit a foil, take a relic, or prune a
+card from your deck), and each later rival stronger — clear the Ladder
+and the Gauntlet loops the roster with ever-rising stakes:
 chain cards of the same element for bonuses, kindle a Flame strike so the
 next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
 hit/heal numbers preview on every card before you commit; Thornwick
 bites attackers back, Shield Syphon empties their guard, Witherbloom
-cashes in Burning and Molten Core stacks shield with thorns. Every
+cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
+answers a shield wall and Ember Moss mends clean. Every
 second round both duelists draft a passive relic, drafted cards turn
 foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).

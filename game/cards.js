@@ -197,6 +197,20 @@ export const CARD_LIBRARY = {
     cost: 0,
     text: 'Gain 2 shield. If you already have Thorns, gain 2 more shield.',
   },
+  runeWard: {
+    kind: 'runeWard',
+    name: 'Rune Ward',
+    element: 'stone',
+    cost: 1,
+    text: 'Gain 4 shield. If the enemy duelist is shielded, deal 2.',
+  },
+  emberMoss: {
+    kind: 'emberMoss',
+    name: 'Ember Moss',
+    element: 'grove',
+    cost: 1,
+    text: 'Heal 5. If you are not Burning, draw a card.',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -231,6 +245,8 @@ export const CARD_ART = {
   cinderVeil: '<path d="M31 4a20 20 0 1 0 13 35A16 16 0 1 1 31 4z"/><circle cx="35" cy="10" r="3"/>',
   glassDagger: '<path d="M36 6L14 26l6 4 16-18z"/><path d="M12 28l8 2-4 8z"/><path d="M8 40l4-4 3 3-4 4z"/>',
   anchorstone: '<circle cx="24" cy="10" r="6"/><path d="M24 16v22M10 26h28M12 38c3 5 8 7 12 7s9-2 12-7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  runeWard: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M17 19l5 5 9-9" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  emberMoss: '<path d="M8 40c10-4 22-4 32 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="30" r="6"/><circle cx="26" cy="22" r="7"/><circle cx="36" cy="30" r="6"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -255,6 +271,8 @@ const DECK_COUNTS = {
   cinderVeil: 2,
   glassDagger: 2,
   anchorstone: 2,
+  runeWard: 2,
+  emberMoss: 2,
 };
 
 // Between ladder falls the table offers one service. Render builds the
@@ -278,7 +296,23 @@ export const SHOP_SERVICES = {
     text: 'Take a random relic you do not yet hold.',
     icon: '<path d="M24 4l14 14-14 26L10 18z"/><path d="M10 18h28M24 4l-6 14 6 26 6-26z" fill="none" stroke="#ffffff" stroke-width="2.5"/>',
   },
+  prune: {
+    id: 'prune',
+    name: 'Prune',
+    text: 'Remove one card of your choice from your deck.',
+    icon: '<path d="M12 8l16 16M36 8L20 24" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="34" r="6"/><circle cx="36" cy="34" r="6"/>',
+  },
 };
+
+// Distinct kinds in a card list with counts, name-sorted: feeds the
+// between-falls Prune picker (render shows it, main applies the removal).
+export function deckKindCounts(cards) {
+  const counts = new Map();
+  for (const card of cards) counts.set(card.kind, (counts.get(card.kind) || 0) + 1);
+  return [...counts.entries()]
+    .map(([kind, count]) => ({ kind, count }))
+    .sort((a, b) => (CARD_LIBRARY[a.kind].name < CARD_LIBRARY[b.kind].name ? -1 : 1));
+}
 
 // Relics: passive table-sparks drafted every second round (both duelists).
 // The engine reads them through hasRelic(); render shows the pick screen.

@@ -86,6 +86,7 @@ export function cacheElements() {
     endTitle: byId('end-title'),
     endSub: byId('end-sub'),
     endStats: byId('end-stats'),
+    againBtn: byId('again-btn'),
     embers: byId('embers'),
     helpPanel: byId('help-panel'),
     muteBtn: byId('mute-btn'),
@@ -97,6 +98,8 @@ export function cacheElements() {
     relicChoices: byId('relic-choices'),
     shopScreen: byId('shop-screen'),
     shopChoices: byId('shop-choices'),
+    pruneScreen: byId('prune-screen'),
+    pruneChoices: byId('prune-choices'),
   };
 }
 
@@ -287,7 +290,12 @@ export function renderAll(els, state, ui) {
   els.energyText.textContent = player.energy + ' energy';
   els.roundLabel.textContent = 'Round ' + state.round;
   if (els.ladderLabel) {
-    els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started ? 'Ladder · Rival ' + ((ui.ladderStage || 0) + 1) + '/' + RIVAL_PERSONAS.length : '';
+    const stageIdx = ui.ladderStage || 0;
+    els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started
+      ? (stageIdx < RIVAL_PERSONAS.length
+          ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + RIVAL_PERSONAS.length
+          : 'Gauntlet · loop rival ' + (stageIdx + 1))
+      : '';
   }
 
   const playedNow = ui.playerPlayedDisplay || [];
@@ -397,6 +405,22 @@ export function renderAll(els, state, ui) {
       .join('');
   } else {
     els.shopScreen.hidden = true;
+  }
+
+  if (els.pruneScreen && ui.pruneChoices && ui.pruneChoices.length > 0) {
+    els.pruneScreen.hidden = false;
+    els.pruneChoices.innerHTML = ui.pruneChoices
+      .map((entry) => {
+        const def = CARD_LIBRARY[entry.kind];
+        return (
+          '<button type="button" class="relic-choice prune-choice" data-prune-kind="' + entry.kind + '" aria-label="Remove one ' + def.name + '">' +
+          kindArtSvg(entry.kind, def.element) +
+          '<span class="relic-name">' + def.name + ' ×' + entry.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · remove one</span></button>'
+        );
+      })
+      .join('');
+  } else if (els.pruneScreen) {
+    els.pruneScreen.hidden = true;
   }
 
   els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');

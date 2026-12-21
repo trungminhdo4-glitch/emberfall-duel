@@ -120,6 +120,11 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
     } else if (card.kind === 'glassDagger') {
       power += playedElements.length === 0 ? 5 : 2;
       spent += cost;
+    } else if (card.kind === 'runeWard') {
+      // Breakdown has no foe-shield read; count the strike half only
+      // when it is likely live against a guarded player.
+      power += 2;
+      spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
@@ -220,6 +225,17 @@ function scoreRivalCard(state, card) {
   if (!lethalNow && !rival.ctx.kindled && kinds.includes('kindling') && card.element === 'flame' && card.kind !== 'kindling') {
     sequencingPenalty += 12;
   }
+  // Glass Dagger only pays its opener bonus as the first card played:
+  // anything else in hand waits one beat instead of eating the bonus.
+  if (
+    !lethalNow &&
+    rival.ctx.played.length === 0 &&
+    card.kind !== 'glassDagger' &&
+    kinds.includes('glassDagger') &&
+    (card.kind === 'emberSnap' || card.kind === 'burstbloom' || card.kind === 'cinderWaltz' || card.kind === 'witherBloom')
+  ) {
+    sequencingPenalty += 6;
+  }
   if (
     !lethalNow &&
     card.kind === 'burstbloom' &&
@@ -253,6 +269,10 @@ function scoreRivalCard(state, card) {
       return 12 + previewAmount * 3 + bias;
     case 'anchorstone':
       return rival.thorns > 0 ? 20 : 9;
+    case 'runeWard':
+      return player.shield >= 3 ? 26 : 10;
+    case 'emberMoss':
+      return rival.burn === 0 ? (rival.hp <= 16 ? 24 : 16) : 7;
     case 'syphon':
       return player.shield >= 2 ? 24 : 8;
     case 'counterwave':
