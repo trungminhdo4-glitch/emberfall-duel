@@ -181,6 +181,9 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
     } else if (card.kind === 'highwater') {
       power += Math.min(8, hand.length);
       spent += cost;
+    } else if (card.kind === 'emberTide') {
+      power += 2 + ((foeBurn || 0) > 0 ? 2 : 0);
+      spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
@@ -223,7 +226,7 @@ export function previewIntent(state) {
       text: rivalName + ' can finish you this turn — guard or counter now!',
     };
   }
-  if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind'))) {
+  if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {
       kind: 'mend',
       text: rivalName + ' is hurt and eyeing a mend. Press them now!',
@@ -241,7 +244,7 @@ export function previewIntent(state) {
       text: 'You hit hard — ' + rivalName + ' braces behind Stone.',
     };
   }
-  if (rivalKinds.includes('kindling') && rivalKinds.includes('emberSnap')) {
+  if (rivalKinds.includes('kindling') && (rivalKinds.includes('emberSnap') || rivalKinds.includes('phoenixSigil') || rivalKinds.includes('cinderWaltz') || rivalKinds.includes('ashenArchive'))) {
     return {
       kind: 'gather',
       text: rivalName + ' is kindling a Flame chain. It will hurt.',
@@ -288,7 +291,7 @@ function scoreRivalCard(state, card) {
     rival.ctx.played.length === 0 &&
     card.kind !== 'glassDagger' &&
     kinds.includes('glassDagger') &&
-    (card.kind === 'emberSnap' || card.kind === 'burstbloom' || card.kind === 'cinderWaltz' || card.kind === 'witherBloom')
+    (card.kind === 'emberSnap' || card.kind === 'burstbloom' || card.kind === 'cinderWaltz' || card.kind === 'witherBloom' || card.kind === 'phoenixSigil' || card.kind === 'ashenArchive' || card.kind === 'highwater' || card.kind === 'heartthorn' || card.kind === 'emberTide')
   ) {
     sequencingPenalty += 6;
   }
@@ -302,7 +305,7 @@ function scoreRivalCard(state, card) {
   }
   switch (card.kind) {
     case 'kindling':
-      return kinds.includes('emberSnap') || kinds.includes('cinderWaltz') ? 34 : 8;
+      return kinds.some((kind) => kind === 'emberSnap' || kind === 'cinderWaltz' || kind === 'phoenixSigil' || kind === 'ashenArchive' || kind === 'sunfallSigil') ? 34 : 8;
     case 'emberSnap':
       return 16 + previewAmount * 3 + bias - sequencingPenalty;
     case 'phoenixSigil':
@@ -311,6 +314,10 @@ function scoreRivalCard(state, card) {
       return 14 + previewAmount * 3 + bias - sequencingPenalty;
     case 'highwater':
       return 12 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'emberTide':
+      return 14 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'soulSpark':
+      return rival.charge < 3 ? 21 : 10;
     case 'burstbloom':
       return 10 + previewAmount * 3 + bias - sequencingPenalty;
     case 'cinderWaltz':
@@ -334,7 +341,7 @@ function scoreRivalCard(state, card) {
     case 'briarPatch':
       return rival.thorns > 0 ? 22 : 10;
     case 'cinderVeil':
-      return kinds.some((kind) => kind === 'emberSnap' || kind === 'cinderWaltz' || kind === 'sunfallSigil') ? 20 : 9;
+      return kinds.some((kind) => kind === 'emberSnap' || kind === 'cinderWaltz' || kind === 'phoenixSigil' || kind === 'ashenArchive' || kind === 'sunfallSigil') ? 20 : 9;
     case 'glassDagger':
       return 12 + previewAmount * 3 + bias;
     case 'anchorstone':
@@ -342,7 +349,7 @@ function scoreRivalCard(state, card) {
     case 'runeWard':
       return player.shield >= 3 ? 26 : 10;
     case 'emberMoss':
-      return rival.burn === 0 ? (rival.hp <= 16 ? 24 : 16) : 7;
+      return rival.burn === 0 ? (rival.hp <= 16 ? 24 : 16) : (rival.hp <= 10 ? 20 : 7);
     case 'galeBloom': {
       const stonePlayed = rival.ctx.played.some((played) => played.element === 'stone');
       const stoneWaiting = !stonePlayed && rival.hand.some((held) => held.uid !== card.uid && held.element === 'stone' && canPlayCard(state, rival, held));

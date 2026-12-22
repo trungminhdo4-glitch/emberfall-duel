@@ -171,6 +171,14 @@ export function previewCardImpact(state, side, card) {
       return { label: 'HITS', amount: 2 + (hasAdvantage ? 2 : 0) };
     case 'highwater':
       return { label: 'HITS', amount: Math.min(8, side.hand.length) + (hasAdvantage ? 2 : 0) };
+    case 'emberTide':
+      return { label: 'HITS', amount: 2 + (foe.burn > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'soulSpark':
+      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'cinderVeil':
+      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'ashenPact':
+      return side.hp > 3 ? { label: '+ENERGY', amount: 2 + (hasAdvantage ? 1 : 0) } : null;
     case 'tideMend':
       return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'secondWind':
@@ -257,6 +265,15 @@ function gainShield(side, amount, events, sourceKind) {
   events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
 }
 
+function grantSunCharge(side, events, sourceKind) {
+  side.charge = Math.min(3, side.charge + 1);
+  events.push({ type: 'charge', sourceKind, chargeTotal: side.charge });
+  if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
+    side.hand.push(makeCard('sunfallSigil'));
+    events.push({ type: 'sunfall-ready', sourceKind });
+  }
+}
+
 function checkDuelEnd(state, attacker, defender) {
   if (state.over) return;
   if (defender.hp <= 0) {
@@ -303,16 +320,14 @@ export function playCard(state, side, cardUid) {
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   if (!CARD_LIBRARY[card.kind].exhaust) side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
-    side.charge = Math.min(3, side.charge + 1);
-    events.push({ type: 'charge', sourceKind: card.kind, chargeTotal: side.charge });
-    if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
-      side.hand.push(makeCard('sunfallSigil'));
-      events.push({ type: 'sunfall-ready', sourceKind: card.kind });
-    }
+    grantSunCharge(side, events, card.kind);
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
   if (advantageApplies) {
     events.push({ type: 'advantage', sourceKind: card.kind, element: card.element, vs: foe.lastPlayedElement });
+    if (hasRelic(side, 'wardLens')) {
+      gainShield(side, 1, events, 'wardLens');
+    }
   }
 
   switch (card.kind) {
@@ -404,6 +419,17 @@ export function playCard(state, side, cardUid) {
     }
     case 'highwater': {
       dealDamage(side, foe, Math.min(8, handSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind);
+      break;
+    }
+    case 'emberTide': {
+      const bonus = foe.burn > 0 ? 2 : 0;
+      dealDamage(side, foe, 2 + bonus + (hasAdvantage ? 2 : 0), events, card.kind);
+      gainShield(side, 2, events, card.kind);
+      break;
+    }
+    case 'soulSpark': {
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
+      grantSunCharge(side, events, card.kind);
       break;
     }
     case 'thornwick':
@@ -542,7 +568,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
@@ -580,7 +606,8 @@ export function applyRelic(side, relicId) {
 export function beginTurn(state, side) {
   const events = [];
   if (side.burn > 0) {
-    const burnDamage = side.burn;
+    const foe = opponentOf(state, side);
+    const burnDamage = side.burn + (hasRelic(foe, 'ashVial') ? 1 : 0);
     side.hp -= burnDamage;
     side.burn = Math.max(0, side.burn - 1);
     events.push({
@@ -589,7 +616,6 @@ export function beginTurn(state, side) {
       amount: burnDamage,
       targetHp: Math.max(0, side.hp),
     });
-    const foe = opponentOf(state, side);
     checkDuelEnd(state, foe, side);
   }
   side.shield = 0;

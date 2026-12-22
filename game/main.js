@@ -760,8 +760,8 @@ function pickShop(shopId) {
   if (shopId === 'mend') {
     carry.hp = Math.min(state.player.maxHp, carry.hp + 12);
   } else if (shopId === 'recruit') {
-    const kinds = Object.keys(CARD_LIBRARY);
-    const card = makeCard(kinds[Math.floor(Math.random() * kinds.length)]);
+    const kinds = Object.keys(CARD_LIBRARY).filter((kind) => kind !== 'sunfallSigil');
+    const card = makeCard(kinds[Math.floor(state.rng() * kinds.length)]);
     card.foil = true;
     carry.cards.push(card);
   } else if (shopId === 'relic') {
@@ -1077,9 +1077,7 @@ function pauseToTitle() {
 }
 
 function toggleMute() {
-  setMuted(!(els.muteBtn.classList.contains('muted')));
-  els.muteBtn.classList.toggle('muted', els.muteBtn.classList.contains('muted') ? false : true);
-  const nowMuted = els.muteBtn.classList.contains('muted');
+  const nowMuted = els.muteBtn.classList.toggle('muted');
   setMuted(nowMuted);
   savePref('emberfall-muted', nowMuted ? '1' : '0');
   if (!nowMuted && ui.started) startAmbience();
@@ -1166,12 +1164,12 @@ function stageEndState(playerWon) {
     state.rival.hp = 0;
     state.player.hp = 24;
     state.winner = state.player;
-    state.player.stats = { damageDealt: 38, cardsPlayed: 21, bestTurnCards: 4, healsUsed: 3 };
+    state.player.stats = { damageDealt: 38, cardsPlayed: 21, bestTurnCards: 4, healsUsed: 3, advantages: 0 };
   } else {
     state.player.hp = 0;
     state.rival.hp = 17;
     state.winner = state.rival;
-    state.player.stats = { damageDealt: 29, cardsPlayed: 19, bestTurnCards: 3, healsUsed: 2 };
+    state.player.stats = { damageDealt: 29, cardsPlayed: 19, bestTurnCards: 3, healsUsed: 2, advantages: 0 };
   }
   state.player.energy = 5;
   state.rival.energy = 5;
@@ -1502,7 +1500,7 @@ refreshDailyButton();
 const savedDifficulty = loadPref('emberfall-difficulty');
 if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {
   ui.difficulty = savedDifficulty;
-  document.querySelectorAll('.diff-btn').forEach((btn) => {
+  document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {
     btn.classList.toggle('selected', btn.getAttribute('data-diff') === savedDifficulty);
   });
 }

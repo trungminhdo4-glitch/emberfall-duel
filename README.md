@@ -21,12 +21,13 @@ next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
 hit/heal numbers preview on every card before you commit; Thornwick
 bites attackers back, Ashen Archive feeds on your discard pile, Phoenix Sigil burns once and exhausts out of the game, Thornbloom converts your Thorns into damage, Heartthorn exhausts for 2 per Thorn,
-Highwater scales with hand size, Shield Syphon empties their guard, Witherbloom
+Highwater scales with hand size, Ember Tide bridges Tide and Burning, Soul Spark shields and charges Sun Charge (exhaust), Shield Syphon empties their guard, Witherbloom
 cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
 answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
-Stone opener and Frost Snare snuffs Burning. Optional Ascension levels
+Stone opener and Frost Snare snuffs Burning. Six relics (Ember Charm,
+Stone Heart, Tide Pearl, Thorn Crown, Ash Vial, Ward Lens) deepen drafts. Optional Ascension levels
 sharpen the rival (with a starting relic for you at Keen and above), and
-every fifth Gauntlet loop ends against a loop boss. Claimed
+every Gauntlet loop of seven ends against a loop boss. Claimed
 Sparks resonate: every three Sparks in your career add +1 starting
 shield (max +3). The help panel shows your full career record. Every
 second round both duelists draft a passive relic, drafted cards turn

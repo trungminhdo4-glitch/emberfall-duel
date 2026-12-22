@@ -25,6 +25,10 @@ let lastChainKey = null;
 let lastIntentKey = null;
 let lastLocationKey = null;
 let lastDetailKey = '';
+let lastRewardKey = '';
+let lastRelicKey = '';
+let lastShopKey = '';
+let lastPruneKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -325,7 +329,7 @@ export function renderAll(els, state, ui) {
       if (ui.mulligan && ui.mulligan.picks.has(card.uid)) classes += ' mulligan-picked';
       return (
         '<button type="button" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
-        'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, player.hand.length) + '" ' +
+        'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, displayHand.length) + '" ' +
         'aria-label="Play ' + card.name + '">' +
         cardHtml(card, {
           effectiveCost: effCost,
@@ -522,65 +526,85 @@ export function renderAll(els, state, ui) {
 
   if (ui.rewardChoices && ui.rewardChoices.length > 0) {
     els.rewardScreen.hidden = false;
-    els.rewardChoices.innerHTML = ui.rewardChoices
-      .map((kind) => {
-        const def = CARD_LIBRARY[kind];
-        const pseudo = { uid: 'reward-' + kind, kind, name: def.name, element: def.element, cost: def.cost, text: def.text };
-        return '<button type="button" class="reward-choice" data-reward-kind="' + kind + '" aria-label="Draft ' + def.name + '">' + cardHtml(pseudo, { effectiveCost: def.cost }) + '</button>';
-      })
-      .join('');
+    const rewardKey = ui.rewardChoices.join(',');
+    if (rewardKey !== lastRewardKey) {
+      els.rewardChoices.innerHTML = ui.rewardChoices
+        .map((kind) => {
+          const def = CARD_LIBRARY[kind];
+          const pseudo = { uid: 'reward-' + kind, kind, name: def.name, element: def.element, cost: def.cost, text: def.text };
+          return '<button type="button" class="reward-choice" data-reward-kind="' + kind + '" aria-label="Draft ' + def.name + '">' + cardHtml(pseudo, { effectiveCost: def.cost }) + '</button>';
+        })
+        .join('');
+      lastRewardKey = rewardKey;
+    }
   } else {
     els.rewardScreen.hidden = true;
+    lastRewardKey = '';
   }
 
   if (ui.relicChoices && ui.relicChoices.length > 0) {
     els.relicScreen.hidden = false;
-    els.relicChoices.innerHTML = ui.relicChoices
-      .map((relicId) => {
-        const def = RELIC_LIBRARY[relicId];
-        return (
-          '<button type="button" class="relic-choice" data-relic-id="' + relicId + '" aria-label="Take ' + def.name + '">' +
-          '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
-          '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
-        );
-      })
-      .join('');
+    const relicKey = ui.relicChoices.join(',');
+    if (relicKey !== lastRelicKey) {
+      els.relicChoices.innerHTML = ui.relicChoices
+        .map((relicId) => {
+          const def = RELIC_LIBRARY[relicId];
+          return (
+            '<button type="button" class="relic-choice" data-relic-id="' + relicId + '" aria-label="Take ' + def.name + '">' +
+            '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
+            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+          );
+        })
+        .join('');
+      lastRelicKey = relicKey;
+    }
   } else {
     els.relicScreen.hidden = true;
+    lastRelicKey = '';
   }
 
   els.root.classList.toggle('ended-win', state.over && state.winner === player);
   els.root.classList.toggle('ended-loss', state.over && state.winner === rival);
   if (ui.shopChoices && ui.shopChoices.length > 0) {
     els.shopScreen.hidden = false;
-    els.shopChoices.innerHTML = ui.shopChoices
-      .map((shopId) => {
-        const def = SHOP_SERVICES[shopId];
-        return (
-          '<button type="button" class="relic-choice" data-shop-id="' + shopId + '" aria-label="' + def.name + '">' +
-          '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
-          '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
-        );
-      })
-      .join('');
+    const shopKey = ui.shopChoices.join(',');
+    if (shopKey !== lastShopKey) {
+      els.shopChoices.innerHTML = ui.shopChoices
+        .map((shopId) => {
+          const def = SHOP_SERVICES[shopId];
+          return (
+            '<button type="button" class="relic-choice" data-shop-id="' + shopId + '" aria-label="' + def.name + '">' +
+            '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
+            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+          );
+        })
+        .join('');
+      lastShopKey = shopKey;
+    }
   } else {
     els.shopScreen.hidden = true;
+    lastShopKey = '';
   }
 
   if (els.pruneScreen && ui.pruneChoices && ui.pruneChoices.length > 0) {
     els.pruneScreen.hidden = false;
-    els.pruneChoices.innerHTML = ui.pruneChoices
-      .map((entry) => {
-        const def = CARD_LIBRARY[entry.kind];
-        return (
-          '<button type="button" class="relic-choice prune-choice" data-prune-kind="' + entry.kind + '" aria-label="Remove one ' + def.name + '">' +
-          kindArtSvg(entry.kind, def.element) +
-          '<span class="relic-name">' + def.name + ' ×' + entry.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · remove one</span></button>'
-        );
-      })
-      .join('');
+    const pruneKey = ui.pruneChoices.map((e) => e.kind + ':' + e.count).join(',');
+    if (pruneKey !== lastPruneKey) {
+      els.pruneChoices.innerHTML = ui.pruneChoices
+        .map((entry) => {
+          const def = CARD_LIBRARY[entry.kind];
+          return (
+            '<button type="button" class="relic-choice prune-choice" data-prune-kind="' + entry.kind + '" aria-label="Remove one ' + def.name + '">' +
+            kindArtSvg(entry.kind, def.element) +
+            '<span class="relic-name">' + def.name + ' ×' + entry.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · remove one</span></button>'
+          );
+        })
+        .join('');
+      lastPruneKey = pruneKey;
+    }
   } else if (els.pruneScreen) {
     els.pruneScreen.hidden = true;
+    lastPruneKey = '';
   }
 
   els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');

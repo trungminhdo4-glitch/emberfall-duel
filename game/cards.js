@@ -262,6 +262,21 @@ export const CARD_LIBRARY = {
     text: 'Deal 2, plus 2 for each Thorn you bear (max +8 more). Exhaust: leaves the game after playing.',
     exhaust: true,
   },
+  emberTide: {
+    kind: 'emberTide',
+    name: 'Ember Tide',
+    element: 'tide',
+    cost: 1,
+    text: 'Deal 2 and gain 2 shield. If the enemy is Burning, deal 2 more.',
+  },
+  soulSpark: {
+    kind: 'soulSpark',
+    name: 'Soul Spark',
+    element: 'stone',
+    cost: 1,
+    text: 'Gain 3 shield and charge Sun Charge +1. Exhaust: leaves the game after playing.',
+    exhaust: true,
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -305,6 +320,8 @@ export const CARD_ART = {
   ashenArchive: '<path d="M9 38h28v6H9zM12 27h28v7H12zM15 16h28v7H15z"/><path d="M21 20h14M25 31h10" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/>',
   highwater: '<path d="M6 36c6-6 12-6 18 0s12 6 18 0M6 26c6-6 12-6 18 0s12 6 18 0M6 16c6-6 12-6 18 0s12 6 18 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   heartthorn: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M13 7l6 6M35 7l-6 6M24 2v7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  emberTide: '<path d="M6 34c6-6 12-6 18 0s12 6 18 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 6c3 7 10 10 10 17a10 10 0 1 1-20 0c0-6 4-9 6-12 1 3 2 5 4 6-1-3 0-7 0-11z"/>',
+  soulSpark: '<path d="M24 4l16 9v18L24 41 8 31V13z" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 11l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -318,12 +335,12 @@ const DECK_COUNTS = {
   stoneGuard: 2,
   tideMend: 2,
   counterwave: 1,
-  ashenPact: 2,
+  ashenPact: 1,
   wardbreaker: 1,
   thornwick: 2,
   syphon: 1,
   witherBloom: 2,
-  moltenCore: 2,
+  moltenCore: 1,
   galeStep: 2,
   briarPatch: 2,
   cinderVeil: 2,
@@ -338,6 +355,8 @@ const DECK_COUNTS = {
   ashenArchive: 2,
   highwater: 2,
   heartthorn: 2,
+  emberTide: 1,
+  soulSpark: 1,
 };
 
 // Between ladder falls the table offers one service. Render builds the
@@ -405,6 +424,18 @@ export const RELIC_LIBRARY = {
     name: 'Thorn Crown',
     text: 'Your Thorns grow +1 stronger.',
     icon: '<path d="M6 36l3-19 9 9 6-14 6 14 9-9 3 19z"/><path d="M6 40h36v5H6z"/>',
+  },
+  ashVial: {
+    id: 'ashVial',
+    name: 'Ash Vial',
+    text: 'Burning you inflict deals +1 damage each tick.',
+    icon: '<path d="M18 6h12v5l-2 2v6l10 17a5 5 0 0 1-4 7H14a5 5 0 0 1-4-7l10-17v-6l-2-2z"/><path d="M17 33h14" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>',
+  },
+  wardLens: {
+    id: 'wardLens',
+    name: 'Ward Lens',
+    text: 'Playing a card with element advantage grants +1 shield.',
+    icon: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 12l9 6v12l-9 6-9-6V18z"/>',
   },
 };
 

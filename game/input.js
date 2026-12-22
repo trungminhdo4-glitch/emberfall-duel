@@ -32,7 +32,7 @@ export function bindDuelControls(handlers) {
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
     const key = event.key;
-    if (key >= '1' && key <= '6') {
+    if (key >= '1' && key <= '9') {
       handlers.onCardKey(Number(key) - 1);
     } else if (key === ' ' || key === 'Enter') {
       event.preventDefault();
