@@ -183,6 +183,8 @@ export function previewCardImpact(state, side, card) {
       return { label: 'HITS', amount: 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'thornbloom':
       return { label: 'HITS', amount: 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    case 'heartthorn':
+      return { label: 'HITS', amount: 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'moltenCore':
       return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'galeStep':
@@ -418,6 +420,11 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }
+    case 'heartthorn': {
+      const amount = 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
     case 'moltenCore':
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind);
       side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0));
@@ -534,7 +541,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];

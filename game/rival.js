@@ -161,6 +161,9 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       // processed is the rough proxy for a thorn setup.
       power += 3 + (playedElements.includes('grove') ? 2 : 0);
       spent += cost;
+    } else if (card.kind === 'heartthorn') {
+      power += 2 + (playedElements.includes('grove') ? 4 : 0);
+      spent += cost;
     } else if (card.kind === 'glassDagger') {
       power += playedElements.length === 0 ? 5 : 2;
       spent += cost;
@@ -319,6 +322,10 @@ function scoreRivalCard(state, card) {
     case 'thornbloom': {
       const thornWaiting = rival.thorns === 0 && rival.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch') && canPlayCard(state, rival, held));
       return 12 + previewAmount * 3 + bias - (!lethalNow && thornWaiting ? 6 : 0);
+    }
+    case 'heartthorn': {
+      const thornWaiting = rival.thorns === 0 && rival.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch') && canPlayCard(state, rival, held));
+      return 14 + previewAmount * 3 + bias - (!lethalNow && thornWaiting ? 6 : 0);
     }
     case 'moltenCore':
       return (roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 || rival.thorns > 0 ? 24 : 10) + bias;
