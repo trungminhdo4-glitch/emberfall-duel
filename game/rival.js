@@ -175,6 +175,9 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       // when it is likely live against a guarded player.
       power += 2;
       spent += cost;
+    } else if (card.kind === 'highwater') {
+      power += Math.min(8, hand.length);
+      spent += cost;
     } else if (card.kind === 'counterwave') {
       power += 2;
       spent += cost;
@@ -303,6 +306,8 @@ function scoreRivalCard(state, card) {
       return 18 + previewAmount * 3 + bias - sequencingPenalty;
     case 'ashenArchive':
       return 14 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'highwater':
+      return 12 + previewAmount * 3 + bias - sequencingPenalty;
     case 'burstbloom':
       return 10 + previewAmount * 3 + bias - sequencingPenalty;
     case 'cinderWaltz':

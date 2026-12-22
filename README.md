@@ -21,7 +21,7 @@ next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
 hit/heal numbers preview on every card before you commit; Thornwick
 bites attackers back, Ashen Archive feeds on your discard pile, Phoenix Sigil burns once and exhausts out of the game, Thornbloom converts your Thorns into damage,
-Shield Syphon empties their guard, Witherbloom
+Highwater scales with hand size, Shield Syphon empties their guard, Witherbloom
 cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
 answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
 Stone opener and Frost Snare snuffs Burning. Optional Ascension levels
