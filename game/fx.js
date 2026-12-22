@@ -122,7 +122,7 @@ export function startAmbience() {
   oscA.connect(filter);
   oscB.connect(filter);
   filter.connect(gain).connect(ctx.destination);
-  gain.gain.linearRampToValueAtTime(0.035, ctx.currentTime + 2.5);
+  gain.gain.linearRampToValueAtTime(soundMode === 'melody' ? 0.0001 : 0.035, ctx.currentTime + 2.5);
   oscA.start();
   oscB.start();
   lfo.start();
@@ -138,7 +138,7 @@ let melodyTimer = null;
 let melodyStep = 0;
 
 function pluckNote(ctx) {
-  if (muted || !ambienceNodes) return;
+  if (muted || !ambienceNodes || soundMode === 'hum') return;
   const freq = MELODY_FREQS[MELODY_PATTERN[melodyStep % MELODY_PATTERN.length]];
   melodyStep += 1;
   const now = ctx.currentTime;
@@ -184,12 +184,30 @@ export function stopAmbience() {
   }
 }
 
-// Calm FX: particle bursts and shakes off, embers thinned. The CSS
-// animations go still via the fx-calm class on the root (render.js).
-let calmFx = false;
+// Animation quality: full (bursts, shakes, long deals), reduced
+// (half bursts, no shakes, short deals via CSS), still (near-static).
+// The CSS side follows root classes fx-reduced / fx-calm (render.js).
+let fxQuality = 'full';
+
+export function setFxQuality(value) {
+  fxQuality = value === 'reduced' || value === 'still' ? value : 'full';
+}
 
 export function setFxCalm(value) {
-  calmFx = Boolean(value);
+  setFxQuality(value ? 'still' : 'full');
+}
+
+// Soundtrack: full = hum + melody plucks, hum = hum only, melody =
+// plucks over a silent hum channel. Mute still overrides everything.
+let soundMode = 'full';
+
+export function setSoundMode(value) {
+  soundMode = value === 'hum' || value === 'melody' ? value : 'full';
+  if (!ambienceNodes) return;
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  const target = soundMode === 'melody' ? 0.0001 : 0.035;
+  ambienceNodes.gain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.6);
 }
 
 export function floatOver(anchorElement, text, className) {
@@ -206,10 +224,11 @@ export function floatOver(anchorElement, text, className) {
 // the next duel clears them.
 export function burstAt(anchorElement, options) {
   if (!anchorElement) return;
-  if (calmFx && !(options && options.settled)) return;
+  if (fxQuality === 'still' && !(options && options.settled)) return;
   const settled = Boolean(options && options.settled);
   const good = Boolean(options && options.good);
-  const count = (options && options.count) || 10;
+  let count = (options && options.count) || 10;
+  if (fxQuality === 'reduced' && !settled) count = Math.ceil(count / 2);
   for (let i = 0; i < count; i++) {
     const spark = document.createElement('i');
     spark.className = 'burst-particle' + (good ? ' burst-good' : '') + (settled ? ' staged-burst' : '');
@@ -223,7 +242,7 @@ export function burstAt(anchorElement, options) {
 }
 
 export function shakeElement(element) {
-  if (!element || calmFx) return;
+  if (!element || fxQuality !== 'full') return;
   element.classList.remove('shake');
   void element.offsetWidth;
   element.classList.add('shake');
@@ -232,7 +251,8 @@ export function shakeElement(element) {
 
 export function spawnEmbers(container, count, settled) {
   if (!container) return;
-  if (calmFx) count = Math.min(count, 6);
+  if (fxQuality === 'still') count = Math.min(count, 4);
+  else if (fxQuality === 'reduced') count = Math.min(count, 16);
   container.innerHTML = '';
   for (let i = 0; i < count; i++) {
     const ember = document.createElement('i');

@@ -27,8 +27,9 @@ import {
   burstAt,
   floatOver,
   playSound,
-  setFxCalm,
+  setFxQuality,
   setMuted,
+  setSoundMode,
   shakeElement,
   sleep,
   spawnEmbers,
@@ -63,7 +64,8 @@ const ui = {
   pruneChoices: null,
   undoSnapshot: null,
   paused: false,
-  calmFx: false,
+  fxQuality: 'full',
+  soundMode: 'full',
   tip: null,
   tipsActive: false,
   detail: null,
@@ -666,10 +668,23 @@ function toggleHelp() {
   els.helpPanel.hidden = !els.helpPanel.hidden;
 }
 
+const FX_CYCLE = ['full', 'reduced', 'still'];
+const SOUND_CYCLE = ['full', 'hum', 'melody'];
+
 function toggleFx() {
-  ui.calmFx = !ui.calmFx;
-  setFxCalm(ui.calmFx);
-  savePref('emberfall-calmfx', ui.calmFx ? '1' : '0');
+  const next = (FX_CYCLE.indexOf(ui.fxQuality) + 1) % FX_CYCLE.length;
+  ui.fxQuality = FX_CYCLE[next];
+  setFxQuality(ui.fxQuality);
+  savePref('emberfall-fxquality', ui.fxQuality);
+  playSound('draw');
+  refresh();
+}
+
+function toggleSound() {
+  const next = (SOUND_CYCLE.indexOf(ui.soundMode) + 1) % SOUND_CYCLE.length;
+  ui.soundMode = SOUND_CYCLE[next];
+  setSoundMode(ui.soundMode);
+  savePref('emberfall-soundmode', ui.soundMode);
   playSound('draw');
   refresh();
 }
@@ -950,6 +965,7 @@ bindDuelControls({
   onToggleHelp: toggleHelp,
   onToggleMute: toggleMute,
   onToggleFx: toggleFx,
+  onToggleSound: toggleSound,
   onTogglePause: togglePause,
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
@@ -1166,9 +1182,17 @@ if (Number.isInteger(savedAscension) && savedAscension >= 0 && savedAscension <=
     btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(savedAscension));
   });
 }
-if (loadPref('emberfall-calmfx') === '1') {
-  ui.calmFx = true;
-  setFxCalm(true);
+const savedFxQuality = loadPref('emberfall-fxquality');
+if (FX_CYCLE.includes(savedFxQuality)) {
+  ui.fxQuality = savedFxQuality;
+} else if (loadPref('emberfall-calmfx') === '1') {
+  ui.fxQuality = 'still';
+}
+setFxQuality(ui.fxQuality);
+const savedSoundMode = loadPref('emberfall-soundmode');
+if (SOUND_CYCLE.includes(savedSoundMode)) {
+  ui.soundMode = savedSoundMode;
+  setSoundMode(savedSoundMode);
 }
 if (loadPref('emberfall-muted') === '1') {
   setMuted(true);

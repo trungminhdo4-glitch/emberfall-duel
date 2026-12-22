@@ -96,6 +96,7 @@ export function cacheElements() {
     muteBtn: byId('mute-btn'),
     undoBtn: byId('undo-btn'),
     fxBtn: byId('fx-btn'),
+    soundBtn: byId('sound-btn'),
     pauseScreen: byId('pause-screen'),
     pauseStats: byId('pause-stats'),
     pauseHistory: byId('pause-history'),
@@ -509,8 +510,20 @@ export function renderAll(els, state, ui) {
   }
 
   els.root.classList.toggle('title-open', !ui.started);
-  els.root.classList.toggle('fx-calm', Boolean(ui.calmFx));
-  if (els.fxBtn) els.fxBtn.setAttribute('aria-pressed', ui.calmFx ? 'true' : 'false');
+  els.root.classList.toggle('fx-calm', ui.fxQuality === 'still');
+  els.root.classList.toggle('fx-reduced', ui.fxQuality === 'reduced');
+  if (els.fxBtn) {
+    const fxLabel = ui.fxQuality === 'still' ? 'still' : ui.fxQuality === 'reduced' ? 'reduced' : 'full';
+    els.fxBtn.setAttribute('aria-label', 'Animation quality: ' + fxLabel);
+    els.fxBtn.setAttribute('title', 'Animations: ' + fxLabel + ' (click to cycle)');
+    els.fxBtn.classList.toggle('dimmed', ui.fxQuality !== 'full');
+  }
+  if (els.soundBtn) {
+    const soundLabel = ui.soundMode === 'hum' ? 'hum only' : ui.soundMode === 'melody' ? 'melody only' : 'hum + melody';
+    els.soundBtn.setAttribute('aria-label', 'Sound: ' + soundLabel);
+    els.soundBtn.setAttribute('title', 'Sound: ' + soundLabel + ' (click to cycle)');
+    els.soundBtn.classList.toggle('dimmed', ui.soundMode !== 'full');
+  }
   if (els.pauseScreen) els.pauseScreen.hidden = !ui.paused;
 }
 

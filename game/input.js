@@ -18,6 +18,7 @@ export function bindDuelControls(handlers) {
   on('#power-btn', 'click', handlers.onHeroPower);
   on('#undo-btn', 'click', handlers.onUndo);
   on('#fx-btn', 'click', handlers.onToggleFx);
+  on('#sound-btn', 'click', handlers.onToggleSound);
   on('#pause-resume-btn', 'click', handlers.onPauseResume);
   on('#pause-restart-btn', 'click', handlers.onPauseRestart);
   on('#pause-title-btn', 'click', handlers.onPauseTitle);
@@ -44,6 +45,8 @@ export function bindDuelControls(handlers) {
       if (handlers.onTogglePause) handlers.onTogglePause();
     } else if (key === 'c' || key === 'C') {
       if (handlers.onToggleFx) handlers.onToggleFx();
+    } else if (key === 's' || key === 'S') {
+      if (handlers.onToggleSound) handlers.onToggleSound();
     }
   });
 }
