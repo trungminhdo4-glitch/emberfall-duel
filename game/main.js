@@ -891,7 +891,10 @@ function startDuel(seed, options) {
 function toggleHelp() {
   els.helpPanel.hidden = !els.helpPanel.hidden;
   if (els.helpPanel.hidden) resumeTurnTimer();
-  else freezeTurnTimer();
+  else {
+    freezeTurnTimer();
+    updateCareerStats();
+  }
 }
 
 const FX_CYCLE = ['full', 'reduced', 'still'];
@@ -1384,16 +1387,25 @@ function buildCodex() {
     .join('');
 }
 
+// The career record is read on hot paths (every refreshCareerLine /
+// pause render), so it is parsed once and kept in memory; saveCareer
+// is the single write-back. A second tab's writes are picked up on
+// the next reload, not live — same trade-off as the other prefs.
+let careerCache = null;
+
 function loadCareer() {
+  if (careerCache) return careerCache;
   try {
     const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
-    return { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, sparks: Array.isArray(raw.sparks) ? raw.sparks : [], daily: raw.daily || {} };
+    careerCache = { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, sparks: Array.isArray(raw.sparks) ? raw.sparks : [], daily: raw.daily || {} };
   } catch {
-    return { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, sparks: [], daily: {} };
+    careerCache = { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, sparks: [], daily: {} };
   }
+  return careerCache;
 }
 
 function saveCareer(career) {
+  careerCache = career;
   try {
     window.localStorage.setItem('emberfall-career', JSON.stringify(career));
   } catch {
@@ -1423,10 +1435,30 @@ function refreshSparkGallery() {
   }).join('');
 }
 
+function updateCareerStats() {
+  const el = document.getElementById('career-stats');
+  if (!el) return;
+  const career = loadCareer();
+  const streak = dailyStreak(career.daily || {});
+  const resonance = resonanceShield(claimedSparkCount());
+  const winRate = career.duels > 0 ? Math.round((career.wins / career.duels) * 100) + '%' : '—';
+  const rows = [
+    ['Duels fought', String(career.duels)],
+    ['Wins', career.wins + ' (' + winRate + ')'],
+    ['Ladder clears', String(career.ladderClears)],
+    ['Best ladder run', career.bestLadder > RIVAL_PERSONAS.length ? 'Gauntlet · ' + career.bestLadder + ' rivals' : career.bestLadder > 0 ? career.bestLadder + ' / ' + RIVAL_PERSONAS.length : '—'],
+    ['Best ascension clear', career.bestAscensionClear > 0 ? 'A' + career.bestAscensionClear : '—'],
+    ['Sparks claimed', (career.sparks || []).length + '/' + RIVAL_PERSONAS.length + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '')],
+    ['Daily streak', streak >= 2 ? streak + ' days' : streak === 1 ? '1 day' : '—'],
+  ];
+  el.innerHTML = rows.map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>').join('');
+}
+
 function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
   refreshSparkGallery();
+  updateCareerStats();
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});
   const resonance = resonanceShield(claimedSparkCount());

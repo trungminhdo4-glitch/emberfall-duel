@@ -28,7 +28,7 @@ Stone opener and Frost Snare snuffs Burning. Optional Ascension levels
 sharpen the rival (with a starting relic for you at Keen and above), and
 every fifth Gauntlet loop ends against a loop boss. Claimed
 Sparks resonate: every three Sparks in your career add +1 starting
-shield (max +3). Every
+shield (max +3). The help panel shows your full career record. Every
 second round both duelists draft a passive relic, drafted cards turn
 foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).
