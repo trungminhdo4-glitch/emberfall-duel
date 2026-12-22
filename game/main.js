@@ -60,6 +60,7 @@ let rewardResolve = null;
 let turnTimerEndsAt = null;
 let turnTimerFrozenMs = null;
 const TIMER_CYCLE = [0, 30, 60, 90];
+const MULLIGAN_LIMIT = 2;
 const ui = {
   started: false,
   busy: false,
@@ -80,6 +81,7 @@ const ui = {
   soundMode: 'full',
   turnTimer: 0,
   turnTimeLeft: null,
+  mulligan: null,
   tip: null,
   tipsActive: false,
   detail: null,
@@ -178,6 +180,7 @@ function tickTurnTimer() {
     syncTurnTimerEl();
     return;
   }
+  ui.mulligan = null;
   clearTurnTimer();
   addLog(state, 'Time expired — your turn ends.', 'bad');
   playSound('burn');
@@ -336,6 +339,7 @@ async function finishDuel() {
   const generation = duelGeneration;
   finishing = true;
   ui.busy = false;
+  ui.mulligan = null;
   clearTurnTimer();
   const career = loadCareer();
   career.duels += 1;
@@ -450,8 +454,56 @@ function undoLastAction() {
   refresh();
 }
 
+// Mulligan: once per duel, before the first play, mark up to
+// MULLIGAN_LIMIT hand cards and redraw them (marked cards go to the
+// bottom of the deck — drawCards pops from the top). While active,
+// card picks toggle marks instead of playing (see playPlayerCard).
+function toggleMulliganPick(cardUid) {
+  if (!ui.mulligan) return;
+  const card = state.player.hand.find((held) => held.uid === cardUid);
+  if (!card) return;
+  if (ui.mulligan.picks.has(cardUid)) ui.mulligan.picks.delete(cardUid);
+  else if (ui.mulligan.picks.size < MULLIGAN_LIMIT) ui.mulligan.picks.add(cardUid);
+  else {
+    shakeElement(els.playerHand);
+    return;
+  }
+  // Toggle the mark in place: rebuilding the hand here would replay
+  // every card's deal-in animation. renderAll re-applies the class
+  // from ui.mulligan whenever the hand does rebuild for other reasons.
+  const el = els.playerHand.querySelector('[data-card-uid="' + cardUid + '"]');
+  if (el) el.classList.toggle('mulligan-picked', ui.mulligan.picks.has(cardUid));
+  playSound('draw');
+  refresh();
+}
+
+function keepMulliganHand() {
+  if (!ui.mulligan) return;
+  ui.mulligan = null;
+  playSound('draw');
+  refresh();
+}
+
+function confirmMulligan() {
+  if (!ui.mulligan) return;
+  const picked = state.player.hand.filter((held) => ui.mulligan.picks.has(held.uid));
+  ui.mulligan = null;
+  if (picked.length === 0) {
+    refresh();
+    return;
+  }
+  const pickedUids = new Set(picked.map((held) => held.uid));
+  state.player.hand = state.player.hand.filter((held) => !pickedUids.has(held.uid));
+  for (const card of picked) state.player.deck.unshift(card);
+  drawCards(state.player, picked.length);
+  addLog(state, 'You mulligan ' + picked.length + (picked.length === 1 ? ' card' : ' cards') + ' away.', 'info');
+  playSound('draw');
+  refresh();
+}
+
 async function playHeroPower() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.rewardChoices) return;
+  if (ui.mulligan) ui.mulligan = null;
   const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
@@ -467,6 +519,10 @@ async function playHeroPower() {
 
 async function playPlayerCard(cardUid) {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
+  if (ui.mulligan) {
+    toggleMulliganPick(cardUid);
+    return;
+  }
   const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
@@ -575,6 +631,7 @@ async function runRivalTurn() {
 
 async function endPlayerTurn() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
+  ui.mulligan = null;
   clearTurnTimer();
   ui.undoSnapshot = null;
   const generation = duelGeneration;
@@ -715,7 +772,8 @@ function startDuel(seed, options) {
   }
   // First-duel lesson (skipped for the seeded Daily and ladder carries):
   // a fixed opening hand that teaches the kindle-then-strike sequence.
-  if (ui.tipsActive && !opts.daily && !opts.carry) {
+  const lessonHand = ui.tipsActive && !opts.daily && !opts.carry;
+  if (lessonHand) {
     state.player.discard.push(...state.player.hand);
     state.player.hand = ['kindling', 'emberSnap', 'stoneGuard', 'tideMend'].map((kind) => makeCard(kind));
     stageNotes.push('The Rite begins with a lesson: kindle first, then strike.');
@@ -732,6 +790,7 @@ function startDuel(seed, options) {
     state.player.shield += resonance;
     stageNotes.push('Spark resonance: +' + resonance + ' starting shield (every 3 Sparks claimed).');
   }
+  ui.mulligan = (!opts.carry && !lessonHand) ? { picks: new Set() } : null;
   finishing = false;
   ui.started = true;
   ui.busy = false;
@@ -917,6 +976,7 @@ function pauseToTitle() {
   ui.started = false;
   ui.busy = false;
   ui.undoSnapshot = null;
+  ui.mulligan = null;
   clearTurnTimer();
   duelGeneration += 1;
   els.titleScreen.hidden = false;
@@ -1095,6 +1155,11 @@ bindDuelControls({
   onHeroPower: () => { void playHeroPower(); },
   onUndo: () => { undoLastAction(); },
   onConfirm: () => {
+    if (ui.mulligan) {
+      if (ui.mulligan.picks.size > 0) confirmMulligan();
+      else keepMulliganHand();
+      return;
+    }
     if (!ui.started) {
       ui.ladderStage = 0;
       startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
@@ -1107,6 +1172,8 @@ bindDuelControls({
   onToggleFx: toggleFx,
   onToggleSound: toggleSound,
   onToggleTimer: toggleTurnTimer,
+  onMulliganRedraw: confirmMulligan,
+  onMulliganKeep: keepMulliganHand,
   onTogglePause: togglePause,
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {

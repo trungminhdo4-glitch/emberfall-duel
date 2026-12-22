@@ -88,6 +88,10 @@ export function cacheElements() {
     ladderLabel: byId('ladder-label'),
     tipBox: byId('tip-box'),
     turnTimer: byId('turn-timer'),
+    mulliganBar: byId('mulligan-bar'),
+    mulliganText: byId('mulligan-text'),
+    mulliganRedrawBtn: byId('mulligan-redraw-btn'),
+    mulliganKeepBtn: byId('mulligan-keep-btn'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
@@ -282,6 +286,7 @@ export function renderAll(els, state, ui) {
       else if (ui.started && !state.over) classes += ' unaffordable';
       const counterReady = card.kind === 'counterwave' && player.wasHitByFoe;
       if (card.kind === 'sunfallSigil' && player.charge >= 3 && ui.started) classes += ' sun-ready';
+      if (ui.mulligan && ui.mulligan.picks.has(card.uid)) classes += ' mulligan-picked';
       return (
         '<button type="button" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
         'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, player.hand.length) + '" ' +
@@ -318,6 +323,13 @@ export function renderAll(els, state, ui) {
       const left = ui.turnTimeLeft;
       els.turnTimer.textContent = '⏱ ' + formatTurnTimer(left);
       els.turnTimer.classList.toggle('urgent', left <= 10);
+    }
+  }
+  if (els.mulliganBar) {
+    els.mulliganBar.hidden = !ui.mulligan;
+    if (ui.mulligan) {
+      if (els.mulliganText) els.mulliganText.textContent = 'Mulligan (' + ui.mulligan.picks.size + '/2): click cards to mark';
+      if (els.mulliganRedrawBtn) els.mulliganRedrawBtn.disabled = ui.mulligan.picks.size === 0;
     }
   }
   if (els.ladderLabel) {

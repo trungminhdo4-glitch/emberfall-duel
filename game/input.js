@@ -21,6 +21,8 @@ export function bindDuelControls(handlers) {
   on('#sound-btn', 'click', handlers.onToggleSound);
   on('#pause-resume-btn', 'click', handlers.onPauseResume);
   on('#pause-timer-btn', 'click', handlers.onToggleTimer);
+  on('#mulligan-redraw-btn', 'click', handlers.onMulliganRedraw);
+  on('#mulligan-keep-btn', 'click', handlers.onMulliganKeep);
   on('#pause-restart-btn', 'click', handlers.onPauseRestart);
   on('#pause-title-btn', 'click', handlers.onPauseTitle);
 
