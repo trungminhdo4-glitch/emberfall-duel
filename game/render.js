@@ -54,6 +54,12 @@ function noteSeen(kind) {
   }
 }
 
+// Turn timer clock face (main.js owns the countdown; this only formats).
+export function formatTurnTimer(totalSeconds) {
+  const seconds = Math.max(0, Math.ceil(totalSeconds || 0));
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
   return {
@@ -81,6 +87,7 @@ export function cacheElements() {
     roundLabel: byId('round-label'),
     ladderLabel: byId('ladder-label'),
     tipBox: byId('tip-box'),
+    turnTimer: byId('turn-timer'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
@@ -98,6 +105,7 @@ export function cacheElements() {
     fxBtn: byId('fx-btn'),
     soundBtn: byId('sound-btn'),
     pauseScreen: byId('pause-screen'),
+    pauseTimerBtn: byId('pause-timer-btn'),
     pauseStats: byId('pause-stats'),
     pauseHistory: byId('pause-history'),
     detailScreen: byId('card-detail-screen'),
@@ -303,6 +311,15 @@ export function renderAll(els, state, ui) {
   els.energyRow.innerHTML = gems;
   els.energyText.textContent = player.energy + ' energy';
   els.roundLabel.textContent = 'Round ' + state.round;
+  if (els.turnTimer) {
+    const timerShow = (ui.turnTimer || 0) > 0 && typeof ui.turnTimeLeft === 'number' && ui.started && !state.over && state.turn === 'player' && !ui.busy;
+    els.turnTimer.hidden = !timerShow;
+    if (timerShow) {
+      const left = ui.turnTimeLeft;
+      els.turnTimer.textContent = '⏱ ' + formatTurnTimer(left);
+      els.turnTimer.classList.toggle('urgent', left <= 10);
+    }
+  }
   if (els.ladderLabel) {
     const stageIdx = ui.ladderStage || 0;
     const len = RIVAL_PERSONAS.length;

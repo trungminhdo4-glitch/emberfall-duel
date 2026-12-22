@@ -34,7 +34,9 @@ codex under ?).
   end your turn, R to restart, H help, M mute; right-click a card for
   its detail view). Esc/P pauses your turn
   with a stats sheet; C cycles animation quality, S cycles the
-  soundtrack (hum + melody / hum / melody); U undoes your last play.
+  soundtrack (hum + melody / hum / melody); T cycles the optional
+  turn timer (off / 30 / 60 / 90s — freezes while paused, inspecting
+  a card or reading help, auto-ends your turn at zero); U undoes your last play.
 - The game is plain static files in `game/` — no build step, no network.
 - `main.ts` hands the game in: it copies `game/` and `screenshots/` to
   the output directory and writes `dossier.json`.

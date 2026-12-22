@@ -21,7 +21,7 @@ import {
   useHeroPower,
 } from './engine.js';
 import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
-import { cacheElements, discoveredKinds, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
+import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
   burstAt,
@@ -48,6 +48,12 @@ let state = createDuel(shotSeed);
 let finishing = false;
 let duelGeneration = 0;
 let rewardResolve = null;
+// Optional per-turn clock (off / 30 / 60 / 90s, persisted). The deadline
+// is wall-clock based; pause, card detail and help freeze it by banking
+// the remaining milliseconds instead of letting it run in overlays.
+let turnTimerEndsAt = null;
+let turnTimerFrozenMs = null;
+const TIMER_CYCLE = [0, 30, 60, 90];
 const ui = {
   started: false,
   busy: false,
@@ -66,6 +72,8 @@ const ui = {
   paused: false,
   fxQuality: 'full',
   soundMode: 'full',
+  turnTimer: 0,
+  turnTimeLeft: null,
   tip: null,
   tipsActive: false,
   detail: null,
@@ -88,6 +96,83 @@ function refresh() {
     ? pickTip(state)
     : null;
   renderAll(els, state, ui);
+}
+
+function syncTurnTimerEl() {
+  if (!els.turnTimer) return;
+  const show = (ui.turnTimer || 0) > 0 && typeof ui.turnTimeLeft === 'number'
+    && ui.started && !state.over && state.turn === 'player' && !ui.busy;
+  els.turnTimer.hidden = !show;
+  if (show) {
+    els.turnTimer.textContent = '⏱ ' + formatTurnTimer(ui.turnTimeLeft);
+    els.turnTimer.classList.toggle('urgent', ui.turnTimeLeft <= 10);
+  }
+}
+
+function clearTurnTimer() {
+  turnTimerEndsAt = null;
+  turnTimerFrozenMs = null;
+  ui.turnTimeLeft = null;
+  syncTurnTimerEl();
+}
+
+function startTurnTimer() {
+  turnTimerEndsAt = null;
+  turnTimerFrozenMs = null;
+  if (!ui.turnTimer || !ui.started || state.over || state.turn !== 'player' || ui.busy) {
+    ui.turnTimeLeft = ui.turnTimer || null;
+    syncTurnTimerEl();
+    return;
+  }
+  ui.turnTimeLeft = ui.turnTimer;
+  turnTimerEndsAt = Date.now() + ui.turnTimer * 1000;
+  syncTurnTimerEl();
+}
+
+function freezeTurnTimer() {
+  if (turnTimerEndsAt === null) return;
+  turnTimerFrozenMs = Math.max(0, turnTimerEndsAt - Date.now());
+  turnTimerEndsAt = null;
+  ui.turnTimeLeft = turnTimerFrozenMs / 1000;
+  syncTurnTimerEl();
+}
+
+function resumeTurnTimer() {
+  if (turnTimerFrozenMs === null || turnTimerEndsAt !== null) return;
+  if (ui.paused || ui.detail || ui.busy || !ui.started || state.over || state.turn !== 'player') return;
+  if (els.helpPanel && !els.helpPanel.hidden) return;
+  turnTimerEndsAt = Date.now() + turnTimerFrozenMs;
+  turnTimerFrozenMs = null;
+  syncTurnTimerEl();
+}
+
+function updatePauseTimerLabel() {
+  if (!els.pauseTimerBtn) return;
+  els.pauseTimerBtn.textContent = 'Turn timer: ' + (ui.turnTimer ? formatTurnTimer(ui.turnTimer) : 'Off') + ' (T)';
+}
+
+function tickTurnTimer() {
+  if (turnTimerEndsAt === null) return;
+  if (ui.paused || ui.detail || !els.helpPanel.hidden) {
+    freezeTurnTimer();
+    return;
+  }
+  if (!ui.started || state.over || state.turn !== 'player' || ui.busy
+    || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices) {
+    clearTurnTimer();
+    return;
+  }
+  const remainingMs = turnTimerEndsAt - Date.now();
+  if (remainingMs > 0) {
+    ui.turnTimeLeft = remainingMs / 1000;
+    syncTurnTimerEl();
+    return;
+  }
+  clearTurnTimer();
+  addLog(state, 'Time expired — your turn ends.', 'bad');
+  playSound('burn');
+  refresh();
+  void endPlayerTurn();
 }
 
 function isPlayerSide(side) {
@@ -241,6 +326,7 @@ async function finishDuel() {
   const generation = duelGeneration;
   finishing = true;
   ui.busy = false;
+  clearTurnTimer();
   const career = loadCareer();
   career.duels += 1;
   if (state.winner === state.player) {
@@ -473,11 +559,13 @@ async function runRivalTurn() {
   refresh();
   addLog(state, 'Round ' + state.round + ' — your turn.', 'player');
   refresh();
+  startTurnTimer();
   if (state.over) await finishDuel();
 }
 
 async function endPlayerTurn() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
+  clearTurnTimer();
   ui.undoSnapshot = null;
   const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
@@ -662,10 +750,13 @@ function startDuel(seed, options) {
   for (const note of stageNotes) addLog(state, note, 'rival');
   startAmbience();
   refresh();
+  startTurnTimer();
 }
 
 function toggleHelp() {
   els.helpPanel.hidden = !els.helpPanel.hidden;
+  if (els.helpPanel.hidden) resumeTurnTimer();
+  else freezeTurnTimer();
 }
 
 const FX_CYCLE = ['full', 'reduced', 'still'];
@@ -689,7 +780,30 @@ function toggleSound() {
   refresh();
 }
 
+function toggleTurnTimer() {
+  const next = (TIMER_CYCLE.indexOf(ui.turnTimer) + 1) % TIMER_CYCLE.length;
+  ui.turnTimer = TIMER_CYCLE[next];
+  savePref('emberfall-turntimer', String(ui.turnTimer));
+  if (ui.turnTimer === 0) {
+    clearTurnTimer();
+  } else if (ui.paused || ui.detail || !els.helpPanel.hidden) {
+    turnTimerEndsAt = null;
+    turnTimerFrozenMs = ui.turnTimer * 1000;
+    ui.turnTimeLeft = ui.turnTimer;
+  } else if (ui.started && !state.over && state.turn === 'player' && !ui.busy) {
+    startTurnTimer();
+  } else {
+    ui.turnTimeLeft = ui.turnTimer;
+  }
+  updatePauseTimerLabel();
+  playSound('draw');
+  refresh();
+  syncTurnTimerEl();
+  if (ui.paused) renderPauseStats();
+}
+
 function renderPauseStats() {
+  updatePauseTimerLabel();
   const p = state.player;
   const r = state.rival;
   const rows = [
@@ -715,6 +829,7 @@ function renderPauseStats() {
 function closeDetail() {
   if (!ui.detail) return;
   ui.detail = null;
+  resumeTurnTimer();
   refresh();
 }
 
@@ -737,6 +852,7 @@ function openHandDetail(cardUid) {
   if (card.kind === 'sunfallSigil') lines.push('Sun Charge ' + state.player.charge + '/3 — playable only at full charge.');
   if (card.foil) lines.push('Foil — drafted with care.');
   ui.detail = { key: 'hand:' + card.uid, card: { ...card }, effCost, impact: previewCardImpact(state, state.player, card), lines };
+  freezeTurnTimer();
   playSound('draw');
   refresh();
 }
@@ -757,6 +873,7 @@ function openKindDetail(kind) {
       owned > 0 ? 'You own ×' + owned + ' (deck, hand and discard).' : 'Not in your deck right now — draft it after a round.',
     ],
   };
+  freezeTurnTimer();
   playSound('draw');
   refresh();
 }
@@ -769,9 +886,15 @@ function togglePause() {
   if (!ui.started || state.over) return;
   if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices)) return;
   ui.paused = !ui.paused;
-  if (ui.paused) renderPauseStats();
+  if (ui.paused) {
+    freezeTurnTimer();
+    renderPauseStats();
+  } else {
+    resumeTurnTimer();
+  }
   playSound('draw');
   refresh();
+  syncTurnTimerEl();
 }
 
 function pauseToTitle() {
@@ -779,6 +902,7 @@ function pauseToTitle() {
   ui.started = false;
   ui.busy = false;
   ui.undoSnapshot = null;
+  clearTurnTimer();
   duelGeneration += 1;
   els.titleScreen.hidden = false;
   els.endScreen.hidden = true;
@@ -897,6 +1021,7 @@ function applyShotMode() {
     ui.started = true;
     stagePlayState();
     refresh();
+    startTurnTimer();
   } else if (shotMode === 'win' || shotMode === 'loss') {
     ui.started = true;
     const playerWon = shotMode === 'win';
@@ -966,6 +1091,7 @@ bindDuelControls({
   onToggleMute: toggleMute,
   onToggleFx: toggleFx,
   onToggleSound: toggleSound,
+  onToggleTimer: toggleTurnTimer,
   onTogglePause: togglePause,
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
@@ -1194,6 +1320,17 @@ if (SOUND_CYCLE.includes(savedSoundMode)) {
   ui.soundMode = savedSoundMode;
   setSoundMode(savedSoundMode);
 }
+// ?turntime=N (3..300s) presets the clock for screenshots/tests without
+// persisting it, like ?coach=1; otherwise the saved cycle value applies.
+const shotTurnTimer = Number(params.get('turntime') || 0);
+const savedTurnTimer = Number(loadPref('emberfall-turntimer') || 0);
+if (Number.isFinite(shotTurnTimer) && shotTurnTimer >= 3 && shotTurnTimer <= 300) {
+  ui.turnTimer = shotTurnTimer;
+} else if (TIMER_CYCLE.includes(savedTurnTimer)) {
+  ui.turnTimer = savedTurnTimer;
+}
+updatePauseTimerLabel();
+setInterval(tickTurnTimer, 200);
 if (loadPref('emberfall-muted') === '1') {
   setMuted(true);
   els.muteBtn.classList.add('muted');

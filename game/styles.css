@@ -362,6 +362,9 @@ body {
   letter-spacing: 0.12em;
   color: #ffdfae;
 }
+.turn-timer { margin-top: 4px; padding: 2px 8px; border-left: 3px solid #ff9a3d; border-radius: 4px; background: rgba(255, 154, 61, 0.1); font-size: 13px; font-weight: 800; letter-spacing: 0.06em; color: #ffcf8f; }
+.turn-timer.urgent { color: #ff8a70; border-left-color: #ff4d2e; background: rgba(255, 77, 46, 0.14); }
+.turn-timer[hidden] { display: none; }
 #chain-meter { font-size: 13px; color: #cfe3de; min-height: 22px; margin-top: 2px; }
 .tip-box { margin-top: 6px; padding: 6px 9px; border-left: 3px solid #ffcf8f; border-radius: 4px; background: rgba(255, 207, 143, 0.09); font-size: 12.5px; line-height: 1.4; color: #ffe6bd; }
 .chain-title { font-weight: 700; color: #ffd76a; }

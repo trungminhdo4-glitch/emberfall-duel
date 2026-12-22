@@ -1,6 +1,6 @@
 // Input bindings: mouse clicks on cards and buttons, plus the keyboard
 // map (1-5 play a card, Space/Enter confirms, R restarts a finished
-// duel, H help, M mute). Handlers live in main.js; this file only
+// duel, H help, M mute, T turn timer). Handlers live in main.js; this file only
 // translates gestures into callback names.
 
 export function bindDuelControls(handlers) {
@@ -20,6 +20,7 @@ export function bindDuelControls(handlers) {
   on('#fx-btn', 'click', handlers.onToggleFx);
   on('#sound-btn', 'click', handlers.onToggleSound);
   on('#pause-resume-btn', 'click', handlers.onPauseResume);
+  on('#pause-timer-btn', 'click', handlers.onToggleTimer);
   on('#pause-restart-btn', 'click', handlers.onPauseRestart);
   on('#pause-title-btn', 'click', handlers.onPauseTitle);
 
@@ -47,6 +48,8 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleFx) handlers.onToggleFx();
     } else if (key === 's' || key === 'S') {
       if (handlers.onToggleSound) handlers.onToggleSound();
+    } else if (key === 't' || key === 'T') {
+      if (handlers.onToggleTimer) handlers.onToggleTimer();
     }
   });
 }
