@@ -240,6 +240,13 @@ export const CARD_LIBRARY = {
     text: 'Deal 6 and set Burning 3. Chain: +2 if a Flame card came first. Exhaust: leaves the game after playing.',
     exhaust: true,
   },
+  ashenArchive: {
+    kind: 'ashenArchive',
+    name: 'Ashen Archive',
+    element: 'flame',
+    cost: 2,
+    text: 'Deal 2, plus 1 for each card in your discard pile (max +6 more).',
+  },
   sunfallSigil: {
     kind: 'sunfallSigil',
     name: 'Sunfall Sigil',
@@ -280,6 +287,7 @@ export const CARD_ART = {
   frostSnare: '<path d="M24 4v40M6 14l36 20M42 14L6 34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="24" r="5"/>',
   thornbloom: '<circle cx="24" cy="15" r="9"/><circle cx="24" cy="15" r="4" fill="#ffffff" opacity="0.7"/><path d="M24 24v20M19 35l-7-4 3 8zM29 31l7-4-3 8z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
   phoenixSigil: '<circle cx="24" cy="39" r="5"/><path d="M24 34c-9-3-15-10-16-20l9 6c1-6 4-11 7-13 1 5 0 8 3 11l5-6c2 8-1 17-8 22z"/>',
+  ashenArchive: '<path d="M9 38h28v6H9zM12 27h28v7H12zM15 16h28v7H15z"/><path d="M21 20h14M25 31h10" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
 };
 
@@ -306,10 +314,11 @@ const DECK_COUNTS = {
   anchorstone: 2,
   runeWard: 2,
   emberMoss: 2,
-  galeBloom: 2,
-  frostSnare: 2,
+  galeBloom: 1,
+  frostSnare: 1,
   thornbloom: 2,
   phoenixSigil: 2,
+  ashenArchive: 2,
 };
 
 // Between ladder falls the table offers one service. Render builds the

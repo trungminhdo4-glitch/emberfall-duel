@@ -157,6 +157,8 @@ export function previewCardImpact(state, side, card) {
       return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'phoenixSigil':
       return { label: 'HITS', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'ashenArchive':
+      return { label: 'HITS', amount: 2 + Math.min(6, side.discard.length) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
@@ -322,6 +324,14 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 3;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
+      break;
+    }
+    case 'ashenArchive': {
+      // This card is already on the discard pile by now; preview read
+      // the pile before the play, so subtract it back out.
+      const discardedBefore = Math.max(0, side.discard.length - 1);
+      const amount = 2 + Math.min(6, discardedBefore) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
       break;
     }
     case 'burstbloom': {
@@ -515,7 +525,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];

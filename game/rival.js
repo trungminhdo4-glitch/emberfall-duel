@@ -142,6 +142,11 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       power += (playedElements.length >= 2 ? 6 : 2) + (veiled ? 2 : 0);
       if (veiled) veiled = false;
       spent += cost;
+    } else if (card.kind === 'ashenArchive') {
+      // No discard-pile read in the breakdown; assume a mid-duel pile.
+      power += 6 + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
+      spent += cost;
     } else if (card.kind === 'galeStep') {
       energy += 1;
       spent += cost;
@@ -296,6 +301,8 @@ function scoreRivalCard(state, card) {
       return 16 + previewAmount * 3 + bias - sequencingPenalty;
     case 'phoenixSigil':
       return 18 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'ashenArchive':
+      return 14 + previewAmount * 3 + bias - sequencingPenalty;
     case 'burstbloom':
       return 10 + previewAmount * 3 + bias - sequencingPenalty;
     case 'cinderWaltz':

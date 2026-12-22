@@ -20,7 +20,7 @@ chain cards of the same element for bonuses, kindle a Flame strike so the
 next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
 hit/heal numbers preview on every card before you commit; Thornwick
-bites attackers back, Phoenix Sigil burns once and exhausts out of the game, Thornbloom converts your Thorns into damage,
+bites attackers back, Ashen Archive feeds on your discard pile, Phoenix Sigil burns once and exhausts out of the game, Thornbloom converts your Thorns into damage,
 Shield Syphon empties their guard, Witherbloom
 cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
 answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
