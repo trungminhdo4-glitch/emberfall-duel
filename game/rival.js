@@ -131,6 +131,10 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       power += 3 + (playedElements.includes('flame') ? 2 : 0) + (veiled ? 2 : 0);
       if (veiled) veiled = false;
       spent += cost;
+    } else if (card.kind === 'phoenixSigil') {
+      power += 6 + (playedElements.includes('flame') ? 2 : 0) + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
+      spent += cost;
     } else if (card.kind === 'burstbloom') {
       power += 5 + 2 * playedElements.length;
       spent += cost;
@@ -290,6 +294,8 @@ function scoreRivalCard(state, card) {
       return kinds.includes('emberSnap') || kinds.includes('cinderWaltz') ? 34 : 8;
     case 'emberSnap':
       return 16 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'phoenixSigil':
+      return 18 + previewAmount * 3 + bias - sequencingPenalty;
     case 'burstbloom':
       return 10 + previewAmount * 3 + bias - sequencingPenalty;
     case 'cinderWaltz':

@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { LOCATIONS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -155,6 +155,8 @@ export function previewCardImpact(state, side, card) {
   switch (card.kind) {
     case 'emberSnap':
       return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'phoenixSigil':
+      return { label: 'HITS', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
@@ -289,7 +291,7 @@ export function playCard(state, side, cardUid) {
   side.stats.cardsPlayed += 1;
   if (advantageApplies) side.stats.advantages += 1;
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
-  side.discard.push(card);
+  if (!CARD_LIBRARY[card.kind].exhaust) side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
     side.charge = Math.min(3, side.charge + 1);
     events.push({ type: 'charge', sourceKind: card.kind, chargeTotal: side.charge });
@@ -313,6 +315,13 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
+      break;
+    }
+    case 'phoenixSigil': {
+      const amount = 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      foe.burn += 3;
+      events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
       break;
     }
     case 'burstbloom': {
@@ -506,7 +515,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil'];
 
 export function draftChoices(state) {
   const pool = [...REWARD_KINDS];
