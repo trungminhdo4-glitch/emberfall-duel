@@ -21,7 +21,7 @@ import {
   useHeroPower,
 } from './engine.js';
 import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
-import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
+import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
   burstAt,
@@ -62,6 +62,7 @@ let turnTimerEndsAt = null;
 let turnTimerFrozenMs = null;
 const TIMER_CYCLE = [0, 30, 60, 90];
 const SPEED_CYCLE = [1, 2, 4];
+const SORT_CYCLE = ['draw', 'cost', 'element'];
 const MULLIGAN_LIMIT = 2;
 const ui = {
   started: false,
@@ -87,6 +88,7 @@ const ui = {
   mulligan: null,
   discardArmed: false,
   discardUsed: false,
+  handSort: 'draw',
   undoMeta: null,
   tip: null,
   tipsActive: false,
@@ -951,6 +953,14 @@ function toggleAnimSpeed() {
   if (ui.paused) renderPauseStats();
 }
 
+function toggleHandSort() {
+  const next = (SORT_CYCLE.indexOf(ui.handSort) + 1) % SORT_CYCLE.length;
+  ui.handSort = SORT_CYCLE[next];
+  savePref('emberfall-handsort', ui.handSort);
+  playSound('draw');
+  refresh();
+}
+
 function renderPauseStats() {
   updatePauseTimerLabel();
   updatePauseSpeedLabel();
@@ -1226,7 +1236,7 @@ bindDuelControls({
       if (kind) pickReward(kind);
       return;
     }
-    const card = state.player.hand[index];
+    const card = sortedHand(state, state.player, ui.handSort)[index];
     if (card) void playPlayerCard(card.uid);
   },
   onHeroPower: () => { void playHeroPower(); },
@@ -1253,6 +1263,7 @@ bindDuelControls({
   onMulliganRedraw: confirmMulligan,
   onMulliganKeep: keepMulliganHand,
   onToggleDiscard: toggleDiscardMode,
+  onToggleSort: toggleHandSort,
   onTogglePause: togglePause,
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
@@ -1498,6 +1509,10 @@ if (SPEED_CYCLE.includes(savedAnimSpeed)) {
   setAnimSpeed(savedAnimSpeed);
 }
 updatePauseSpeedLabel();
+const savedHandSort = loadPref('emberfall-handsort');
+if (SORT_CYCLE.includes(savedHandSort)) {
+  ui.handSort = savedHandSort;
+}
 setInterval(tickTurnTimer, 200);
 if (loadPref('emberfall-muted') === '1') {
   setMuted(true);

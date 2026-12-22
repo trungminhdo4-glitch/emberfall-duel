@@ -45,7 +45,8 @@ codex under ?).
   Discard (button or D) swaps a hand card for a drawn replacement. Hit bursts carry the
 landing card's element (flame rises, tide splashes, grove drifts,
 stone chips), and deals land slower in full-animation mode. G cycles
-game speed (1×/2×/4× turn pacing).
+game speed (1×/2×/4× turn pacing). O cycles hand display order
+(draw / cheapest / by element); number keys follow the display.
 - The game is plain static files in `game/` — no build step, no network.
 - `main.ts` hands the game in: it copies `game/` and `screenshots/` to
   the output directory and writes `dossier.json`.

@@ -60,6 +60,22 @@ export function formatTurnTimer(totalSeconds) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
+// Display order for the hand only — the engine hand array (actual draw
+// order) never changes. main.js maps number keys through this same
+// helper so position keys always play the card shown there.
+const HAND_SORT_ELEMENTS = ['flame', 'grove', 'stone', 'tide'];
+
+export function sortedHand(state, player, mode) {
+  const cards = [...player.hand];
+  if (mode === 'cost') {
+    cards.sort((a, b) => effectiveCost(state, player, a) - effectiveCost(state, player, b));
+  } else if (mode === 'element') {
+    cards.sort((a, b) => HAND_SORT_ELEMENTS.indexOf(a.element) - HAND_SORT_ELEMENTS.indexOf(b.element)
+      || effectiveCost(state, player, a) - effectiveCost(state, player, b));
+  }
+  return cards;
+}
+
 export function cacheElements() {
   const byId = (id) => document.getElementById(id);
   return {
@@ -93,6 +109,7 @@ export function cacheElements() {
     mulliganRedrawBtn: byId('mulligan-redraw-btn'),
     mulliganKeepBtn: byId('mulligan-keep-btn'),
     discardBtn: byId('discard-btn'),
+    sortBtn: byId('sort-btn'),
     discardBar: byId('discard-bar'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
@@ -259,8 +276,9 @@ export function renderAll(els, state, ui) {
   }
 
   const playerTurn = ui.started && !state.over && state.turn === 'player' && !ui.busy;
+  const displayHand = sortedHand(state, player, ui.handSort);
   const handKey = [
-    player.hand.map((card) => card.uid).join(','),
+    displayHand.map((card) => card.uid).join(','),
     player.energy,
     player.hp,
     player.ctx.kindled ? 1 : 0,
@@ -280,7 +298,7 @@ export function renderAll(els, state, ui) {
     (player.relics || []).join(','),
   ].join('|');
   if (handKey !== lastHandKey) {
-  els.playerHand.innerHTML = player.hand
+  els.playerHand.innerHTML = displayHand
     .map((card, index) => {
       const effCost = effectiveCost(state, player, card);
       const playable = playerTurn && canPlayCard(state, player, card);
@@ -341,6 +359,10 @@ export function renderAll(els, state, ui) {
     els.discardBtn.disabled = !ui.discardArmed && !canDiscard;
     els.discardBtn.textContent = ui.discardArmed ? 'Cancel' : 'Discard';
     els.discardBtn.classList.toggle('armed', Boolean(ui.discardArmed));
+  }
+  if (els.sortBtn) {
+    const sortLabels = { draw: 'Sort: Draw', cost: 'Sort: Cost', element: 'Sort: Element' };
+    els.sortBtn.textContent = sortLabels[ui.handSort] || sortLabels.draw;
   }
   if (els.ladderLabel) {
     const stageIdx = ui.ladderStage || 0;

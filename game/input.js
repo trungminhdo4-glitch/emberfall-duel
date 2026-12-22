@@ -25,6 +25,7 @@ export function bindDuelControls(handlers) {
   on('#mulligan-redraw-btn', 'click', handlers.onMulliganRedraw);
   on('#mulligan-keep-btn', 'click', handlers.onMulliganKeep);
   on('#discard-btn', 'click', handlers.onToggleDiscard);
+  on('#sort-btn', 'click', handlers.onToggleSort);
   on('#pause-restart-btn', 'click', handlers.onPauseRestart);
   on('#pause-title-btn', 'click', handlers.onPauseTitle);
 
@@ -58,6 +59,8 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleDiscard) handlers.onToggleDiscard();
     } else if (key === 'g' || key === 'G') {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
+    } else if (key === 'o' || key === 'O') {
+      if (handlers.onToggleSort) handlers.onToggleSort();
     }
   });
 }
