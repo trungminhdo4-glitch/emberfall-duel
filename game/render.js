@@ -17,6 +17,10 @@ let lastPlayedPlayerKey = '';
 let lastHandKey = '';
 let lastDeckViewKey = '';
 let lastRivalDeckViewKey = '';
+let lastLogKey = '';
+let lastEnergyKey = '';
+let lastRivalStatusHtml = '';
+let lastPlayerStatusHtml = '';
 let lastDetailKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
@@ -251,8 +255,16 @@ export function renderAll(els, state, ui) {
   els.rivalHpText.textContent = Math.max(0, rival.hp) + ' / ' + rival.maxHp + ' HP';
   els.playerHpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
   els.playerHpText.textContent = Math.max(0, player.hp) + ' / ' + player.maxHp + ' HP';
-  els.rivalStatus.innerHTML = statusChipsHtml(rival);
-  els.playerStatus.innerHTML = statusChipsHtml(player);
+  const rivalStatusHtml = statusChipsHtml(rival);
+  if (rivalStatusHtml !== lastRivalStatusHtml) {
+    els.rivalStatus.innerHTML = rivalStatusHtml;
+    lastRivalStatusHtml = rivalStatusHtml;
+  }
+  const playerStatusHtml = statusChipsHtml(player);
+  if (playerStatusHtml !== lastPlayerStatusHtml) {
+    els.playerStatus.innerHTML = playerStatusHtml;
+    lastPlayerStatusHtml = playerStatusHtml;
+  }
   els.rivalDeckCount.textContent = String(rival.deck.length);
   els.playerDeckCount.textContent = String(player.deck.length);
 
@@ -330,12 +342,16 @@ export function renderAll(els, state, ui) {
   }
 
   const maxEnergy = Math.max(energyForRound(state.round), player.energy);
-  let gems = '';
-  for (let i = 0; i < maxEnergy; i++) {
-    gems += '<span class="energy-gem' + (i < player.energy ? ' filled' : '') + '"></span>';
+  const energyKey = player.energy + '|' + maxEnergy;
+  if (energyKey !== lastEnergyKey) {
+    let gems = '';
+    for (let i = 0; i < maxEnergy; i++) {
+      gems += '<span class="energy-gem' + (i < player.energy ? ' filled' : '') + '"></span>';
+    }
+    els.energyRow.innerHTML = gems;
+    els.energyText.textContent = player.energy + ' energy';
+    lastEnergyKey = energyKey;
   }
-  els.energyRow.innerHTML = gems;
-  els.energyText.textContent = player.energy + ' energy';
   els.roundLabel.textContent = 'Round ' + state.round;
   if (els.turnTimer) {
     const timerShow = (ui.turnTimer || 0) > 0 && typeof ui.turnTimeLeft === 'number' && ui.started && !state.over && state.turn === 'player' && !ui.busy;
@@ -456,9 +472,13 @@ export function renderAll(els, state, ui) {
   }
 
   const recentLog = state.log.slice(-3);
-  els.logList.innerHTML = recentLog
-    .map((entry) => '<li class="log-' + entry.tone + '">' + entry.text + '</li>')
-    .join('');
+  const logKey = state.log.length + '|' + recentLog.map((entry) => entry.tone + ':' + entry.text).join('|');
+  if (logKey !== lastLogKey) {
+    els.logList.innerHTML = recentLog
+      .map((entry) => '<li class="log-' + entry.tone + '">' + entry.text + '</li>')
+      .join('');
+    lastLogKey = logKey;
+  }
 
   if (state.over) {
     els.endTurnBtn.disabled = true;
