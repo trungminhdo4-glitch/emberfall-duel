@@ -25,7 +25,9 @@ cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
 answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
 Stone opener and Frost Snare snuffs Burning. Optional Ascension levels
 sharpen the rival (with a starting relic for you at Keen and above), and
-every fifth Gauntlet loop ends against a loop boss. Every
+every fifth Gauntlet loop ends against a loop boss. Claimed
+Sparks resonate: every three Sparks in your career add +1 starting
+shield (max +3). Every
 second round both duelists draft a passive relic, drafted cards turn
 foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).

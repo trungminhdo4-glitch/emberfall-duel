@@ -375,6 +375,15 @@ export function sparkForPersona(personaId) {
   return PERSONA_SPARKS[personaId] || 'Spark';
 }
 
+// Spark resonance: claimed Sparks (career collection, distinct ids)
+// resonate at the table — +1 starting shield per 3 claimed, capped at
+// +3. Pure: main.js reads the career and applies the shield at duel
+// start; this only maps a count to the bonus.
+export function resonanceShield(sparkCount) {
+  const claimed = Number.isFinite(sparkCount) ? Math.max(0, Math.floor(sparkCount)) : 0;
+  return Math.min(3, Math.floor(claimed / 3));
+}
+
 // First-duel coaching: one contextual tip for the player's idle turn,
 // the same reads a longer tutorial would teach. Pure — main.js decides
 // when tips are active (first duel or ?coach=1).

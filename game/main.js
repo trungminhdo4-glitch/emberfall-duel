@@ -20,7 +20,7 @@ import {
   rollLocation,
   useHeroPower,
 } from './engine.js';
-import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
+import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
 import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
@@ -40,6 +40,12 @@ import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, mak
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
 const shotSeed = Number(params.get('seed') || 7);
+// ?sparks=N (0..99) previews the Spark-resonance bonus without owning
+// the Sparks, like ?coach=1/?turntime=N; null means use the career.
+const sparkOverrideRaw = Number(params.get('sparks') || -1);
+const sparkOverride = Number.isInteger(sparkOverrideRaw) && sparkOverrideRaw >= 0 && sparkOverrideRaw <= 99
+  ? sparkOverrideRaw
+  : null;
 
 const els = cacheElements();
 const endEmbers = document.getElementById('end-embers');
@@ -87,6 +93,10 @@ const ui = {
 
 function rivalName() {
   return state.rivalName || 'Vesper';
+}
+
+function claimedSparkCount() {
+  return sparkOverride !== null ? sparkOverride : (loadCareer().sparks || []).length;
 }
 
 function refresh() {
@@ -717,6 +727,11 @@ function startDuel(seed, options) {
       if (def) stageNotes.push('Ascension ' + ui.ascension + ' grants you the relic ' + def.name + '.');
     }
   }
+  const resonance = resonanceShield(claimedSparkCount());
+  if (resonance > 0) {
+    state.player.shield += resonance;
+    stageNotes.push('Spark resonance: +' + resonance + ' starting shield (every 3 Sparks claimed).');
+  }
   finishing = false;
   ui.started = true;
   ui.busy = false;
@@ -1257,8 +1272,9 @@ function refreshCareerLine() {
   refreshSparkGallery();
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});
+  const resonance = resonanceShield(claimedSparkCount());
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
     : '';
 }
 
