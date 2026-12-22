@@ -27,6 +27,7 @@ import {
   burstAt,
   floatOver,
   playSound,
+  setAnimSpeed,
   setFxQuality,
   setMuted,
   setSoundMode,
@@ -60,6 +61,7 @@ let rewardResolve = null;
 let turnTimerEndsAt = null;
 let turnTimerFrozenMs = null;
 const TIMER_CYCLE = [0, 30, 60, 90];
+const SPEED_CYCLE = [1, 2, 4];
 const MULLIGAN_LIMIT = 2;
 const ui = {
   started: false,
@@ -79,6 +81,7 @@ const ui = {
   paused: false,
   fxQuality: 'full',
   soundMode: 'full',
+  animSpeed: 1,
   turnTimer: 0,
   turnTimeLeft: null,
   mulligan: null,
@@ -932,8 +935,25 @@ function toggleTurnTimer() {
   if (ui.paused) renderPauseStats();
 }
 
+function updatePauseSpeedLabel() {
+  if (!els.pauseSpeedBtn) return;
+  els.pauseSpeedBtn.textContent = 'Game speed: ' + ui.animSpeed + '× (G)';
+}
+
+function toggleAnimSpeed() {
+  const next = (SPEED_CYCLE.indexOf(ui.animSpeed) + 1) % SPEED_CYCLE.length;
+  ui.animSpeed = SPEED_CYCLE[next];
+  setAnimSpeed(ui.animSpeed);
+  savePref('emberfall-animspeed', String(ui.animSpeed));
+  updatePauseSpeedLabel();
+  playSound('draw');
+  refresh();
+  if (ui.paused) renderPauseStats();
+}
+
 function renderPauseStats() {
   updatePauseTimerLabel();
+  updatePauseSpeedLabel();
   const p = state.player;
   const r = state.rival;
   const rows = [
@@ -1229,6 +1249,7 @@ bindDuelControls({
   onToggleFx: toggleFx,
   onToggleSound: toggleSound,
   onToggleTimer: toggleTurnTimer,
+  onToggleSpeed: toggleAnimSpeed,
   onMulliganRedraw: confirmMulligan,
   onMulliganKeep: keepMulliganHand,
   onToggleDiscard: toggleDiscardMode,
@@ -1471,6 +1492,12 @@ if (Number.isFinite(shotTurnTimer) && shotTurnTimer >= 3 && shotTurnTimer <= 300
   ui.turnTimer = savedTurnTimer;
 }
 updatePauseTimerLabel();
+const savedAnimSpeed = Number(loadPref('emberfall-animspeed') || 1);
+if (SPEED_CYCLE.includes(savedAnimSpeed)) {
+  ui.animSpeed = savedAnimSpeed;
+  setAnimSpeed(savedAnimSpeed);
+}
+updatePauseSpeedLabel();
 setInterval(tickTurnTimer, 200);
 if (loadPref('emberfall-muted') === '1') {
   setMuted(true);

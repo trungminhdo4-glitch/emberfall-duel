@@ -112,6 +112,7 @@ export function cacheElements() {
     soundBtn: byId('sound-btn'),
     pauseScreen: byId('pause-screen'),
     pauseTimerBtn: byId('pause-timer-btn'),
+    pauseSpeedBtn: byId('pause-speed-btn'),
     pauseStats: byId('pause-stats'),
     pauseHistory: byId('pause-history'),
     detailScreen: byId('card-detail-screen'),

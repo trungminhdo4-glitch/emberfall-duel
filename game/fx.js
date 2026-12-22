@@ -2,8 +2,21 @@
 // embers, and small synthesized sounds (no audio files). Everything here
 // is decoration over engine events — the rules never read it.
 
+// Game speed: scales every sleep() in the turn orchestration (rival
+// pacing, finish delay). 1x is the authored pacing; 2x/4x are for
+// rematches and ladder grinds. CSS animations keep their own clocks.
+let animSpeed = 1;
+
+export function setAnimSpeed(value) {
+  animSpeed = value === 2 || value === 4 ? value : 1;
+}
+
+export function getAnimSpeed() {
+  return animSpeed;
+}
+
 export function sleep(milliseconds) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  return new Promise((resolve) => setTimeout(resolve, milliseconds / animSpeed));
 }
 
 let audioContext = null;

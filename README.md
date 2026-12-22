@@ -44,7 +44,8 @@ codex under ?).
   mark them, then Redraw or Keep hand) — once per duel. Once per turn,
   Discard (button or D) swaps a hand card for a drawn replacement. Hit bursts carry the
 landing card's element (flame rises, tide splashes, grove drifts,
-stone chips), and deals land slower in full-animation mode.
+stone chips), and deals land slower in full-animation mode. G cycles
+game speed (1×/2×/4× turn pacing).
 - The game is plain static files in `game/` — no build step, no network.
 - `main.ts` hands the game in: it copies `game/` and `screenshots/` to
   the output directory and writes `dossier.json`.
