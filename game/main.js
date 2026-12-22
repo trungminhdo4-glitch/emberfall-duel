@@ -82,6 +82,9 @@ const ui = {
   turnTimer: 0,
   turnTimeLeft: null,
   mulligan: null,
+  discardArmed: false,
+  discardUsed: false,
+  undoMeta: null,
   tip: null,
   tipsActive: false,
   detail: null,
@@ -181,6 +184,7 @@ function tickTurnTimer() {
     return;
   }
   ui.mulligan = null;
+  ui.discardArmed = false;
   clearTurnTimer();
   addLog(state, 'Time expired — your turn ends.', 'bad');
   playSound('burn');
@@ -340,6 +344,7 @@ async function finishDuel() {
   finishing = true;
   ui.busy = false;
   ui.mulligan = null;
+  ui.discardArmed = false;
   clearTurnTimer();
   const career = loadCareer();
   career.duels += 1;
@@ -448,6 +453,8 @@ function undoLastAction() {
   restored.player.rng = state.rng;
   restored.rival.rng = state.rng;
   state = restored;
+  if (ui.undoMeta && typeof ui.undoMeta.discardUsed === 'boolean') ui.discardUsed = ui.undoMeta.discardUsed;
+  ui.undoMeta = null;
   ui.playerPlayedDisplay = [...state.player.ctx.played];
   addLog(state, 'You take back that play.', 'info');
   playSound('draw');
@@ -501,9 +508,46 @@ function confirmMulligan() {
   refresh();
 }
 
+// Discard-to-draw: once per turn, arm with the Discard button or D,
+// then click a hand card to swap it for a drawn card. The discard
+// snapshot makes the swap undoable like a play (undoMeta restores the
+// per-turn used flag so undo does not refund or burn it wrongly).
+function toggleDiscardMode() {
+  if (ui.discardArmed) {
+    ui.discardArmed = false;
+    playSound('draw');
+    refresh();
+    return;
+  }
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.mulligan || ui.discardUsed) return;
+  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices) return;
+  if (state.player.hand.length === 0) return;
+  ui.discardArmed = true;
+  playSound('draw');
+  refresh();
+}
+
+function discardHandCard(cardUid) {
+  if (!ui.discardArmed) return;
+  const index = state.player.hand.findIndex((held) => held.uid === cardUid);
+  if (index === -1) return;
+  const before = snapshotState();
+  const [card] = state.player.hand.splice(index, 1);
+  state.player.discard.push(card);
+  drawCards(state.player, 1);
+  ui.discardArmed = false;
+  ui.discardUsed = true;
+  ui.undoSnapshot = before;
+  ui.undoMeta = { discardUsed: false };
+  addLog(state, 'You discard ' + card.name + ' and draw a card.', 'info');
+  playSound('draw');
+  refresh();
+}
+
 async function playHeroPower() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.rewardChoices) return;
   if (ui.mulligan) ui.mulligan = null;
+  ui.discardArmed = false;
   const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
@@ -512,6 +556,7 @@ async function playHeroPower() {
     return;
   }
   ui.undoSnapshot = before;
+  ui.undoMeta = { discardUsed: ui.discardUsed };
   describeEvents(state.player, state.rival, result.events);
   refresh();
   if (state.over) await finishDuel();
@@ -523,6 +568,10 @@ async function playPlayerCard(cardUid) {
     toggleMulliganPick(cardUid);
     return;
   }
+  if (ui.discardArmed) {
+    discardHandCard(cardUid);
+    return;
+  }
   const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
@@ -532,6 +581,7 @@ async function playPlayerCard(cardUid) {
     return;
   }
   ui.undoSnapshot = before;
+  ui.undoMeta = { discardUsed: ui.discardUsed };
   ui.playerPlayedDisplay = [...state.player.ctx.played];
   describeEvents(state.player, state.rival, result.events);
   refresh();
@@ -623,6 +673,7 @@ async function runRivalTurn() {
   describeBurnTick(state.player, playerBurnEvents);
   ui.busy = false;
   refresh();
+  ui.discardUsed = false;
   addLog(state, 'Round ' + state.round + ' — your turn.', 'player');
   refresh();
   startTurnTimer();
@@ -632,8 +683,10 @@ async function runRivalTurn() {
 async function endPlayerTurn() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
   ui.mulligan = null;
+  ui.discardArmed = false;
   clearTurnTimer();
   ui.undoSnapshot = null;
+  ui.undoMeta = null;
   const generation = duelGeneration;
   addLog(state, 'You end your turn.', 'player');
   endTurn(state.player);
@@ -799,6 +852,9 @@ function startDuel(seed, options) {
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.undoSnapshot = null;
+  ui.undoMeta = null;
+  ui.discardArmed = false;
+  ui.discardUsed = false;
   ui.paused = false;
   ui.detail = null;
   ui.playerPlayedDisplay = [];
@@ -977,6 +1033,7 @@ function pauseToTitle() {
   ui.busy = false;
   ui.undoSnapshot = null;
   ui.mulligan = null;
+  ui.discardArmed = false;
   clearTurnTimer();
   duelGeneration += 1;
   els.titleScreen.hidden = false;
@@ -1174,6 +1231,7 @@ bindDuelControls({
   onToggleTimer: toggleTurnTimer,
   onMulliganRedraw: confirmMulligan,
   onMulliganKeep: keepMulliganHand,
+  onToggleDiscard: toggleDiscardMode,
   onTogglePause: togglePause,
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {

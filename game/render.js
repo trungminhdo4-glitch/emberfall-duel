@@ -92,6 +92,8 @@ export function cacheElements() {
     mulliganText: byId('mulligan-text'),
     mulliganRedrawBtn: byId('mulligan-redraw-btn'),
     mulliganKeepBtn: byId('mulligan-keep-btn'),
+    discardBtn: byId('discard-btn'),
+    discardBar: byId('discard-bar'),
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
@@ -331,6 +333,13 @@ export function renderAll(els, state, ui) {
       if (els.mulliganText) els.mulliganText.textContent = 'Mulligan (' + ui.mulligan.picks.size + '/2): click cards to mark';
       if (els.mulliganRedrawBtn) els.mulliganRedrawBtn.disabled = ui.mulligan.picks.size === 0;
     }
+  }
+  if (els.discardBar) els.discardBar.hidden = !ui.discardArmed;
+  if (els.discardBtn) {
+    const canDiscard = ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.mulligan && !ui.discardUsed && player.hand.length > 0;
+    els.discardBtn.disabled = !ui.discardArmed && !canDiscard;
+    els.discardBtn.textContent = ui.discardArmed ? 'Cancel' : 'Discard';
+    els.discardBtn.classList.toggle('armed', Boolean(ui.discardArmed));
   }
   if (els.ladderLabel) {
     const stageIdx = ui.ladderStage || 0;
