@@ -21,6 +21,9 @@ let lastLogKey = '';
 let lastEnergyKey = '';
 let lastRivalStatusHtml = '';
 let lastPlayerStatusHtml = '';
+let lastChainKey = null;
+let lastIntentKey = null;
+let lastLocationKey = null;
 let lastDetailKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
@@ -398,6 +401,12 @@ export function renderAll(els, state, ui) {
   }
 
   const playedNow = ui.playerPlayedDisplay || [];
+  const chainKey = player.ctx.kindled && state.turn === 'player' && !state.over
+    ? 'kindled'
+    : playedNow.length > 0
+      ? 'played:' + playedNow.map((record) => record.uid).join(',') + '|sun' + player.charge
+      : player.charge > 0 ? 'charge:' + player.charge : 'default';
+  if (chainKey !== lastChainKey) {
   if (player.ctx.kindled && state.turn === 'player' && !state.over) {
     els.chainMeter.innerHTML =
       '<span class="chain-title">Kindled!</span> Next Flame is FREE and +3.';
@@ -412,25 +421,35 @@ export function renderAll(els, state, ui) {
   } else {
     els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
   }
+    lastChainKey = chainKey;
+  }
 
   if (els.rivalName) els.rivalName.textContent = (state.rivalName || 'Vesper').toUpperCase();
   if (els.rivalTitle) els.rivalTitle.textContent = state.rivalTitle || 'the Ember Witch';
   if (els.intentKicker) els.intentKicker.textContent = (state.rivalName || 'Vesper') + ' intends';
 
-  if (ui.intent) {
-    els.intentText.textContent = ui.intent.text;
-    els.intentBox.className = 'intent intent-' + ui.intent.kind;
-    els.intentBox.style.display = '';
-  } else {
-    els.intentBox.style.display = 'none';
+  const intentKey = ui.intent ? ui.intent.kind + '|' + ui.intent.text : '';
+  if (intentKey !== lastIntentKey) {
+    if (ui.intent) {
+      els.intentText.textContent = ui.intent.text;
+      els.intentBox.className = 'intent intent-' + ui.intent.kind;
+      els.intentBox.style.display = '';
+    } else {
+      els.intentBox.style.display = 'none';
+    }
+    lastIntentKey = intentKey;
   }
 
   if (state.location && els.locationBanner) {
-    els.locationBanner.textContent = state.location.name + ' — ' + state.location.text;
-    els.locationBanner.style.borderColor = elementDef(state.location.element).color;
+    if (state.location.kind !== lastLocationKey) {
+      els.locationBanner.textContent = state.location.name + ' — ' + state.location.text;
+      els.locationBanner.style.borderColor = elementDef(state.location.element).color;
+      lastLocationKey = state.location.kind;
+    }
     els.locationBanner.style.display = '';
   } else if (els.locationBanner) {
     els.locationBanner.style.display = 'none';
+    lastLocationKey = null;
   }
 
   // Deck viewer (help panel): every card you own right now, grouped by
