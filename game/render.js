@@ -407,20 +407,20 @@ export function renderAll(els, state, ui) {
       ? 'played:' + playedNow.map((record) => record.uid).join(',') + '|sun' + player.charge
       : player.charge > 0 ? 'charge:' + player.charge : 'default';
   if (chainKey !== lastChainKey) {
-  if (player.ctx.kindled && state.turn === 'player' && !state.over) {
-    els.chainMeter.innerHTML =
-      '<span class="chain-title">Kindled!</span> Next Flame is FREE and +3.';
-  } else if (playedNow.length > 0) {
-    const icons = playedNow.map((record) => elementIconSvg(record.element, 'chain-icon')).join('');
-    els.chainMeter.innerHTML =
-      '<span class="chain-title">Played:</span><span class="chain-icons">' + icons + '</span>' +
-      '<span class="chain-title"> Sun ' + player.charge + '/3</span>';
-  } else if (player.charge > 0) {
-    els.chainMeter.innerHTML =
-      '<span class="chain-title">Sun Charge ' + player.charge + '/3.</span> Chain plays to unleash Sunfall Sigil.';
-  } else {
-    els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
-  }
+    if (player.ctx.kindled && state.turn === 'player' && !state.over) {
+      els.chainMeter.innerHTML =
+        '<span class="chain-title">Kindled!</span> Next Flame is FREE and +3.';
+    } else if (playedNow.length > 0) {
+      const icons = playedNow.map((record) => elementIconSvg(record.element, 'chain-icon')).join('');
+      els.chainMeter.innerHTML =
+        '<span class="chain-title">Played:</span><span class="chain-icons">' + icons + '</span>' +
+        '<span class="chain-title"> Sun ' + player.charge + '/3</span>';
+    } else if (player.charge > 0) {
+      els.chainMeter.innerHTML =
+        '<span class="chain-title">Sun Charge ' + player.charge + '/3.</span> Chain plays to unleash Sunfall Sigil.';
+    } else {
+      els.chainMeter.innerHTML = '<span class="chain-title">Chain same-element cards for bonuses.</span>';
+    }
     lastChainKey = chainKey;
   }
 

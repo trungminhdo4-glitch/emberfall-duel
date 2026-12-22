@@ -291,6 +291,10 @@ export function playCard(state, side, cardUid) {
   const advantageApplies = hasAdvantage && card.kind !== 'kindling' && card.kind !== 'rekindle';
 
   side.hand.splice(handIndex, 1);
+  // Hand size including the played card, captured before anything
+  // (notably a generated Sunfall Sigil) joins the hand during
+  // resolution — previews read the hand as it was before the play.
+  const handSizeBeforePlay = side.hand.length + 1;
   side.energy -= cost;
   const playedRecord = { ...card, chainCount, kindledBonus, veiledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
@@ -399,10 +403,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'highwater': {
-      // This card already left the hand; preview read the hand
-      // including it, so add it back for the count.
-      const inHand = side.hand.length + 1;
-      dealDamage(side, foe, Math.min(8, inHand) + (hasAdvantage ? 2 : 0), events, card.kind);
+      dealDamage(side, foe, Math.min(8, handSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind);
       break;
     }
     case 'thornwick':
