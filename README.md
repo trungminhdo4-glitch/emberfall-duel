@@ -42,7 +42,9 @@ codex under ?).
   a card or reading help, auto-ends your turn at zero); U undoes your last play.
   Before your first turn you may mulligan up to 2 cards (click them to
   mark them, then Redraw or Keep hand) — once per duel. Once per turn,
-  Discard (button or D) swaps a hand card for a drawn replacement.
+  Discard (button or D) swaps a hand card for a drawn replacement. Hit bursts carry the
+landing card's element (flame rises, tide splashes, grove drifts,
+stone chips), and deals land slower in full-animation mode.
 - The game is plain static files in `game/` — no build step, no network.
 - `main.ts` hands the game in: it copies `game/` and `screenshots/` to
   the output directory and writes `dossier.json`.

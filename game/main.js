@@ -218,7 +218,7 @@ function describeEvents(actorSide, foeSide, events) {
       case 'damage':
         if (event.hpDamage > 0) {
           floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.hpDamage, 'bad');
-          burstAt(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, { count: event.hpDamage >= 9 ? 18 : 10 });
+          burstAt(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, { count: event.hpDamage >= 9 ? 18 : 10, element: event.sourceKind === 'heroPower' ? 'flame' : CARD_LIBRARY[event.sourceKind]?.element });
           shakeElement(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait);
           playSound(event.sourceKind === 'sunfallSigil' ? 'sunfall' : 'hit');
           addLog(state, (isPlayerSide(foeSide) ? 'You take ' : rivalName() + ' takes ') + event.hpDamage + ' damage.', 'bad');
@@ -241,7 +241,7 @@ function describeEvents(actorSide, foeSide, events) {
       case 'heal':
         if (event.amount > 0) {
           floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
-          burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, { good: true });
+          burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, { good: true, element: CARD_LIBRARY[event.sourceKind]?.element });
           playSound('heal');
           addLog(state, (isPlayerSide(actorSide) ? 'You heal ' : rivalName() + ' heals ') + event.amount + '.', 'good');
         }
@@ -285,7 +285,7 @@ function describeEvents(actorSide, foeSide, events) {
         break;
       case 'thorns':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount + ' THORNS', 'bad');
-        burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait);
+        burstAt(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, { element: 'grove' });
         playSound('thorns');
         addLog(state, 'Thornwick bites back for ' + event.amount + '!', 'info');
         break;
@@ -1120,8 +1120,8 @@ function stagePlayState() {
   stagedShield.className = 'float-num shield staged-float';
   stagedShield.textContent = '+4 SHIELD';
   els.playerPortrait.appendChild(stagedShield);
-  burstAt(els.rivalPortrait, { settled: true });
-  burstAt(els.playerPortrait, { settled: true, good: true });
+  burstAt(els.rivalPortrait, { settled: true, element: 'flame' });
+  burstAt(els.playerPortrait, { settled: true, good: true, element: 'stone' });
   els.titleScreen.hidden = true;
 }
 

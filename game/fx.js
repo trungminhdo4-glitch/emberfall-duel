@@ -219,6 +219,18 @@ export function floatOver(anchorElement, text, className) {
   setTimeout(() => floater.remove(), 1150);
 }
 
+// Element burst profiles: flame rises, tide splashes outward/down,
+// grove drifts long, stone chips short and tight. Unknown elements
+// fall back to the plain symmetric burst. Colors and animation
+// durations live in the matching .burst-<element> CSS rules; life is
+// when the node is cleaned up (just past the CSS animation).
+const BURST_PROFILES = {
+  flame: { x: 30, yMin: -72, yMax: -12, life: 560 },
+  tide: { x: 72, yMin: -14, yMax: 52, life: 700 },
+  grove: { x: 46, yMin: -48, yMax: 48, life: 820 },
+  stone: { x: 26, yMin: -32, yMax: 32, life: 480 },
+};
+
 // A small spark burst at a portrait when a hit lands (or a heal, good).
 // Settled bursts freeze mid-flight for screenshot staging and stay until
 // the next duel clears them.
@@ -227,17 +239,26 @@ export function burstAt(anchorElement, options) {
   if (fxQuality === 'still' && !(options && options.settled)) return;
   const settled = Boolean(options && options.settled);
   const good = Boolean(options && options.good);
+  const element = options && BURST_PROFILES[options.element] ? options.element : null;
+  const profile = element ? BURST_PROFILES[element] : null;
   let count = (options && options.count) || 10;
   if (fxQuality === 'reduced' && !settled) count = Math.ceil(count / 2);
   for (let i = 0; i < count; i++) {
     const spark = document.createElement('i');
-    spark.className = 'burst-particle' + (good ? ' burst-good' : '') + (settled ? ' staged-burst' : '');
-    const tx = Math.round((Math.random() * 2 - 1) * 54);
-    const ty = Math.round((Math.random() * 2 - 1) * 46);
+    spark.className = 'burst-particle' + (element ? ' burst-' + element : '') + (good ? ' burst-good' : '') + (settled ? ' staged-burst' : '');
+    let tx;
+    let ty;
+    if (profile) {
+      tx = Math.round((Math.random() * 2 - 1) * profile.x);
+      ty = Math.round(profile.yMin + Math.random() * (profile.yMax - profile.yMin));
+    } else {
+      tx = Math.round((Math.random() * 2 - 1) * 54);
+      ty = Math.round((Math.random() * 2 - 1) * 46);
+    }
     spark.style.setProperty('--tx', tx + 'px');
     spark.style.setProperty('--ty', ty + 'px');
     anchorElement.appendChild(spark);
-    if (!settled) setTimeout(() => spark.remove(), 620);
+    if (!settled) setTimeout(() => spark.remove(), profile ? profile.life : 620);
   }
 }
 
