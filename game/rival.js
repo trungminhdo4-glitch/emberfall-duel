@@ -147,6 +147,11 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
     } else if (card.kind === 'witherBloom') {
       power += 3 + Math.min(4, foeBurn || 0);
       spent += cost;
+    } else if (card.kind === 'thornbloom') {
+      // No own-thorns read in the breakdown; a Grove play already
+      // processed is the rough proxy for a thorn setup.
+      power += 3 + (playedElements.includes('grove') ? 2 : 0);
+      spent += cost;
     } else if (card.kind === 'glassDagger') {
       power += playedElements.length === 0 ? 5 : 2;
       spent += cost;
@@ -293,6 +298,10 @@ function scoreRivalCard(state, card) {
       return roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 ? 26 : 10;
     case 'witherBloom':
       return 12 + previewAmount * 3 + bias;
+    case 'thornbloom': {
+      const thornWaiting = rival.thorns === 0 && rival.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch') && canPlayCard(state, rival, held));
+      return 12 + previewAmount * 3 + bias - (!lethalNow && thornWaiting ? 6 : 0);
+    }
     case 'moltenCore':
       return (roughStrikePower(player.hand, player.energy, player.charge, rival.burn) >= 8 || rival.thorns > 0 ? 24 : 10) + bias;
     case 'galeStep':
