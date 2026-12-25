@@ -1541,24 +1541,196 @@ els.playerHand.addEventListener('contextmenu', (event) => {
   openHandDetail(el.getAttribute('data-card-uid'));
 });
 let detailPressTimer = null;
+// Drag-to-play (round 36): drag a hand card up onto the rival portrait
+// or the table center to play it. Click, keys, mulligan picks, discard
+// picks and the long-press detail view are unchanged — a drag only
+// starts past a 12px move on your own playable turn, cancels the
+// long-press timer, and always suppresses the trailing click.
+let dragState = null;
+const DRAG_THRESHOLD = 12;
+
+function dragEligible() {
+  return ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.paused && !ui.detail
+    && !ui.mulligan && !ui.discardArmed && !ui.rewardChoices && !ui.relicChoices
+    && !ui.shopChoices && !ui.pruneChoices && !ui.fuseChoices;
+}
+
+function rectContains(rect, x, y, pad) {
+  return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
+}
+
+function isDropPoint(x, y) {
+  const portraitRect = els.rivalPortrait.getBoundingClientRect();
+  if (rectContains(portraitRect, x, y, 70)) return true;
+  const centerBand = document.querySelector('.center-band');
+  return centerBand ? rectContains(centerBand.getBoundingClientRect(), x, y, 24) : false;
+}
+
+function cleanupDrag() {
+  if (dragState && dragState.ghost) dragState.ghost.remove();
+  if (dragState && dragState.el) dragState.el.classList.remove('drag-src');
+  els.rivalPortrait.classList.remove('drop-target');
+}
+
 els.playerHand.addEventListener('pointerdown', (event) => {
   const el = event.target.closest('[data-card-uid]');
   if (!el) return;
   const uid = el.getAttribute('data-card-uid');
-  detailPressTimer = setTimeout(() => {
-    ui.suppressClick = true;
-    setTimeout(() => { ui.suppressClick = false; }, 900);
-    openHandDetail(uid);
-  }, 500);
+  dragState = { uid, el, startX: event.clientX, startY: event.clientY, ghost: null, active: false };
+  // Long-press detail is a touch/pen affordance (mouse right-click
+  // covers it) — and a held mouse button must never mature into the
+  // detail overlay mid-drag.
+  if (event.pointerType !== 'mouse') {
+    detailPressTimer = setTimeout(() => {
+      ui.suppressClick = true;
+      setTimeout(() => { ui.suppressClick = false; }, 900);
+      openHandDetail(uid);
+    }, 500);
+  }
 });
-for (const endEvent of ['pointerup', 'pointerleave', 'pointercancel']) {
-  els.playerHand.addEventListener(endEvent, () => {
+// Move/up live on window (not the hand container): a fast drag — or
+// one synthetic jump — leaves the hand element immediately, and only
+// window-level listeners still see the gesture. Both early-return
+// unless a hand pointerdown armed dragState.
+window.addEventListener('pointermove', (event) => {
+  if (!dragState) return;
+  if (!dragState.active) {
+    const moved = Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY);
+    if (moved <= DRAG_THRESHOLD || !dragEligible()) return;
     if (detailPressTimer) {
       clearTimeout(detailPressTimer);
       detailPressTimer = null;
     }
+    // Mouse drags ride the native HTML5 drag image (dragstart handler
+    // below); the ghost clone is for touch pointer drags where no
+    // native drag image exists.
+    const touchLike = event.pointerType !== 'mouse';
+    if (touchLike) {
+      try { dragState.el.setPointerCapture(event.pointerId); } catch { /* capture is best-effort */ }
+      const rect = dragState.el.getBoundingClientRect();
+      const ghost = dragState.el.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      ghost.classList.remove('playable');
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+    }
+    dragState.active = true;
+    dragState.el.classList.add('drag-src');
+    ui.suppressClick = true;
+    playSound('draw');
+  }
+  if (dragState.ghost) {
+    dragState.ghost.style.left = (event.clientX - dragState.ghost.offsetWidth / 2) + 'px';
+    dragState.ghost.style.top = (event.clientY - dragState.ghost.offsetHeight / 2) + 'px';
+    els.rivalPortrait.classList.toggle('drop-target', isDropPoint(event.clientX, event.clientY));
+  }
+});
+window.addEventListener('pointerup', (event) => {
+  if (!dragState) return;
+  if (detailPressTimer) {
+    clearTimeout(detailPressTimer);
+    detailPressTimer = null;
+  }
+  if (!dragState || !dragState.active) {
+    dragState = null;
+    return;
+  }
+  const { uid } = dragState;
+  const over = isDropPoint(event.clientX, event.clientY);
+  cleanupDrag();
+  dragState = null;
+  ui.suppressClick = true;
+  setTimeout(() => { ui.suppressClick = false; }, 250);
+  if (over) void playPlayerCard(uid);
+});
+for (const endEvent of ['pointerleave', 'pointercancel']) {
+  els.playerHand.addEventListener(endEvent, (event) => {
+    if (endEvent === 'pointerleave' && dragState && dragState.active) return;
+    if (detailPressTimer) {
+      clearTimeout(detailPressTimer);
+      detailPressTimer = null;
+    }
+    if (endEvent === 'pointercancel') {
+      cleanupDrag();
+      dragState = null;
+      ui.suppressClick = true;
+      setTimeout(() => { ui.suppressClick = false; }, 250);
+    }
   });
 }
+// Native HTML5 drag path (round 36): mouse drags announce dragstart,
+// dragover on the portrait/table center highlights the drop target,
+// drop plays through the same guarded playPlayerCard path.
+els.playerHand.addEventListener('dragstart', (event) => {
+  // A drag in progress must never mature into the long-press detail.
+  if (detailPressTimer) {
+    clearTimeout(detailPressTimer);
+    detailPressTimer = null;
+  }
+  const el = event.target.closest('[data-card-uid]');
+  if (!el || !dragEligible()) {
+    event.preventDefault();
+    return;
+  }
+  const uid = el.getAttribute('data-card-uid');
+  if (!dragState) dragState = { uid, el, startX: 0, startY: 0, ghost: null, active: false };
+  dragState.active = true;
+  dragState.el = el;
+  dragState.uid = uid;
+  ui.suppressClick = true;
+  el.classList.add('drag-src');
+  if (event.dataTransfer) {
+    try {
+      event.dataTransfer.setData('text/plain', uid);
+      event.dataTransfer.effectAllowed = 'play';
+    } catch { /* synthetic drags may lack a real store */ }
+  }
+});
+function allowDragDrop(event) {
+  if (!dragState || !dragState.active) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'play';
+  els.rivalPortrait.classList.add('drop-target');
+}
+function clearDragDropHighlight() {
+  els.rivalPortrait.classList.remove('drop-target');
+}
+els.rivalPortrait.addEventListener('dragover', allowDragDrop);
+els.rivalPortrait.addEventListener('dragleave', clearDragDropHighlight);
+els.rivalPortrait.addEventListener('drop', (event) => {
+  event.preventDefault();
+  const uid = (event.dataTransfer && event.dataTransfer.getData('text/plain')) || (dragState && dragState.uid);
+  cleanupDrag();
+  dragState = null;
+  clearDragDropHighlight();
+  ui.suppressClick = true;
+  setTimeout(() => { ui.suppressClick = false; }, 250);
+  if (uid) void playPlayerCard(uid);
+});
+const centerBandEl = document.querySelector('.center-band');
+if (centerBandEl) {
+  centerBandEl.addEventListener('dragover', allowDragDrop);
+  centerBandEl.addEventListener('drop', (event) => {
+    event.preventDefault();
+    const uid = (event.dataTransfer && event.dataTransfer.getData('text/plain')) || (dragState && dragState.uid);
+    cleanupDrag();
+    dragState = null;
+    clearDragDropHighlight();
+    ui.suppressClick = true;
+    setTimeout(() => { ui.suppressClick = false; }, 250);
+    if (uid) void playPlayerCard(uid);
+  });
+}
+els.playerHand.addEventListener('dragend', () => {
+  cleanupDrag();
+  dragState = null;
+  clearDragDropHighlight();
+  ui.suppressClick = true;
+  setTimeout(() => { ui.suppressClick = false; }, 250);
+});
+
 const codexGrid = document.getElementById('codex-grid');
 if (codexGrid) {
   codexGrid.addEventListener('click', (event) => {

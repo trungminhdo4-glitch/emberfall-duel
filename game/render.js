@@ -31,6 +31,13 @@ let lastShopKey = '';
 let lastPruneKey = '';
 let lastFuseKey = '';
 let lastDeployText = null;
+let lastHandUids = new Set();
+let lastHpKey = '';
+let lastPileKey = '';
+let lastRoundLabelText = '';
+let lastRivalNameKey = '';
+let lastEndTurnKey = '';
+let lastPowerKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -266,10 +273,16 @@ export function renderAll(els, state, ui) {
   for (const record of ui.rivalPlayedDisplay || []) noteSeen(record.kind);
   for (const kind of ui.rewardChoices || []) noteSeen(kind);
 
-  els.rivalHpFill.style.width = Math.max(0, (rival.hp / rival.maxHp) * 100) + '%';
-  els.rivalHpText.textContent = Math.max(0, rival.hp) + ' / ' + rival.maxHp + ' HP';
-  els.playerHpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
-  els.playerHpText.textContent = Math.max(0, player.hp) + ' / ' + player.maxHp + ' HP';
+  // Write caches (round 36): renderAll runs on every event, so only
+  // touch these DOM nodes when their rendered value actually changed.
+  const hpKey = rival.hp + '/' + rival.maxHp + '|' + player.hp + '/' + player.maxHp;
+  if (hpKey !== lastHpKey) {
+    els.rivalHpFill.style.width = Math.max(0, (rival.hp / rival.maxHp) * 100) + '%';
+    els.rivalHpText.textContent = Math.max(0, rival.hp) + ' / ' + rival.maxHp + ' HP';
+    els.playerHpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+    els.playerHpText.textContent = Math.max(0, player.hp) + ' / ' + player.maxHp + ' HP';
+    lastHpKey = hpKey;
+  }
   const rivalStatusHtml = statusChipsHtml(rival);
   if (rivalStatusHtml !== lastRivalStatusHtml) {
     els.rivalStatus.innerHTML = rivalStatusHtml;
@@ -280,8 +293,12 @@ export function renderAll(els, state, ui) {
     els.playerStatus.innerHTML = playerStatusHtml;
     lastPlayerStatusHtml = playerStatusHtml;
   }
-  els.rivalDeckCount.textContent = String(rival.deck.length);
-  els.playerDeckCount.textContent = String(player.deck.length);
+  const pileKey = rival.deck.length + '/' + player.deck.length;
+  if (pileKey !== lastPileKey) {
+    els.rivalDeckCount.textContent = String(rival.deck.length);
+    els.playerDeckCount.textContent = String(player.deck.length);
+    lastPileKey = pileKey;
+  }
 
   const rivalHandKey = rival.hand.map((card) => card.uid).join(',');
   if (rivalHandKey !== lastRivalHandKey) {
@@ -325,18 +342,23 @@ export function renderAll(els, state, ui) {
     (player.relics || []).join(','),
   ].join('|');
   if (handKey !== lastHandKey) {
+  const previouslyDealt = lastHandUids;
   els.playerHand.innerHTML = displayHand
     .map((card, index) => {
       const effCost = effectiveCost(state, player, card);
       const playable = playerTurn && canPlayCard(state, player, card);
       let classes = 'hand-card el-' + card.element;
+      // Round 36 optimization: cards already on the table keep their
+      // dealt pose instead of replaying the deal-in animation on every
+      // rebuild — only freshly drawn uids animate in.
+      if (previouslyDealt.has(card.uid)) classes += ' settled';
       if (playable) classes += ' playable';
       else if (ui.started && !state.over) classes += ' unaffordable';
       const counterReady = card.kind === 'counterwave' && player.wasHitByFoe;
       if (card.kind === 'sunfallSigil' && player.charge >= 3 && ui.started) classes += ' sun-ready';
       if (ui.mulligan && ui.mulligan.picks.has(card.uid)) classes += ' mulligan-picked';
       return (
-        '<button type="button" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
+        '<button type="button" draggable="true" class="' + classes + '" data-card-uid="' + card.uid + '" ' +
         'style="--deal-delay:' + index * 70 + 'ms;--tilt:' + fanTilt(index, displayHand.length) + '" ' +
         'aria-label="Play ' + card.name + '">' +
         cardHtml(card, {
@@ -354,6 +376,7 @@ export function renderAll(els, state, ui) {
     })
     .join('');
     lastHandKey = handKey;
+    lastHandUids = new Set(displayHand.map((card) => card.uid));
   }
 
   const maxEnergy = Math.max(energyForRound(state.round), player.energy);
@@ -367,7 +390,11 @@ export function renderAll(els, state, ui) {
     els.energyText.textContent = player.energy + ' energy';
     lastEnergyKey = energyKey;
   }
-  els.roundLabel.textContent = 'Round ' + state.round;
+  const roundText = 'Round ' + state.round;
+  if (roundText !== lastRoundLabelText) {
+    els.roundLabel.textContent = roundText;
+    lastRoundLabelText = roundText;
+  }
   if (els.turnTimer) {
     const timerShow = (ui.turnTimer || 0) > 0 && typeof ui.turnTimeLeft === 'number' && ui.started && !state.over && state.turn === 'player' && !ui.busy;
     els.turnTimer.hidden = !timerShow;
@@ -446,9 +473,13 @@ export function renderAll(els, state, ui) {
     lastChainKey = chainKey;
   }
 
-  if (els.rivalName) els.rivalName.textContent = (state.rivalName || 'Vesper').toUpperCase();
-  if (els.rivalTitle) els.rivalTitle.textContent = state.rivalTitle || 'the Ember Witch';
-  if (els.intentKicker) els.intentKicker.textContent = (state.rivalName || 'Vesper') + ' intends';
+  const rivalNameKey = (state.rivalName || 'Vesper') + '|' + (state.rivalTitle || 'the Ember Witch');
+  if (rivalNameKey !== lastRivalNameKey) {
+    if (els.rivalName) els.rivalName.textContent = (state.rivalName || 'Vesper').toUpperCase();
+    if (els.rivalTitle) els.rivalTitle.textContent = state.rivalTitle || 'the Ember Witch';
+    if (els.intentKicker) els.intentKicker.textContent = (state.rivalName || 'Vesper') + ' intends';
+    lastRivalNameKey = rivalNameKey;
+  }
 
   const intentKey = ui.intent ? ui.intent.kind + '|' + ui.intent.text : '';
   if (intentKey !== lastIntentKey) {
@@ -521,25 +552,38 @@ export function renderAll(els, state, ui) {
     lastLogKey = logKey;
   }
 
+  let endTurnDisabled;
+  let endTurnText;
   if (state.over) {
-    els.endTurnBtn.disabled = true;
-    els.endTurnBtn.textContent = state.winner === player ? 'Victory!' : 'Defeat';
+    endTurnDisabled = true;
+    endTurnText = state.winner === player ? 'Victory!' : 'Defeat';
   } else if (!ui.started) {
-    els.endTurnBtn.disabled = true;
-    els.endTurnBtn.textContent = 'End turn';
+    endTurnDisabled = true;
+    endTurnText = 'End turn';
   } else if (ui.busy || state.turn === 'rival') {
-    els.endTurnBtn.disabled = true;
-    els.endTurnBtn.textContent = (state.rivalName || 'Vesper') + ' is playing…';
+    endTurnDisabled = true;
+    endTurnText = (state.rivalName || 'Vesper') + ' is playing…';
   } else {
-    els.endTurnBtn.disabled = false;
-    els.endTurnBtn.textContent = 'End turn';
+    endTurnDisabled = false;
+    endTurnText = 'End turn';
+  }
+  const endTurnKey = endTurnDisabled + '|' + endTurnText;
+  if (endTurnKey !== lastEndTurnKey) {
+    els.endTurnBtn.disabled = endTurnDisabled;
+    els.endTurnBtn.textContent = endTurnText;
+    lastEndTurnKey = endTurnKey;
   }
 
   if (els.powerBtn) {
     const powerReady = ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.rewardChoices && !player.powerUsed && player.energy >= 2;
-    els.powerBtn.disabled = !powerReady;
-    els.powerBtn.textContent = player.powerUsed ? 'Spark spent' : '✦ Spark · 2';
-    els.powerBtn.classList.toggle('spent', !!player.powerUsed);
+    const powerText = player.powerUsed ? 'Spark spent' : '✦ Spark · 2';
+    const powerKey = (!powerReady) + '|' + powerText + '|' + !!player.powerUsed;
+    if (powerKey !== lastPowerKey) {
+      els.powerBtn.disabled = !powerReady;
+      els.powerBtn.textContent = powerText;
+      els.powerBtn.classList.toggle('spent', !!player.powerUsed);
+      lastPowerKey = powerKey;
+    }
   }
 
   if (ui.rewardChoices && ui.rewardChoices.length > 0) {

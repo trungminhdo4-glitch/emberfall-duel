@@ -244,6 +244,11 @@ body {
 .hand-card.mulligan-picked { filter: brightness(1.18) saturate(1.25); }
 .hand-card.mulligan-picked .card-face { transform: translateY(-14px); box-shadow: 0 0 0 4px #ffd76a, 0 0 24px 6px rgba(255, 215, 106, 0.55), 0 14px 24px rgba(0, 0, 0, 0.55); }
 .hand-card.unaffordable { filter: saturate(0.45) brightness(0.82); cursor: not-allowed; }
+.hand-card { touch-action: none; }
+.hand-card.settled { animation: none; }
+.hand-card.drag-src { opacity: 0.35; }
+.drag-ghost { position: fixed !important; z-index: 80; margin: 0; pointer-events: none; opacity: 0.94; animation: none !important; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55)); }
+#rival-portrait.drop-target { box-shadow: 0 0 0 4px #ffd76a, 0 0 26px rgba(255, 215, 106, 0.85), 0 0 0 6px rgba(0, 0, 0, 0.4); }
 .hand-card:focus-visible { outline: 3px solid #ffd76a; outline-offset: 3px; }
 .key-hint {
   position: absolute;
@@ -887,7 +892,7 @@ body {
   .round-btn, .diff-btn, .big-btn { min-height: 44px; }
   .end-turn-btn { padding: 14px 24px; }
   .power-btn { padding: 10px 16px; }
-  .hand-card { touch-action: manipulation; }
+  .hand-card { touch-action: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

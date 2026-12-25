@@ -34,7 +34,7 @@ second round both duelists draft a passive relic, drafted cards turn
 foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).
 
-- Playable with mouse (click a card) or keyboard (1-5 to play, Space to
+- Playable with mouse (click a card, or drag it up to the rival/table to deploy it) or keyboard (1-5 to play, Space to
   end your turn, R to restart, H help, M mute; right-click a card for
   its detail view). Esc/P pauses your turn
   with a stats sheet; C cycles animation quality, S cycles the
