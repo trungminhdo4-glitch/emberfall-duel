@@ -27,7 +27,7 @@ answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
 Stone opener and Frost Snare snuffs Burning. Six relics (Ember Charm,
 Stone Heart, Tide Pearl, Thorn Crown, Ash Vial, Ward Lens) deepen drafts. Optional Ascension levels
 sharpen the rival (with a starting relic for you at Keen and above), and
-every Gauntlet loop of seven ends against a loop boss. Claimed
+every Gauntlet loop of seven ends against a loop boss. A Ladder/Gauntlet run between falls is also saved in the browser (`emberfall-run-save`, versioned) — deck with foil, relics, HP, stage, ascension and difficulty — and resumes from the title screen after a reload via “Continue the Ladder”; dying or starting a fresh Ladder clears it, and a corrupt save is discarded without touching the career. Claimed
 Sparks resonate: every three Sparks in your career add +1 starting
 shield (max +3). The help panel shows your full career record. Every
 second round both duelists draft a passive relic, drafted cards turn

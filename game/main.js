@@ -37,6 +37,7 @@ import {
   startAmbience,
 } from './fx.js';
 import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -96,6 +97,8 @@ const ui = {
   suppressClick: false,
   pendingCarry: null,
   dailyActive: false,
+  runSnapshot: null,
+  runSave: null,
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -107,6 +110,80 @@ function rivalName() {
 
 function claimedSparkCount() {
   return sparkOverride !== null ? sparkOverride : (loadCareer().sparks || []).length;
+}
+
+// Ladder/Gauntlet run save (round 31): ui.runSnapshot is the between-falls
+// projection (next fall to play, fall-start HP, deck + relics as picked).
+// Autosaves fire at the between-falls transitions — victory projection in
+// finishDuel, the shop/prune outcome in advanceLadder, and player draft /
+// relic picks in pickReward / pickRelic (which append to the snapshot, so
+// a reload restarts the current fall with the pick kept, never a free win
+// of the fall in progress). The Gauntlet is endless, so there is no
+// regular-end clearing; death in the Ladder and starting a fresh Ladder
+// from the title are the clearing paths. Career storage is independent.
+function loadStoredRunSave() {
+  try {
+    const raw = window.localStorage.getItem(RUN_SAVE_KEY);
+    if (raw === null) return null;
+    const parsed = deserializeRunSave(raw);
+    if (!parsed) {
+      try { window.localStorage.removeItem(RUN_SAVE_KEY); } catch { /* fail soft */ }
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function paintContinueButton(save) {
+  const btn = els.continueBtn;
+  if (!btn) return;
+  ui.runSave = save;
+  btn.hidden = !save;
+  if (save) btn.textContent = runSaveLabel(save, RIVAL_PERSONAS.length);
+}
+
+function refreshContinueButton() {
+  paintContinueButton(loadStoredRunSave());
+}
+
+function clearRunSave() {
+  ui.runSnapshot = null;
+  paintContinueButton(null);
+  try { window.localStorage.removeItem(RUN_SAVE_KEY); } catch { /* fail soft */ }
+}
+
+function autosaveRun() {
+  if (ui.mode !== 'ladder' || !ui.runSnapshot) return;
+  const valid = deserializeRunSave(serializeRunSave(ui.runSnapshot, freshSeed()));
+  if (!valid) return;
+  try {
+    window.localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(valid));
+  } catch {
+    return;
+  }
+  paintContinueButton(valid);
+}
+
+function continueSavedRun() {
+  const save = loadStoredRunSave();
+  if (!save) {
+    paintContinueButton(null);
+    return;
+  }
+  ui.mode = 'ladder';
+  ui.difficulty = save.difficulty;
+  ui.ascension = save.ascension;
+  document.querySelectorAll('.mode-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-mode') === 'ladder'));
+  document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-diff') === save.difficulty));
+  document.querySelectorAll('.asc-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(save.ascension)));
+  const row = document.querySelector('.persona-row');
+  if (row) row.style.opacity = '0.45';
+  ui.ladderStage = save.ladderStage;
+  const carry = runSaveToCarry(save);
+  if (!carry) return;
+  startDuel(save.seed || freshSeed(), { personaIdx: save.ladderStage, carry });
 }
 
 function refresh() {
@@ -367,8 +444,25 @@ async function finishDuel() {
     }
   }
   saveCareer(career);
+  if (ui.mode === 'ladder' && state.winner === state.player) {
+    const nextStage = ui.ladderStage + 1;
+    ui.runSnapshot = {
+      ladderStage: nextStage,
+      personaIdx: nextStage,
+      hp: Math.ceil(state.player.maxHp * 0.6),
+      maxHp: state.player.maxHp,
+      cards: collectPlayerCards(),
+      relics: [...state.player.relics],
+      ascension: ui.ascension || 0,
+      difficulty: ui.difficulty,
+    };
+    autosaveRun();
+  } else if (ui.mode === 'ladder') {
+    clearRunSave();
+  }
   refreshCareerLine();
   refreshDailyButton();
+  refreshContinueButton();
   refresh();
   await sleep(850);
   if (generation !== duelGeneration) return;
@@ -418,6 +512,8 @@ function pickRelic(relicId) {
   if (!ui.relicChoices || !ui.relicChoices.includes(relicId)) return;
   const def = applyRelic(state.player, relicId);
   ui.relicChoices = null;
+  if (def && ui.runSnapshot && !ui.runSnapshot.relics.includes(relicId)) ui.runSnapshot.relics.push(relicId);
+  if (def) autosaveRun();
   if (def) addLog(state, 'You take the relic ' + def.name + '!', 'good');
   playSound('draw');
   refresh();
@@ -432,6 +528,10 @@ function pickReward(kind) {
   if (!ui.rewardChoices || !ui.rewardChoices.includes(kind)) return;
   const card = applyDraftChoice(state.player, kind);
   ui.rewardChoices = null;
+  if (ui.runSnapshot) {
+    ui.runSnapshot.cards.push({ kind: card.kind, foil: true });
+    autosaveRun();
+  }
   addLog(state, 'You draft ' + card.name + ' onto your deck.', 'good');
   playSound('draw');
   refresh();
@@ -719,6 +819,18 @@ function shopChoiceIds() {
 }
 
 function advanceLadder(carry) {
+  const nextStage = ui.ladderStage + 1;
+  ui.runSnapshot = {
+    ladderStage: nextStage,
+    personaIdx: nextStage,
+    hp: carry.hp,
+    maxHp: state.player.maxHp,
+    cards: carry.cards,
+    relics: carry.relics,
+    ascension: ui.ascension || 0,
+    difficulty: ui.difficulty,
+  };
+  autosaveRun();
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.pendingCarry = null;
@@ -749,6 +861,17 @@ function continueLadder() {
     hp: Math.ceil(state.player.maxHp * 0.6),
     totals: { ...state.player.stats },
   };
+  ui.runSnapshot = {
+    ladderStage: ui.ladderStage + 1,
+    personaIdx: ui.ladderStage + 1,
+    hp: ui.pendingCarry.hp,
+    maxHp: state.player.maxHp,
+    cards: ui.pendingCarry.cards,
+    relics: ui.pendingCarry.relics,
+    ascension: ui.ascension || 0,
+    difficulty: ui.difficulty,
+  };
+  autosaveRun();
   ui.shopChoices = shopChoiceIds();
   refresh();
 }
@@ -847,6 +970,19 @@ function startDuel(seed, options) {
   if (resonance > 0) {
     state.player.shield += resonance;
     stageNotes.push('Spark resonance: +' + resonance + ' starting shield (every 3 Sparks claimed).');
+  }
+  if (ui.mode === 'ladder') {
+    ui.runSnapshot = {
+      ladderStage: stage,
+      personaIdx: stage,
+      hp: state.player.hp,
+      maxHp: state.player.maxHp,
+      cards: collectPlayerCards(),
+      relics: [...state.player.relics],
+      ascension: ui.ascension || 0,
+      difficulty: ui.difficulty,
+    };
+    autosaveRun();
   }
   ui.mulligan = (!opts.carry && !lessonHand) ? { picks: new Set() } : null;
   finishing = false;
@@ -1073,6 +1209,7 @@ function pauseToTitle() {
   els.endScreen.hidden = true;
   refreshCareerLine();
   refreshDailyButton();
+  refreshContinueButton();
   refresh();
 }
 
@@ -1201,6 +1338,7 @@ function applyShotMode() {
 
 bindDuelControls({
   onStart: () => {
+    if (ui.mode === 'ladder') clearRunSave();
     ui.ladderStage = 0;
     startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
   },
@@ -1249,6 +1387,7 @@ bindDuelControls({
       return;
     }
     if (!ui.started) {
+      if (ui.mode === 'ladder') clearRunSave();
       ui.ladderStage = 0;
       startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
     } else if (ui.ladderContinue) continueLadder();
@@ -1493,9 +1632,18 @@ if (dailyBtn) {
   });
 }
 
+const continueBtn = document.getElementById('continue-btn');
+if (continueBtn) {
+  continueBtn.addEventListener('click', () => {
+    playSound('draw');
+    continueSavedRun();
+  });
+}
+
 buildCodex();
 refreshCareerLine();
 refreshDailyButton();
+refreshContinueButton();
 
 const savedDifficulty = loadPref('emberfall-difficulty');
 if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {

@@ -670,6 +670,7 @@ body {
   background: linear-gradient(180deg, #bfe3ff, #5b9bd5);
   box-shadow: 0 8px 22px rgba(60, 130, 200, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
 }
+.continue-btn { margin-top: 6px; padding: 7px 24px; font-size: 14px; }
 .prune-choices { flex-wrap: wrap; max-height: 52vh; overflow-y: auto; padding: 4px; }
 .prune-choice { min-height: 64px; }
 .prune-choice .card-art-icon { width: 30px; height: 30px; }
@@ -856,6 +857,7 @@ body {
   .controls-hint { margin-top: 2px; }
   .big-btn { padding: 8px 30px; font-size: 16px; }
   .daily-btn { margin-top: 2px; padding: 7px 20px; font-size: 13px; }
+  .continue-btn { margin-top: 3px; padding: 6px 20px; font-size: 13px; }
 }
 .detail-card { max-width: 360px; }
 .detail-card-wrap { display: flex; justify-content: center; margin-bottom: 10px; }

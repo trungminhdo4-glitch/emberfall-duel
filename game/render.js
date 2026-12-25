@@ -157,6 +157,7 @@ export function cacheElements() {
     pruneChoices: byId('prune-choices'),
     deckViewer: byId('deck-viewer'),
     rivalDeckViewer: byId('rival-deck-viewer'),
+    continueBtn: byId('continue-btn'),
   };
 }
 
