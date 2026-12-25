@@ -3,7 +3,7 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, SHOP_SERVICES, elementDef } from './cards.js';
+import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 import { RIVAL_PERSONAS, deploymentHint } from './rival.js';
 
@@ -38,6 +38,7 @@ let lastRoundLabelText = '';
 let lastRivalNameKey = '';
 let lastEndTurnKey = '';
 let lastPowerKey = '';
+let lastSpiritKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -172,6 +173,9 @@ export function cacheElements() {
     continueBtn: byId('continue-btn'),
     storyProgress: byId('story-progress'),
     deployBar: byId('deploy-bar'),
+    spiritBox: byId('spirit-box'),
+    intentIcon: byId('intent-icon'),
+    elementSpirits: byId('element-spirits'),
   };
 }
 
@@ -195,17 +199,58 @@ export function kindArtSvg(kind, elementKey) {
   );
 }
 
+// Small table symbols (round 37): chips and intents lead with a glyph
+// so the state reads before the two-word label does.
+function chipIconSvg(artKey, color) {
+  const art = CARD_ART[artKey];
+  if (!art) return '';
+  return '<svg class="chip-icon" viewBox="0 0 48 48" aria-hidden="true" style="color:' + color + '"><g fill="currentColor">' + art + '</g></svg>';
+}
+
 function statusChipsHtml(side) {
   let chips = '';
-  if (side.shield > 0) chips += '<span class="chip chip-shield">Shield ' + side.shield + '</span>';
-  if (side.burn > 0) chips += '<span class="chip chip-burn">Burning ' + side.burn + '</span>';
-  if (side.thorns > 0) chips += '<span class="chip chip-thorns">Thorns ' + side.thorns + '</span>';
+  if (side.shield > 0) chips += '<span class="chip chip-shield">' + chipIconSvg('stoneGuard', '#bfe0ff') + 'Shield ' + side.shield + '</span>';
+  if (side.burn > 0) chips += '<span class="chip chip-burn">' + chipIconSvg('emberSnap', '#ffe3d3') + 'Burning ' + side.burn + '</span>';
+  if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
+  if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];
-    if (def) chips += '<span class="chip chip-relic">✦ ' + def.name + '</span>';
+    if (def) chips += '<span class="chip chip-relic"><svg class="chip-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#ffe9c4">' + def.icon + '</g></svg>' + def.name + '</span>';
   }
   return chips;
 }
+
+// One small face per table spirit: shared round face, element hair.
+export function spiritArtSvg(elementKey) {
+  const def = elementDef(elementKey);
+  const hair = {
+    flame: '<path d="M24 4c2 6 8 8 8 14a8 8 0 1 1-16 0c0-4 2-6 4-8 0 3 1 4 3 5-1-4 0-8 1-11z" fill="#ff7a33"/>',
+    tide: '<path d="M10 22c5-9 10-11 14-6 3-6 9-7 14-2 3 3 2 8-1 10-4-3-8-3-11 1-3-4-8-4-12 0-3 3-5 0-4-3z" fill="#2e7fd1"/>',
+    grove: '<path d="M24 3C16 6 10 13 10 20c7-1 12-6 14-13 2 7 7 12 14 13 0-7-6-14-14-17z" fill="#3d9b4f"/><path d="M24 7v10" stroke="#1c5c2a" stroke-width="2.4" stroke-linecap="round"/>',
+    stone: '<path d="M14 18l6-12 5 8 5-10 5 10 5-8 4 12-8 4H22z" fill="#7b6fd0"/>',
+  }[elementKey] || '';
+  return (
+    '<svg class="spirit-art" viewBox="0 0 48 48" aria-hidden="true" style="color:' + def.color + '">' +
+    '<circle cx="24" cy="29" r="13" fill="#f7ecd2" stroke="currentColor" stroke-width="2.4"/>' + hair +
+    '<circle cx="19.5" cy="29" r="2" fill="' + def.deep + '"/><circle cx="28.5" cy="29" r="2" fill="' + def.deep + '"/>' +
+    '<path d="M20 35c2.4 2 5.6 2 8 0" fill="none" stroke="' + def.deep + '" stroke-width="2" stroke-linecap="round"/></svg>'
+  );
+}
+
+// Intent glyph per banner kind, drawn from a card sigil silhouette.
+const INTENT_ART = {
+  lethal: ['wardbreaker', 'flame'],
+  mend: ['tideMend', 'tide'],
+  counter: ['counterwave', 'tide'],
+  guard: ['stoneGuard', 'stone'],
+  gather: ['kindling', 'flame'],
+  burning: ['emberSnap', 'flame'],
+  enrage: ['phoenixSigil', 'flame'],
+  mirror: ['frostSnare', 'tide'],
+  crowned: ['runeWard', 'stone'],
+  strike: ['glassDagger', 'tide'],
+  waiting: ['syphon', 'stone'],
+};
 
 function costBadgeHtml(cost) {
   if (cost === 0) return '<span class="cost-free">FREE</span>';
@@ -230,7 +275,7 @@ export function cardHtml(card, options) {
   const cost = typeof options.effectiveCost === 'number' ? options.effectiveCost : card.cost;
   return (
     '<div class="card-face el-' + card.element + (card.foil ? ' foil' : '') + '" style="--el:' + def.color + ';--el-deep:' + def.deep + ';--el-soft:' + def.soft + '">' +
-    '<div class="card-top">' + costBadgeHtml(cost) + '<span class="card-element-name">' + def.name + '</span></div>' +
+    '<div class="card-top">' + costBadgeHtml(cost) + '<span class="card-element-name">' + elementIconSvg(card.element, 'card-el-icon') + def.name + '</span></div>' +
     '<div class="card-name">' + card.name + '</div>' +
     '<div class="card-art">' + kindArtSvg(card.kind, card.element) + '</div>' +
     '<p class="card-text">' + card.text + '</p>' +
@@ -434,6 +479,27 @@ export function renderAll(els, state, ui) {
       : ((ui.ascension || 0) > 0 && ui.started ? 'Ascension ' + ui.ascension : '');
   }
 
+  // Table spirit (round 37): the spirit of the location element — or
+  // of the last element you played — with its advantage arrow. One
+  // short symbolic line replaces the static triangle hint.
+  if (els.spiritBox) {
+    const showSpirit = Boolean(ui.started && !state.over);
+    els.spiritBox.hidden = !showSpirit;
+    if (showSpirit) {
+      const lastPlayed = (ui.playerPlayedDisplay || []).slice(-1)[0];
+      const spiritElement = lastPlayed ? lastPlayed.element : (state.location ? state.location.element : 'flame');
+      const spiritKey = spiritElement;
+      if (spiritKey !== lastSpiritKey) {
+        const spirit = ELEMENT_SPIRITS[spiritElement];
+        const def = elementDef(spiritElement);
+        els.spiritBox.style.setProperty('--el', def.color);
+        els.spiritBox.innerHTML = spiritArtSvg(spiritElement)
+          + '<span><b>' + spirit.name + '</b> · ' + def.name + ' ▸ ' + elementDef(def.strongVs).name + '</span>';
+        lastSpiritKey = spiritKey;
+      }
+    }
+  }
+
   if (els.tipBox) {
     els.tipBox.hidden = !ui.tip;
     if (ui.tip) els.tipBox.textContent = ui.tip;
@@ -487,6 +553,10 @@ export function renderAll(els, state, ui) {
       els.intentText.textContent = ui.intent.text;
       els.intentBox.className = 'intent intent-' + ui.intent.kind;
       els.intentBox.style.display = '';
+      if (els.intentIcon) {
+        const art = INTENT_ART[ui.intent.kind];
+        els.intentIcon.innerHTML = art ? kindArtSvg(art[0], art[1]).replace('card-art-icon', '') : '';
+      }
     } else {
       els.intentBox.style.display = 'none';
     }

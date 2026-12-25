@@ -86,6 +86,7 @@
       </div>
       <div id="intent-box" class="intent intent-strike">
         <span class="intent-kicker" id="intent-kicker">Vesper intends</span>
+        <span id="intent-icon" class="intent-icon" aria-hidden="true"></span>
         <span id="intent-text">Vesper watches and waits.</span>
       </div>
       <div id="rival-hand" class="rival-hand" aria-label="Vesper's hand"></div>
@@ -103,6 +104,7 @@
         </div>
         <div id="discard-bar" class="discard-bar" hidden><span>Discard: click a card to swap it (1/turn)</span></div>
         <div id="chain-meter"></div>
+        <div id="spirit-box" class="spirit-box" hidden></div>
         <div id="ladder-label" class="ladder-label"></div>
         <div id="tip-box" class="tip-box" hidden></div>
         <div id="deploy-bar" class="deploy-bar" hidden></div>
@@ -280,6 +282,19 @@
   <aside id="help-panel" class="help-panel" hidden>
     <button type="button" id="help-close-btn" class="round-btn help-close" aria-label="Close help">×</button>
     <h3>How to play</h3>
+    <h4 class="help-sub">Read the table by symbols</h4>
+    <div class="legend-grid">
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#2e7fd1"><path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/></g></svg>Shield soaks hits</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#e4572e"><path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z"/></g></svg>Burning bites each turn</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#3d9b4f"><path d="M6 38C18 28 30 19 42 10" fill="none" stroke="#3d9b4f" stroke-width="4" stroke-linecap="round"/><path d="M16 30l-2-9 9 4zM27 21l-1-9 9 4zM37 13l0-9 7 6z"/></g></svg>Thorns bite back</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#c9962e"><path d="M24 4l16 9v18L24 41 8 31V13z" fill="none" stroke="#c9962e" stroke-width="3.5"/><path d="M24 11l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></g></svg>Relic · foil star</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#7b6fd0"><path d="M36 6L14 26l6 4 16-18z"/><path d="M12 28l8 2-4 8z"/></g></svg>Intent: strike</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#2e7fd1"><path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/></g></svg>Intent: mend</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#2e7fd1"><path d="M10 14c8-7 20-7 28 0" fill="none" stroke="#2e7fd1" stroke-width="5" stroke-linecap="round"/><path d="M38 8v10H28z"/><path d="M6 32c6-7 12-7 18 0s12 7 18 0" fill="none" stroke="#2e7fd1" stroke-width="5" stroke-linecap="round"/></g></svg>Intent: counter</span>
+      <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#e4572e"><circle cx="24" cy="24" r="11"/></g></svg>Sun Charge · full sun</span>
+    </div>
+    <h4 class="help-sub">The four table spirits</h4>
+    <div id="element-spirits" class="spirits-grid"></div>
     <ul>
       <li><b>The Rite:</b> seven Wardens guard the last Sparks of the Emberfall. Single duels and the Daily Duel are practice — in <b>the Ladder</b>, every Warden you fell surrenders their Spark. Gather all seven (kept across runs, see the title line) to light the Emberheart.</li>
       <li><b>Spark Resonance:</b> every 3 Sparks you have ever claimed adds +1 shield to your opening — up to +3 with a near-full collection. It applies in every mode, ladder and gauntlet included, and the title line shows your current bonus.</li>

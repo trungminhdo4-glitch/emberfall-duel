@@ -42,6 +42,21 @@ export const ELEMENTS = {
   },
 };
 
+// The four table spirits (round 37): one small character per element,
+// watching the location and the last element played. Their glyph is
+// the element icon itself; the spirit face (render.js spiritArtSvg)
+// tells them apart at a glance, so the table reads by symbol, not prose.
+export const ELEMENT_SPIRITS = {
+  flame: { name: 'Kindra', title: 'Ember Sprite' },
+  tide: { name: 'Ondine', title: 'Tide Sprite' },
+  grove: { name: 'Brael', title: 'Thorn Sprite' },
+  stone: { name: 'Petra', title: 'Stone Sprite' },
+};
+
+export function spiritForElement(elementKey) {
+  return ELEMENT_SPIRITS[elementKey] || ELEMENT_SPIRITS.flame;
+}
+
 export const LOCATIONS = [
   { kind: 'ember-spring', name: 'Ember Spring', element: 'flame', text: 'Flame cards cost 1 less this round.' },
   { kind: 'grove-hollow', name: 'Grove Hollow', element: 'grove', text: 'Grove Bloom draws +1 extra; Burstbloom hits +2.' },

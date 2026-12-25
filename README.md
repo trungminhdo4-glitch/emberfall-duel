@@ -19,7 +19,7 @@ and the Gauntlet loops the roster with ever-rising stakes:
 chain cards of the same element for bonuses, kindle a Flame strike so the
 next one is free and harder, set Burning, raise Stone shields, mend with
 the Tide, and counter her plan by reading her intent banner. Exact
-hit/heal numbers preview on every card before you commit, and hovering a hand card fills a deployment bar with its live cost, preview and sequencing hint (kindle first, openers, thorn setups); every Warden and loop boss has their own portrait silhouette; Thornwick
+hit/heal numbers preview on every card before you commit, and hovering a hand card fills a deployment bar with its live cost, preview and sequencing hint (kindle first, openers, thorn setups); every Warden and loop boss has their own portrait silhouette, the four elements each have a named table spirit (Kindra, Ondine, Brael, Petra) whose face and advantage arrow read at a glance, and status/intent signs lead with symbols — the help panel opens with a symbol legend so most of the table can be read without prose; Thornwick
 bites attackers back, Ashen Archive feeds on your discard pile, Phoenix Sigil burns once and exhausts out of the game, Thornbloom converts your Thorns into damage, Heartthorn exhausts for 2 per Thorn,
 Highwater scales with hand size, Ember Tide bridges Tide and Burning, Soul Spark shields and charges Sun Charge (exhaust), Shield Syphon empties their guard, Witherbloom
 cashes in Burning and Molten Core stacks shield with thorns; Rune Ward

@@ -22,7 +22,7 @@ import {
   useHeroPower,
 } from './engine.js';
 import { RIVAL_PERSONAS, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
-import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand } from './render.js';
+import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
   burstAt,
@@ -37,7 +37,7 @@ import {
   spawnEmbers,
   startAmbience,
 } from './fx.js';
-import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng } from './cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
 import { bossChapterForStage, chapterForStage, nextBossInfo, storyVictoryForStage } from './story.js';
 
@@ -1799,6 +1799,22 @@ document.querySelectorAll('.mode-btn').forEach((btn) => {
   });
 });
 
+// Element spirits gallery (round 37): one cell per spirit — face,
+// element glyph, name/title and the advantage arrow, no prose needed.
+function buildElementSpirits() {
+  const grid = els.elementSpirits;
+  if (!grid) return;
+  grid.innerHTML = Object.entries(ELEMENT_SPIRITS)
+    .map(([elementKey, spirit]) => {
+      const def = ELEMENTS[elementKey];
+      return (
+        '<div class="spirit-cell">' + spiritArtSvg(elementKey) +
+        '<span><b>' + spirit.name + '</b> · ' + spirit.title + '<small>' + def.name + ' ▸ beats ' + ELEMENTS[def.strongVs].name + '</small></span></div>'
+      );
+    })
+    .join('');
+}
+
 function buildCodex() {
   const grid = document.getElementById('codex-grid');
   if (!grid) return;
@@ -1959,6 +1975,7 @@ if (continueBtn) {
 }
 
 buildCodex();
+buildElementSpirits();
 refreshCareerLine();
 refreshDailyButton();
 refreshContinueButton();

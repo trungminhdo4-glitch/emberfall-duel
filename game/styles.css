@@ -119,6 +119,21 @@ body {
 .chip-burn { background: #e4572e; color: #fff1e6; animation: burnPulse 1.1s ease-in-out infinite; }
 .chip-thorns { background: #5b8c3e; color: #f2ffe4; }
 .chip-relic { background: #8a5a28; color: #ffe9c4; }
+.chip-weak { background: #5b4a8a; color: #ece6ff; }
+.chip-icon { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.card-el-icon { width: 14px; height: 14px; vertical-align: -3px; margin-right: 3px; }
+.intent-icon { display: inline-flex; margin-left: -4px; }
+.intent-icon svg { width: 20px; height: 20px; }
+.spirit-box { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 8px 3px 4px; border-left: 3px solid var(--el, #ffcf8f); border-radius: 4px; background: rgba(255, 207, 143, 0.08); font-size: 12.5px; color: #ffe6bd; }
+.spirit-box[hidden] { display: none; }
+.spirit-art { width: 26px; height: 26px; flex: 0 0 auto; }
+.center-left:has(> .spirit-box:not([hidden])) .triangle-hint { display: none; }
+.help-sub { margin: 12px 0 6px; font-size: 13px; letter-spacing: 0.06em; }
+.legend-grid, .spirits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }
+.legend-cell, .spirit-cell { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.45); border: 1px solid #b98d4f; border-radius: 10px; padding: 6px 8px; font-size: 12px; line-height: 1.3; }
+.legend-cell svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.spirit-cell .spirit-art { width: 34px; height: 34px; }
+.spirit-cell small { display: block; color: #6d5636; }
 .pile-card {
   flex: 0 0 auto;
   width: 64px;
