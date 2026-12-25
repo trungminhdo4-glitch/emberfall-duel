@@ -672,6 +672,8 @@ body {
 }
 .continue-btn { margin-top: 6px; padding: 7px 24px; font-size: 14px; }
 .prune-choices { flex-wrap: wrap; max-height: 52vh; overflow-y: auto; padding: 4px; }
+#shop-choices { flex-wrap: wrap; max-width: 1020px; }
+.fuse-unavailable { opacity: 0.45; cursor: default; filter: grayscale(0.6); }
 .prune-choice { min-height: 64px; }
 .prune-choice .card-art-icon { width: 30px; height: 30px; }
 .deck-viewer { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }

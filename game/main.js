@@ -36,7 +36,7 @@ import {
   spawnEmbers,
   startAmbience,
 } from './fx.js';
-import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng } from './cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -79,6 +79,7 @@ const ui = {
   relicChoices: null,
   shopChoices: null,
   pruneChoices: null,
+  fuseChoices: null,
   undoSnapshot: null,
   paused: false,
   fxQuality: 'full',
@@ -189,7 +190,7 @@ function continueSavedRun() {
 function refresh() {
   ui.intent = ui.started && !state.over ? previewIntent(state) : null;
   ui.tip = ui.tipsActive && ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.paused
-    && !ui.rewardChoices && !ui.relicChoices && !ui.shopChoices && !ui.pruneChoices
+    && !ui.rewardChoices && !ui.relicChoices && !ui.shopChoices && !ui.pruneChoices && !ui.fuseChoices
     ? pickTip(state)
     : null;
   renderAll(els, state, ui);
@@ -255,7 +256,7 @@ function tickTurnTimer() {
     return;
   }
   if (!ui.started || state.over || state.turn !== 'player' || ui.busy
-    || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices) {
+    || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices) {
     clearTurnTimer();
     return;
   }
@@ -625,7 +626,7 @@ function toggleDiscardMode() {
     return;
   }
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.mulligan || ui.discardUsed) return;
-  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices) return;
+  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices) return;
   if (state.player.hand.length === 0) return;
   ui.discardArmed = true;
   playSound('draw');
@@ -815,6 +816,9 @@ function shopChoiceIds() {
   // Pruning only pays with a deck worth thinning: offer it once the
   // carry-over holds more than a dozen cards.
   if (ui.pendingCarry && ui.pendingCarry.cards.length > 12) ids.push('prune');
+  // Fuse is only offered when a recipe can actually be cooked from the
+  // carry-over deck (two same-element ingredients on hand).
+  if (ui.pendingCarry && fusionOptionsForDeck(ui.pendingCarry.cards).some((option) => option.available)) ids.push('fuse');
   return ids;
 }
 
@@ -833,6 +837,7 @@ function advanceLadder(carry) {
   autosaveRun();
   ui.shopChoices = null;
   ui.pruneChoices = null;
+  ui.fuseChoices = null;
   ui.pendingCarry = null;
   ui.ladderStage += 1;
   playSound('draw');
@@ -848,6 +853,18 @@ function pickPrune(kind) {
   if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind);
   if (index === -1) return;
   carry.cards.splice(index, 1);
+  advanceLadder(carry);
+}
+
+function pickFuse(resultKind) {
+  if (!ui.fuseChoices || !ui.fuseChoices.some((option) => option.result === resultKind && option.available)) return;
+  const carry = ui.pendingCarry;
+  if (!carry) return;
+  const fused = fuseCardsInDeck(carry.cards, resultKind);
+  if (!fused.ok) return;
+  carry.cards = fused.cards;
+  ui.fuseChoices = null;
+  playSound('draw');
   advanceLadder(carry);
 }
 
@@ -883,7 +900,7 @@ function pickShop(shopId) {
   if (shopId === 'mend') {
     carry.hp = Math.min(state.player.maxHp, carry.hp + 12);
   } else if (shopId === 'recruit') {
-    const kinds = Object.keys(CARD_LIBRARY).filter((kind) => kind !== 'sunfallSigil');
+    const kinds = recruitableKinds();
     const card = makeCard(kinds[Math.floor(state.rng() * kinds.length)]);
     card.foil = true;
     carry.cards.push(card);
@@ -893,6 +910,12 @@ function pickShop(shopId) {
   } else if (shopId === 'prune') {
     ui.shopChoices = null;
     ui.pruneChoices = deckKindCounts(carry.cards);
+    playSound('draw');
+    refresh();
+    return;
+  } else if (shopId === 'fuse') {
+    ui.shopChoices = null;
+    ui.fuseChoices = fusionOptionsForDeck(carry.cards);
     playSound('draw');
     refresh();
     return;
@@ -992,6 +1015,7 @@ function startDuel(seed, options) {
   ui.relicChoices = null;
   ui.shopChoices = null;
   ui.pruneChoices = null;
+  ui.fuseChoices = null;
   ui.undoSnapshot = null;
   ui.undoMeta = null;
   ui.discardArmed = false;
@@ -1183,7 +1207,7 @@ function togglePause() {
     return;
   }
   if (!ui.started || state.over) return;
-  if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices)) return;
+  if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices)) return;
   ui.paused = !ui.paused;
   if (ui.paused) {
     freezeTurnTimer();
@@ -1355,6 +1379,11 @@ bindDuelControls({
       closeDetail();
       return;
     }
+    if (ui.fuseChoices) {
+      const option = ui.fuseChoices[index];
+      if (option && option.available) pickFuse(option.result);
+      return;
+    }
     if (ui.pruneChoices) {
       const entry = ui.pruneChoices[index];
       if (entry) pickPrune(entry.kind);
@@ -1472,6 +1501,12 @@ els.pruneChoices.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-prune-kind]');
   if (btn) pickPrune(btn.getAttribute('data-prune-kind'));
 });
+if (els.fuseChoices) {
+  els.fuseChoices.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-fuse-result]');
+    if (btn) pickFuse(btn.getAttribute('data-fuse-result'));
+  });
+}
 
 document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => {
   btn.addEventListener('click', () => {

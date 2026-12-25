@@ -118,6 +118,11 @@ export const RIVAL_PERSONAS = [
   },
 ];
 
+// Fused cards (round 32) never enter a rival hand in v1: they exist only
+// as player shop-fusion results, and rival decks stay the base 52. So
+// strikeBreakdown / scoreRivalCard deliberately have no fused branches —
+// if rivals ever fuse, their previews must be mirrored here in full.
+
 function strikeBreakdown(hand, energy, charge, foeBurn) {
   let power = 0;
   let spent = 0;

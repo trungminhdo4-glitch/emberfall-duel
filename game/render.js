@@ -29,6 +29,7 @@ let lastRewardKey = '';
 let lastRelicKey = '';
 let lastShopKey = '';
 let lastPruneKey = '';
+let lastFuseKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -155,6 +156,8 @@ export function cacheElements() {
     shopChoices: byId('shop-choices'),
     pruneScreen: byId('prune-screen'),
     pruneChoices: byId('prune-choices'),
+    fuseScreen: byId('fuse-screen'),
+    fuseChoices: byId('fuse-choices'),
     deckViewer: byId('deck-viewer'),
     rivalDeckViewer: byId('rival-deck-viewer'),
     continueBtn: byId('continue-btn'),
@@ -606,6 +609,30 @@ export function renderAll(els, state, ui) {
   } else if (els.pruneScreen) {
     els.pruneScreen.hidden = true;
     lastPruneKey = '';
+  }
+
+  if (els.fuseScreen && ui.fuseChoices && ui.fuseChoices.length > 0) {
+    els.fuseScreen.hidden = false;
+    const fuseKey = ui.fuseChoices.map((o) => o.result + ':' + o.countA + '/' + o.countB).join(',');
+    if (fuseKey !== lastFuseKey) {
+      els.fuseChoices.innerHTML = ui.fuseChoices
+        .map((option) => {
+          const resultDef = CARD_LIBRARY[option.result];
+          const [a, b] = option.components;
+          const names = CARD_LIBRARY[a].name + ' + ' + CARD_LIBRARY[b].name;
+          return (
+            '<button type="button" class="relic-choice prune-choice' + (option.available ? '' : ' fuse-unavailable') + '" data-fuse-result="' + option.result + '"' + (option.available ? '' : ' disabled') + ' aria-label="Fuse ' + names + ' into ' + resultDef.name + '">' +
+            kindArtSvg(option.result, resultDef.element) +
+            '<span class="relic-name">' + resultDef.name + '</span><span class="relic-text">' + names + ' → this card</span>' +
+            '<span class="relic-text">' + elementDef(resultDef.element).name + ' · you hold ' + option.countA + ' + ' + option.countB + (option.available ? ' · deck −1' : ' · missing an ingredient') + '</span></button>'
+          );
+        })
+        .join('');
+      lastFuseKey = fuseKey;
+    }
+  } else if (els.fuseScreen) {
+    els.fuseScreen.hidden = true;
+    lastFuseKey = '';
   }
 
   els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');

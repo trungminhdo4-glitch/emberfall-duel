@@ -284,6 +284,65 @@ export const CARD_LIBRARY = {
     cost: 3,
     text: 'Deal 9. Only at full Sun Charge — chain cards of one element to charge it.',
   },
+  // Fused cards (round 32): shop-only results of two same-element
+  // ingredients (see `components`). They are never in any random pool
+  // (draft, recruit) and never in the base 52 — the player's deck
+  // shrinks by one per fusion, on purpose (concentration over breadth).
+  kindledEmber: {
+    kind: 'kindledEmber',
+    name: 'Kindled Ember',
+    element: 'flame',
+    cost: 2,
+    text: 'Deal 4 and set Burning 2. Chain: +2 if a Flame card came first. Kindles your next Flame card this turn.',
+    fused: true,
+    components: ['kindling', 'emberSnap'],
+  },
+  ashPhoenix: {
+    kind: 'ashPhoenix',
+    name: 'Ash Phoenix',
+    element: 'flame',
+    cost: 2,
+    text: 'Deal 4, plus 1 for each card in your discard pile (max +6 more), and set Burning 3. Chain: +2 if a Flame card came first. Exhaust: leaves the game after playing.',
+    exhaust: true,
+    fused: true,
+    components: ['ashenArchive', 'phoenixSigil'],
+  },
+  tidalRequital: {
+    kind: 'tidalRequital',
+    name: 'Tidal Requital',
+    element: 'tide',
+    cost: 2,
+    text: 'Heal 4 and gain 5 shield. Clears Burning; +3 more if you were Burning. If they hit you last turn, reflect 5 back.',
+    fused: true,
+    components: ['tideMend', 'counterwave'],
+  },
+  stonewallAnchor: {
+    kind: 'stonewallAnchor',
+    name: 'Stonewall Anchor',
+    element: 'stone',
+    cost: 2,
+    text: 'Gain 8 shield, plus 2 more if you already bear Thorns. Chain: +2 shield if a Stone card came first.',
+    fused: true,
+    components: ['stoneGuard', 'anchorstone'],
+  },
+  briarwick: {
+    kind: 'briarwick',
+    name: 'Briarwick',
+    element: 'grove',
+    cost: 1,
+    text: 'Gain 4 shield and grow Thorns 3 (max 4). If you already had Thorns, draw a card.',
+    fused: true,
+    components: ['thornwick', 'briarPatch'],
+  },
+  frostDagger: {
+    kind: 'frostDagger',
+    name: 'Frost Dagger',
+    element: 'tide',
+    cost: 1,
+    text: 'Deal 2 (3 more as your first card this turn). If they are Burning, snuff 1 stack; otherwise gain 3 shield.',
+    fused: true,
+    components: ['glassDagger', 'frostSnare'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -323,6 +382,12 @@ export const CARD_ART = {
   emberTide: '<path d="M6 34c6-6 12-6 18 0s12 6 18 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 6c3 7 10 10 10 17a10 10 0 1 1-20 0c0-6 4-9 6-12 1 3 2 5 4 6-1-3 0-7 0-11z"/>',
   soulSpark: '<path d="M24 4l16 9v18L24 41 8 31V13z" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 11l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>',
   sunfallSigil: '<circle cx="24" cy="24" r="11"/><path d="M22 2h4l-1 11h-2zM22 35h4l-1 11h-2zM2 22h11l-2 4H2zM35 22h11l-2 4H35zM7 8l8 8-3 3-8-8zM33 29l8 8-3 3-8-8zM41 8l-8 8 3 3 8-8zM15 29l-8 8 3 3 8-8z"/>',
+  kindledEmber: '<circle cx="24" cy="34" r="9"/><path d="M24 25c-2-9 3-17 11-21 1 7-2 11-6 13M24 25c3-7 9-11 16-11-1 8-6 13-13 14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  ashPhoenix: '<path d="M24 40c-11-2-17-9-18-19l10 6c0-8 3-15 8-19 1 6 0 10 3 13l6-7c3 10-1 21-9 26z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  tidalRequital: '<path d="M24 6c5 9 13 15 13 24a13 13 0 1 1-26 0c0-9 8-15 13-24z"/><path d="M10 38c5-4 9-4 14 0s9 4 14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  stonewallAnchor: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M15 30h18M24 14v16" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  briarwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  frostDagger: '<path d="M38 4L16 24l5 5L38 10z"/><path d="M14 26l8 2-4 8zM6 40l4-4M10 44l4-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -385,6 +450,12 @@ export const SHOP_SERVICES = {
     name: 'Prune',
     text: 'Remove one card of your choice from your deck.',
     icon: '<path d="M12 8l16 16M36 8L20 24" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="34" r="6"/><circle cx="36" cy="34" r="6"/>',
+  },
+  fuse: {
+    id: 'fuse',
+    name: 'Fuse',
+    text: 'Merge two same-element cards into one stronger fused card. Your deck shrinks by one — concentration over breadth.',
+    icon: '<path d="M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M14 40l3 9M34 40l-3 9M40 14l8-6M8 44l8-6" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>',
   },
 };
 
@@ -451,6 +522,60 @@ export function makeCard(kind) {
     cost: def.cost,
     text: def.text,
   };
+}
+
+// Fused kinds are shop-made only: excluded from every random pool
+// (draft uses REWARD_KINDS, recruit uses recruitableKinds()).
+export function isFusedKind(kind) {
+  return Boolean(CARD_LIBRARY[kind] && CARD_LIBRARY[kind].fused);
+}
+
+export function recruitableKinds() {
+  return Object.keys(CARD_LIBRARY).filter((kind) => kind !== 'sunfallSigil' && !CARD_LIBRARY[kind].fused);
+}
+
+export function findFusionRecipe(kindA, kindB) {
+  for (const def of Object.values(CARD_LIBRARY)) {
+    if (!def.fused) continue;
+    const [a, b] = def.components;
+    if ((a === kindA && b === kindB) || (a === kindB && b === kindA)) return def.kind;
+    if (CARD_LIBRARY[kindA] && CARD_LIBRARY[kindB] && CARD_LIBRARY[kindA].element !== CARD_LIBRARY[kindB].element) return null;
+  }
+  return null;
+}
+
+// Every recipe with how many copies of each ingredient the deck holds.
+export function fusionOptionsForDeck(cards) {
+  const counts = new Map();
+  for (const card of cards) counts.set(card.kind, (counts.get(card.kind) || 0) + 1);
+  return Object.values(CARD_LIBRARY)
+    .filter((def) => def.fused)
+    .map((def) => {
+      const [a, b] = def.components;
+      const countA = counts.get(a) || 0;
+      const countB = counts.get(b) || 0;
+      return { result: def.kind, components: [a, b], element: def.element, countA, countB, available: countA >= 1 && countB >= 1 };
+    });
+}
+
+// Consume one copy of each ingredient (non-foil copies first, like the
+// prune picker) and return a new list with the fused card appended.
+// Result is foil when a consumed copy was foil. Deck size drops by one.
+export function fuseCardsInDeck(cards, resultKind) {
+  const def = CARD_LIBRARY[resultKind];
+  if (!def || !def.fused) return { ok: false };
+  const remaining = [...cards];
+  const consumed = [];
+  for (const ingredient of def.components) {
+    let index = remaining.findIndex((card) => card.kind === ingredient && !card.foil);
+    if (index === -1) index = remaining.findIndex((card) => card.kind === ingredient);
+    if (index === -1) return { ok: false };
+    consumed.push(remaining.splice(index, 1)[0]);
+  }
+  const result = makeCard(resultKind);
+  if (consumed.some((card) => card.foil)) result.foil = true;
+  remaining.push(result);
+  return { ok: true, cards: remaining, consumed, result };
 }
 
 export function shuffleWithRng(items, rng) {

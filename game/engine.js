@@ -219,6 +219,20 @@ export function previewCardImpact(state, side, card) {
         : { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'syphon':
       return foe.shield > 0 ? { label: 'STEALS', amount: Math.min(2, foe.shield) } : { label: 'DRAWS', amount: 1 };
+    // Fused kinds (round 32): previews mirror the play formulas below
+    // exactly, including the frozen discard count for ashPhoenix.
+    case 'kindledEmber':
+      return { label: 'HITS', amount: 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'ashPhoenix':
+      return { label: 'HITS', amount: 4 + Math.min(6, side.discard.length) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'tidalRequital':
+      return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'stonewallAnchor':
+      return { label: '+SHIELD', amount: 8 + (chainCount > 0 ? 2 : 0) + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + shieldRelicBonus(side) };
+    case 'briarwick':
+      return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'frostDagger':
+      return { label: 'HITS', amount: 2 + (playedBefore === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) };
     default:
       return null;
   }
@@ -312,6 +326,10 @@ export function playCard(state, side, cardUid) {
   // (notably a generated Sunfall Sigil) joins the hand during
   // resolution — previews read the hand as it was before the play.
   const handSizeBeforePlay = side.hand.length + 1;
+  // Same freeze for discard/thorn counts fused scalers read (round 32):
+  // captured before the splice/push/charge mutations below.
+  const discardSizeBeforePlay = side.discard.length;
+  const thornsBeforePlay = side.thorns;
   side.energy -= cost;
   const playedRecord = { ...card, chainCount, kindledBonus, veiledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
@@ -539,6 +557,60 @@ export function playCard(state, side, cardUid) {
     case 'sunfallSigil': {
       const amount = 9 + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       side.charge = 0;
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
+    case 'kindledEmber': {
+      const amount = 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      foe.burn += 2;
+      events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
+      side.ctx.kindled = true;
+      events.push({ type: 'kindled', sourceKind: card.kind });
+      break;
+    }
+    case 'ashPhoenix': {
+      const amount = 4 + Math.min(6, discardSizeBeforePlay) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      foe.burn += 3;
+      events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
+      break;
+    }
+    case 'tidalRequital': {
+      const wasBurning = side.burn > 0;
+      if (wasBurning) {
+        side.burn = 0;
+        events.push({ type: 'cleansed', sourceKind: card.kind });
+      }
+      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
+      gainShield(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind);
+      if (side.wasHitByFoe) {
+        dealDamage(side, foe, 5, events, card.kind);
+        events.push({ type: 'reflected', sourceKind: card.kind, amount: 5 });
+      }
+      break;
+    }
+    case 'stonewallAnchor':
+      gainShield(side, 8 + (chainCount > 0 ? 2 : 0) + (thornsBeforePlay > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind);
+      break;
+    case 'briarwick': {
+      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind);
+      side.thorns = Math.min(4, side.thorns + 3 + (hasRelic(side, 'thornCrown') ? 1 : 0));
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      if (thornsBeforePlay > 0) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
+    case 'frostDagger': {
+      const amount = 2 + (playedBeforeThisTurn === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0);
+      if (foe.burn > 0) {
+        foe.burn -= 1;
+        events.push({ type: 'snuffed', sourceKind: card.kind, amount: 1, burnTotal: foe.burn });
+      } else {
+        gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind);
+      }
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }

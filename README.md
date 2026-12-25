@@ -24,7 +24,7 @@ bites attackers back, Ashen Archive feeds on your discard pile, Phoenix Sigil bu
 Highwater scales with hand size, Ember Tide bridges Tide and Burning, Soul Spark shields and charges Sun Charge (exhaust), Shield Syphon empties their guard, Witherbloom
 cashes in Burning and Molten Core stacks shield with thorns; Rune Ward
 answers a shield wall and Ember Moss mends clean; Gale Bloom pays off a
-Stone opener and Frost Snare snuffs Burning. Six relics (Ember Charm,
+Stone opener and Frost Snare snuffs Burning. Between Ladder falls, the shop’s Fuse service merges two same-element cards into one of six stronger fused cards (Kindled Ember, Ash Phoenix, Tidal Requital, Stonewall Anchor, Briarwick, Frost Dagger) — both ingredients are consumed, so the deck shrinks by one per fusion, and fused cards never appear in drafts or recruits. Six relics (Ember Charm,
 Stone Heart, Tide Pearl, Thorn Crown, Ash Vial, Ward Lens) deepen drafts. Optional Ascension levels
 sharpen the rival (with a starting relic for you at Keen and above), and
 every Gauntlet loop of seven ends against a loop boss. A Ladder/Gauntlet run between falls is also saved in the browser (`emberfall-run-save`, versioned) — deck with foil, relics, HP, stage, ascension and difficulty — and resumes from the title screen after a reload via “Continue the Ladder”; dying or starting a fresh Ladder clears it, and a corrupt save is discarded without touching the career. Claimed
