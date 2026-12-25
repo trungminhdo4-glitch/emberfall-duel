@@ -123,6 +123,72 @@ export const RIVAL_PERSONAS = [
 // strikeBreakdown / scoreRivalCard deliberately have no fused branches —
 // if rivals ever fuse, their previews must be mirrored here in full.
 
+// Loop bosses (round 33): three rotating Gauntlet end-bosses, one per
+// loop in turn (loop 1 Maela, loop 2 Mirren, loop 3 Varro, then again).
+// They are NOT title personas — no selection, no Sparks — and exist only
+// at the closing fall of each gauntlet loop (stageRivalBonus isBoss).
+//   Maela (enrage): below half HP she gains +1 energy every turn.
+//   Mirren (mirror): when her last played element matches yours, her
+//     turn starts with +1 energy and +2 shield.
+//   Varro (crowned): starts with 2 relics, and your first card played
+//     each turn costs +1 (the Crown tax, in effectiveCost).
+export const LOOP_BOSSES = [
+  {
+    id: 'maela',
+    name: 'Maela',
+    title: 'the Cinder Tyrant',
+    hp: 38,
+    aggression: 3,
+    trait: 'enrage',
+    blurb: '38 HP · enrages below half HP (+1 energy)',
+    lines: [
+      'Maela: "Halfway down, and just warming up."',
+      'Maela: "Wound me and watch the cinders rise."',
+      'Maela: "Tyrants do not bend. We ignite."',
+      'Maela: "Feed me your best sparks. I am famished."',
+    ],
+  },
+  {
+    id: 'mirren',
+    name: 'Mirren',
+    title: 'the Mirror Duelist',
+    hp: 34,
+    aggression: 5,
+    trait: 'mirror',
+    blurb: '34 HP · mirrors your element (+1 energy, +2 shield)',
+    lines: [
+      'Mirren: "Your last card was mine before you played it."',
+      'Mirren: "I do not answer moves. I finish them — mirrored."',
+      'Mirren: "Same element, same ending. Watch."',
+      'Mirren: "Every habit you show, I wear better."',
+    ],
+  },
+  {
+    id: 'varro',
+    name: 'Varro',
+    title: 'the Crowned Usurper',
+    hp: 36,
+    aggression: 4,
+    trait: 'crowned',
+    blurb: '36 HP · 2 relics · your first card costs +1',
+    lines: [
+      'Varro: "The crown taxes every opening. Pay it."',
+      'Varro: "Two relics, one crown, zero mercy."',
+      'Varro: "First card costs extra. House rules — my house."',
+      'Varro: "Usurpers keep what they take. Including turns."',
+    ],
+  },
+];
+
+// The boss closing a Gauntlet loop, or null on non-boss stages. Loop
+// numbers count from 1 (stage 13 = loop 1 at roster length 7).
+export function loopBossForStage(stage, rosterLength) {
+  const len = Math.max(1, rosterLength || RIVAL_PERSONAS.length);
+  if (!Number.isInteger(stage) || stage < len || stage % len !== len - 1) return null;
+  const loop = Math.floor(stage / len);
+  return LOOP_BOSSES[(loop - 1) % LOOP_BOSSES.length];
+}
+
 function strikeBreakdown(hand, energy, charge, foeBurn) {
   let power = 0;
   let spent = 0;
@@ -229,6 +295,27 @@ export function previewIntent(state) {
     return {
       kind: 'lethal',
       text: rivalName + ' can finish you this turn — guard or counter now!',
+    };
+  }
+  // Loop-boss traits stay readable in the banner (round 33), below the
+  // lethal warning but above the softer reads.
+  if (state.rivalTrait === 'enrage' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'enrage',
+      text: rivalName + ' is ENRAGED below half HP — +1 energy every turn. Finish it fast!',
+    };
+  }
+  if (state.rivalTrait === 'mirror' && rival.lastPlayedElement && rival.lastPlayedElement === player.lastPlayedElement) {
+    const cap = rival.lastPlayedElement.charAt(0).toUpperCase() + rival.lastPlayedElement.slice(1);
+    return {
+      kind: 'mirror',
+      text: rivalName + ' mirrors your ' + cap + ' — +1 energy and +2 shield this turn. Change element!',
+    };
+  }
+  if (state.rivalTrait === 'crowned') {
+    return {
+      kind: 'crowned',
+      text: rivalName + ' wears the Crown — your first card each turn costs +1.',
     };
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
@@ -468,7 +555,8 @@ export function rivalTaunt(state) {
   if (rival.hp <= 8) return rivalName + ': "Finally, a spark worth fearing."';
   if (rival.burn >= 3) return rivalName + ': "You burn bright — and briefly."';
   if (rival.hp >= rival.maxHp) return rivalName + ': "Another challenger to kindle."';
-  const persona = RIVAL_PERSONAS.find((entry) => entry.id === state.rivalPersonaId);
+  const persona = RIVAL_PERSONAS.find((entry) => entry.id === state.rivalPersonaId)
+    || LOOP_BOSSES.find((entry) => entry.id === state.rivalPersonaId);
   const lines = persona ? persona.lines : RIVAL_PERSONAS[0].lines;
   return lines[state.round % lines.length];
 }

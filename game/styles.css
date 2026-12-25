@@ -159,6 +159,9 @@ body {
 .intent-guard { border-color: #9d8cff; }
 .intent-gather { border-color: #ff8a3d; }
 .intent-burning { border-color: #ff7a33; }
+.intent-enrage { border-color: #ff5a3c; color: #ffd9cf; animation: burnPulse 0.9s ease-in-out infinite; }
+.intent-mirror { border-color: #6fd3e7; color: #dff7ff; }
+.intent-crowned { border-color: #ffd76a; color: #ffefc4; }
 
 /* ---------- hands and played rows ---------- */
 .rival-hand {

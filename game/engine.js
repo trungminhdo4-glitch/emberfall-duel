@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { BOSS_RELIC_IDS, CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -67,6 +67,13 @@ export function createDuel(seed, options) {
     const greedyRelic = pickRelicChoices(state, state.rival)[0];
     if (greedyRelic) applyRelic(state.rival, greedyRelic);
   }
+  if (state.rivalTrait === 'crowned') {
+    // Loop boss Varro (round 33): exactly two starting relics here;
+    // main.js skips its stage-relic loop for crowned bosses.
+    for (const relicId of pickRelicChoices(state, state.rival).slice(0, 2)) {
+      applyRelic(state.rival, relicId);
+    }
+  }
   state.location = LOCATIONS[Math.floor(rng() * LOCATIONS.length)];
   state.player.rng = rng;
   state.rival.rng = rng;
@@ -110,6 +117,13 @@ export function effectiveCost(state, side, card) {
   if (card.element === 'flame' && side.ctx.kindled) return 0;
   let cost = card.cost;
   if (state && state.location && card.element === state.location.element) cost = Math.max(0, cost - 1);
+  // Crown tax (round 33, Varro): the player's first card each turn
+  // costs +1 while the crowned boss holds the table. Kindled Flame
+  // stays free above, but kindled is only set by a card already
+  // played this turn, so the tax and the waiver never collide.
+  if (state && side === state.player && state.rivalTrait === 'crowned' && side.ctx.played.length === 0) {
+    cost += 1;
+  }
   return cost;
 }
 
@@ -158,7 +172,7 @@ export function previewCardImpact(state, side, card) {
     case 'phoenixSigil':
       return { label: 'HITS', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'ashenArchive':
-      return { label: 'HITS', amount: 2 + Math.min(6, side.discard.length) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 2 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
@@ -224,7 +238,7 @@ export function previewCardImpact(state, side, card) {
     case 'kindledEmber':
       return { label: 'HITS', amount: 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'ashPhoenix':
-      return { label: 'HITS', amount: 4 + Math.min(6, side.discard.length) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 4 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'tidalRequital':
       return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'stonewallAnchor':
@@ -258,7 +272,7 @@ function dealDamage(attacker, defender, amount, events, sourceKind) {
   // any shield, straight back at the attacker. Direct HP loss here (no
   // recursion); checkDuelEnd later in playCard/useHeroPower scores it.
   if (hpDamage > 0 && defender.thorns > 0) {
-    const bite = defender.thorns;
+    const bite = defender.thorns + (hasRelic(defender, 'briarHeart') ? 2 : 0);
     defender.thorns = 0;
     attacker.hp -= bite;
     events.push({ type: 'thorns', sourceKind: 'thorns', amount: bite });
@@ -279,8 +293,8 @@ function gainShield(side, amount, events, sourceKind) {
   events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
 }
 
-function grantSunCharge(side, events, sourceKind) {
-  side.charge = Math.min(3, side.charge + 1);
+function grantSunCharge(side, events, sourceKind, amount) {
+  side.charge = Math.min(3, side.charge + (amount || 1));
   events.push({ type: 'charge', sourceKind, chargeTotal: side.charge });
   if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
     side.hand.push(makeCard('sunfallSigil'));
@@ -338,7 +352,7 @@ export function playCard(state, side, cardUid) {
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   if (!CARD_LIBRARY[card.kind].exhaust) side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
-    grantSunCharge(side, events, card.kind);
+    grantSunCharge(side, events, card.kind, hasRelic(side, 'dawnFlask') ? 2 : 1);
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
   if (advantageApplies) {
@@ -371,7 +385,7 @@ export function playCard(state, side, cardUid) {
       // This card is already on the discard pile by now; preview read
       // the pile before the play, so subtract it back out.
       const discardedBefore = Math.max(0, side.discard.length - 1);
-      const amount = 2 + Math.min(6, discardedBefore) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 2 + Math.min(6, discardedBefore) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardedBefore / 3) : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }
@@ -570,7 +584,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'ashPhoenix': {
-      const amount = 4 + Math.min(6, discardSizeBeforePlay) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 4 + Math.min(6, discardSizeBeforePlay) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardSizeBeforePlay / 3) : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind);
       foe.burn += 3;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
@@ -660,9 +674,22 @@ export function applyDraftChoice(side, kind) {
 }
 
 export function pickRelicChoices(state, side) {
-  const pool = Object.keys(RELIC_LIBRARY).filter((id) => !side.relics.includes(id));
+  // Boss relics (round 33) never enter the normal draft, shop or rival
+  // picks — only loop-boss victories draft them (pickBossRelicChoices).
+  const pool = Object.keys(RELIC_LIBRARY).filter((id) => !side.relics.includes(id) && !BOSS_RELIC_IDS.includes(id));
   const choices = [];
   while (choices.length < 2 && pool.length > 0) {
+    const index = Math.floor(state.rng() * pool.length);
+    choices.push(pool.splice(index, 1)[0]);
+  }
+  return choices;
+}
+
+// Up to three unowned boss relics for the post-boss draft (round 33).
+export function pickBossRelicChoices(state, side) {
+  const pool = BOSS_RELIC_IDS.filter((id) => RELIC_LIBRARY[id] && !side.relics.includes(id));
+  const choices = [];
+  while (choices.length < 3 && pool.length > 0) {
     const index = Math.floor(state.rng() * pool.length);
     choices.push(pool.splice(index, 1)[0]);
   }
@@ -709,6 +736,16 @@ export function beginTurn(state, side) {
   }
   const feasting = side === state.rival && state.rivalTrait === 'feast';
   if (feasting) side.energy += 1;
+  if (side === state.rival && state.rivalTrait === 'enrage' && side.maxHp > 0 && side.hp * 2 <= side.maxHp) {
+    side.energy += 1;
+    events.push({ type: 'enrage', sourceKind: 'enrage', amount: 1 });
+  }
+  if (side === state.rival && state.rivalTrait === 'mirror'
+    && side.lastPlayedElement && side.lastPlayedElement === opponentOf(state, side).lastPlayedElement) {
+    side.energy += 1;
+    side.shield += 2;
+    events.push({ type: 'mirror', sourceKind: 'mirror', amount: 1, element: side.lastPlayedElement });
+  }
   if (!state.over) {
     discardHand(side);
     drawCards(side, 4);

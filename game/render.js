@@ -152,6 +152,7 @@ export function cacheElements() {
     rewardChoices: byId('reward-choices'),
     relicScreen: byId('relic-screen'),
     relicChoices: byId('relic-choices'),
+    relicSub: byId('relic-sub'),
     shopScreen: byId('shop-screen'),
     shopChoices: byId('shop-choices'),
     pruneScreen: byId('prune-screen'),
@@ -398,7 +399,7 @@ export function renderAll(els, state, ui) {
     els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started
       ? (stageIdx < len
           ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + len
-          : (isBoss ? 'Gauntlet · BOSS rival ' + (stageIdx + 1) : 'Gauntlet · loop rival ' + (stageIdx + 1)))
+          : (isBoss ? 'Gauntlet · BOSS ' + (state.rivalName || 'boss') + ' · rival ' + (stageIdx + 1) : 'Gauntlet · loop rival ' + (stageIdx + 1)))
         + ((ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : '')
       : ((ui.ascension || 0) > 0 && ui.started ? 'Ascension ' + ui.ascension : '');
   }

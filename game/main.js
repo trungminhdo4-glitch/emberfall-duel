@@ -14,13 +14,14 @@ import {
   drawCards,
   effectiveCost,
   endTurn,
+  pickBossRelicChoices,
   pickRelicChoices,
   playCard,
   previewCardImpact,
   rollLocation,
   useHeroPower,
 } from './engine.js';
-import { RIVAL_PERSONAS, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
+import { RIVAL_PERSONAS, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
 import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand } from './render.js';
 import { bindDuelControls, bindHandClicks } from './input.js';
 import {
@@ -77,6 +78,7 @@ const ui = {
   ladderContinue: false,
   rewardChoices: null,
   relicChoices: null,
+  bossRelicPending: false,
   shopChoices: null,
   pruneChoices: null,
   fuseChoices: null,
@@ -107,6 +109,12 @@ const ui = {
 
 function rivalName() {
   return state.rivalName || 'Vesper';
+}
+
+// Restarting a duel must revisit the same fall: in the Ladder that is
+// the absolute stage (boss stages included), not the cycled persona.
+function restartPersonaIdx() {
+  return ui.mode === 'ladder' ? ui.ladderStage : ui.currentPersonaIdx;
 }
 
 function claimedSparkCount() {
@@ -413,6 +421,16 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' smolders — you gain Burning 1.', 'rival');
       continue;
     }
+    if (event.type === 'enrage') {
+      floatOver(els.rivalPortrait, 'ENRAGED +1 ENERGY', 'bad');
+      addLog(state, rivalName() + ' is ENRAGED below half HP — +1 energy this turn.', 'rival');
+      continue;
+    }
+    if (event.type === 'mirror') {
+      floatOver(els.rivalPortrait, 'MIRROR +1 ENERGY · +2 SHIELD', 'shield');
+      addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
+      continue;
+    }
     if (event.type !== 'burn-tick') continue;
     floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
     shakeElement(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait);
@@ -486,8 +504,21 @@ async function finishDuel() {
       els.endSub.textContent = rivalName() + ' falls — you claim the ' + sparkForPersona(state.rivalPersonaId) + '. ' + next.name + ', the next Warden, steps up — deck, foil and relics carry on (healed to 60%).';
     } else {
       ui.ladderContinue = true;
-      els.againBtn.textContent = 'Endless gauntlet…';
-      els.endSub.textContent = 'The Emberheart blazes — the Rite of ' + RIVAL_PERSONAS.length + ' Sparks is complete. Face the Wardens again in the Gauntlet, stronger each loop.';
+      const bossDef = loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length);
+      if (bossDef) {
+        const next = RIVAL_PERSONAS[(ui.ladderStage + 1) % RIVAL_PERSONAS.length];
+        els.againBtn.textContent = 'Face ' + next.name;
+        els.endSub.textContent = rivalName() + ', the loop boss, falls — choose a boss relic to carry into the Gauntlet. ' + next.name + ' steps up next; deck, foil and relics carry on (healed to 60%).';
+        const bossChoices = pickBossRelicChoices(state, state.player);
+        if (bossChoices.length > 0) {
+          ui.bossRelicPending = true;
+          ui.relicChoices = bossChoices;
+          if (els.relicSub) els.relicSub.textContent = 'A loop boss falls — take one boss relic for the rest of the Gauntlet.';
+        }
+      } else {
+        els.againBtn.textContent = 'Endless gauntlet…';
+        els.endSub.textContent = 'The Emberheart blazes — the Rite of ' + RIVAL_PERSONAS.length + ' Sparks is complete. Face the Wardens again in the Gauntlet, stronger each loop.';
+      }
     }
   } else if (ui.mode === 'ladder') {
     els.endSub.textContent = 'The ladder claims you — ' + (ui.ladderStage > 0 ? 'you bested ' + ui.ladderStage + (ui.ladderStage > 1 ? ' rivals' : ' rival') + ' before falling to ' + rivalName() + '.' : 'the first rival stands tall.');
@@ -515,6 +546,7 @@ function pickRelic(relicId) {
   ui.relicChoices = null;
   if (def && ui.runSnapshot && !ui.runSnapshot.relics.includes(relicId)) ui.runSnapshot.relics.push(relicId);
   if (def) autosaveRun();
+  if (def && ui.bossRelicPending) ui.bossRelicPending = false;
   if (def) addLog(state, 'You take the relic ' + def.name + '!', 'good');
   playSound('draw');
   refresh();
@@ -766,6 +798,7 @@ async function runRivalTurn() {
       if (rivalRelic) addLog(state, rivalName() + ' gains the relic ' + rivalRelic.name + '.', 'rival');
     }
     ui.relicChoices = pickRelicChoices(state, state.player);
+    if (els.relicSub) els.relicSub.textContent = 'A spark of the table’s power — yours for the rest of the duel. Your rival takes one too.';
     if (ui.relicChoices.length > 0) {
       addLog(state, 'Choose a relic.', 'info');
       refresh();
@@ -926,16 +959,19 @@ function pickShop(shopId) {
 function startDuel(seed, options) {
   const opts = options || {};
   duelGeneration += 1;
-  // Gauntlet loops past the roster: stage 5+ cycles the personas again.
-  const persona = RIVAL_PERSONAS[(opts.personaIdx ?? ui.personaIdx) % RIVAL_PERSONAS.length] || RIVAL_PERSONAS[0];
-  ui.currentPersonaIdx = RIVAL_PERSONAS.indexOf(persona);
+  // Gauntlet loops past the roster: stage 5+ cycles the personas again,
+  // except every loop closes against its rotating boss (round 33).
+  const stage = ui.mode === 'ladder' ? (opts.personaIdx ?? ui.personaIdx) : 0;
+  const bossDef = ui.mode === 'ladder' ? loopBossForStage(stage, RIVAL_PERSONAS.length) : null;
+  const cycledPersona = RIVAL_PERSONAS[((stage % RIVAL_PERSONAS.length) + RIVAL_PERSONAS.length) % RIVAL_PERSONAS.length] || RIVAL_PERSONAS[0];
+  const persona = bossDef || (ui.mode === 'ladder' ? cycledPersona : RIVAL_PERSONAS[(opts.personaIdx ?? ui.personaIdx) % RIVAL_PERSONAS.length] || RIVAL_PERSONAS[0]);
+  ui.currentPersonaIdx = bossDef ? RIVAL_PERSONAS.indexOf(cycledPersona) : RIVAL_PERSONAS.indexOf(persona);
   const diffs = {
     apprentice: { hp: -4, agg: -2 },
     adept: { hp: 0, agg: 0 },
     archon: { hp: 4, agg: 2 },
   };
   const diff = diffs[ui.difficulty] || diffs.adept;
-  const stage = ui.mode === 'ladder' ? (opts.personaIdx ?? ui.personaIdx) : 0;
   const bonus = stageRivalBonus(stage, RIVAL_PERSONAS.length);
   state = createDuel(seed, {
     rivalHp: Math.max(18, persona.hp + diff.hp + bonus.hpBonus + (ui.ascension || 0) * 4),
@@ -946,14 +982,17 @@ function startDuel(seed, options) {
     trait: persona.trait,
   });
   const stageNotes = [];
-  for (let i = 0; i < stage && state.rival.relics.length < 3; i++) {
-    const rid = pickRelicChoices(state, state.rival)[0];
-    if (rid) {
-      const def = applyRelic(state.rival, rid);
-      if (def) stageNotes.push(state.rivalName + ' brings the relic ' + def.name + ' to the ladder.');
+  // Crowned boss keeps exactly its two createDuel relics (round 33).
+  if (!bossDef || bossDef.trait !== 'crowned') {
+    for (let i = 0; i < stage && state.rival.relics.length < 3; i++) {
+      const rid = pickRelicChoices(state, state.rival)[0];
+      if (rid) {
+        const def = applyRelic(state.rival, rid);
+        if (def) stageNotes.push(state.rivalName + ' brings the relic ' + def.name + ' to the ladder.');
+      }
     }
   }
-  if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP).');
+  if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP): ' + persona.blurb + '. Victory drafts a boss relic.');
   ui.dailyActive = Boolean(opts.daily);
   ui.tipsActive = loadCareer().duels === 0 || params.get('coach') === '1';
   if (opts.carry) {
@@ -1016,6 +1055,7 @@ function startDuel(seed, options) {
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.fuseChoices = null;
+  ui.bossRelicPending = false;
   ui.undoSnapshot = null;
   ui.undoMeta = null;
   ui.discardArmed = false;
@@ -1036,7 +1076,7 @@ function startDuel(seed, options) {
   addLog(state, 'A new duel begins against ' + persona.name + ', ' + persona.title + '.', 'info');
   addLog(state, 'Chain elements, kindle flames, and mind the intent banner.', 'info');
   addLog(state, rivalTaunt(state), 'rival');
-  if (persona.trait === 'greedy') {
+  if (persona.trait === 'greedy' || persona.trait === 'crowned') {
     for (const relicId of state.rival.relics) {
       const def = RELIC_LIBRARY[relicId];
       if (def) stageNotes.push(state.rivalName + ' arrives with the relic ' + def.name + '.');
@@ -1369,10 +1409,10 @@ bindDuelControls({
   onEndTurn: () => { void endPlayerTurn(); },
   onRestart: () => {
     if (ui.ladderContinue) continueLadder();
-    else startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+    else startDuel(freshSeed(), { personaIdx: restartPersonaIdx() });
   },
   onRestartKey: () => {
-    if (ui.started) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+    if (ui.started) startDuel(freshSeed(), { personaIdx: restartPersonaIdx() });
   },
   onCardKey: (index) => {
     if (ui.detail) {
@@ -1420,7 +1460,7 @@ bindDuelControls({
       ui.ladderStage = 0;
       startDuel(freshSeed(), { personaIdx: ui.mode === 'ladder' ? 0 : ui.personaIdx });
     } else if (ui.ladderContinue) continueLadder();
-    else if (state.over) startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+    else if (state.over) startDuel(freshSeed(), { personaIdx: restartPersonaIdx() });
     else { void endPlayerTurn(); }
   },
   onToggleHelp: toggleHelp,
@@ -1437,7 +1477,7 @@ bindDuelControls({
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
     ui.paused = false;
-    startDuel(freshSeed(), { personaIdx: ui.currentPersonaIdx });
+    startDuel(freshSeed(), { personaIdx: restartPersonaIdx() });
   },
   onPauseTitle: pauseToTitle,
 });

@@ -508,7 +508,30 @@ export const RELIC_LIBRARY = {
     text: 'Playing a card with element advantage grants +1 shield.',
     icon: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 12l9 6v12l-9 6-9-6V18z"/>',
   },
+  // Boss relics (round 33): drafted only after beating a loop boss,
+  // never from the normal every-second-round relic draft or the shop.
+  dawnFlask: {
+    id: 'dawnFlask',
+    name: 'Dawn Flask',
+    text: 'Chain plays charge Sun Charge +2 instead of +1.',
+    icon: '<path d="M18 6h12v5l-2 2v6l10 17a5 5 0 0 1-4 7H14a5 5 0 0 1-4-7l10-17v-6l-2-2z"/><circle cx="24" cy="30" r="5" fill="#ffffff"/>',
+  },
+  ashenLedger: {
+    id: 'ashenLedger',
+    name: 'Ledger of Ash',
+    text: 'Ashen Archive and Ash Phoenix deal +1 per 3 cards in your discard.',
+    icon: '<path d="M10 6h26v6H10zM13 18h26v6H13zM16 30h26v6H16z"/>',
+  },
+  briarHeart: {
+    id: 'briarHeart',
+    name: 'Briar Heart',
+    text: 'Your Thorns bite +2 harder.',
+    icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 8l5 5M34 8l-5 5M24 4v6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
+
+// The boss-relic pool: only loop-boss victories draft from these.
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart'];
 
 let nextCardUid = 1;
 
