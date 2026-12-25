@@ -162,6 +162,7 @@ export function cacheElements() {
     deckViewer: byId('deck-viewer'),
     rivalDeckViewer: byId('rival-deck-viewer'),
     continueBtn: byId('continue-btn'),
+    storyProgress: byId('story-progress'),
   };
 }
 

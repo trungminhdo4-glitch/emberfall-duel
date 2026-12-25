@@ -39,6 +39,7 @@ import {
 } from './fx.js';
 import { CARD_LIBRARY, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng } from './cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
+import { bossChapterForStage, chapterForStage, nextBossInfo, storyVictoryForStage } from './story.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -501,14 +502,14 @@ async function finishDuel() {
       ui.ladderContinue = true;
       const next = RIVAL_PERSONAS[ui.ladderStage + 1];
       els.againBtn.textContent = 'Face ' + next.name;
-      els.endSub.textContent = rivalName() + ' falls — you claim the ' + sparkForPersona(state.rivalPersonaId) + '. ' + next.name + ', the next Warden, steps up — deck, foil and relics carry on (healed to 60%).';
+      els.endSub.textContent = rivalName() + ' falls — you claim the ' + sparkForPersona(state.rivalPersonaId) + '. ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' ' + next.name + ', the next Warden, steps up — deck, foil and relics carry on (healed to 60%).';
     } else {
       ui.ladderContinue = true;
       const bossDef = loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length);
       if (bossDef) {
         const next = RIVAL_PERSONAS[(ui.ladderStage + 1) % RIVAL_PERSONAS.length];
         els.againBtn.textContent = 'Face ' + next.name;
-        els.endSub.textContent = rivalName() + ', the loop boss, falls — choose a boss relic to carry into the Gauntlet. ' + next.name + ' steps up next; deck, foil and relics carry on (healed to 60%).';
+        els.endSub.textContent = rivalName() + ', the loop boss, falls — ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' Choose a boss relic to carry into the Gauntlet. ' + next.name + ' steps up next; deck, foil and relics carry on (healed to 60%).';
         const bossChoices = pickBossRelicChoices(state, state.player);
         if (bossChoices.length > 0) {
           ui.bossRelicPending = true;
@@ -993,6 +994,10 @@ function startDuel(seed, options) {
     }
   }
   if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP): ' + persona.blurb + '. Victory drafts a boss relic.');
+  if (ui.mode === 'ladder') {
+    const chapter = bossDef ? bossChapterForStage(stage, RIVAL_PERSONAS.length) : chapterForStage(stage, RIVAL_PERSONAS.length);
+    if (chapter) stageNotes.push(chapter.title + ' — ' + chapter.text);
+  }
   ui.dailyActive = Boolean(opts.daily);
   ui.tipsActive = loadCareer().duels === 0 || params.get('coach') === '1';
   if (opts.carry) {
@@ -1637,6 +1642,30 @@ function dailyStreak(daily) {
   return streak;
 }
 
+// Story progress (round 34): the seven chapters with claimed/fallen
+// state from the career Sparks, the current chapter on a live Ladder,
+// and the next loop boss waiting in the Gauntlet.
+function refreshStoryProgress() {
+  const el = els.storyProgress;
+  if (!el) return;
+  const career = loadCareer();
+  const owned = new Set(career.sparks || []);
+  const liveStage = ui.mode === 'ladder' && ui.started ? ui.ladderStage : -1;
+  const rows = RIVAL_PERSONAS.map((persona, index) => {
+    const chapter = chapterForStage(index, RIVAL_PERSONAS.length);
+    const claimed = owned.has(persona.id);
+    const current = index === liveStage % RIVAL_PERSONAS.length && liveStage >= 0 && liveStage < RIVAL_PERSONAS.length;
+    const stateText = claimed ? 'Spark claimed' : current ? 'you are here' : 'still guarded';
+    return '<div class="story-row' + (claimed ? ' done' : '') + '"><span>' + (chapter ? chapter.title : persona.name) + '</span><small>' + stateText + '</small></div>';
+  });
+  const anchorStage = liveStage >= 0 ? liveStage : Math.max(0, career.bestLadder || 0);
+  const next = nextBossInfo(anchorStage, RIVAL_PERSONAS.length);
+  if (next && next.boss) {
+    rows.push('<div class="story-row next-boss"><span>Next loop boss · ' + next.boss.name + ', ' + next.boss.title + ' (Loop ' + next.loop + ')</span><small>' + next.boss.blurb + '</small></div>');
+  }
+  el.innerHTML = rows.join('');
+}
+
 function refreshSparkGallery() {
   const gallery = document.getElementById('spark-gallery');
   if (!gallery) return;
@@ -1670,6 +1699,7 @@ function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
   refreshSparkGallery();
+  refreshStoryProgress();
   updateCareerStats();
   const career = loadCareer();
   const streak = dailyStreak(career.daily || {});

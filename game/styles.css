@@ -690,6 +690,11 @@ body {
 .spark-cell.got { border-color: #ffcf8f; background: rgba(255, 190, 90, 0.16); color: #ffe6bd; box-shadow: 0 0 10px rgba(255, 180, 80, 0.25); }
 .spark-cell.locked { opacity: 0.55; }
 .deck-viewer span { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+.story-progress { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 14px; font-size: 12.5px; line-height: 1.4; }
+.story-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); }
+.story-row.done { border-color: #ffcf8f; }
+.story-row.next-boss { border-color: #ffd76a; background: rgba(255,215,106,0.14); }
+.story-row small { color: #6d5636; }
 .foil-mark { color: #ffcf8f; }
 .codex-cell.undiscovered { opacity: 0.45; filter: grayscale(1); }
 .codex-cell.undiscovered .codex-name { letter-spacing: 0.2em; }

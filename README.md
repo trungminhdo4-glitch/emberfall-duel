@@ -11,7 +11,7 @@ Odile the Tide Oracle (warded every turn), Sable the Ashen Monk (you
 burn a little more each turn), Ivo the Gear King (arrives with a relic),
 Kael the Storm Herald (+1 energy every turn) or Mira the Hollow Saint
 (+1 energy and +1 card every turn) — in a single duel, the
-date-seeded Daily Duel, or the Ladder: all seven in order with deck, foil
+date-seeded Daily Duel, or the Ladder: all seven in order, each fall opening with its story chapter (who the Warden is and why they guard their Spark) and closing with a victory line as the Emberheart slowly relights, with deck, foil
 and relics kept between falls, a shop
 service between fights (mend, recruit a foil, take a relic, or prune a
 card from your deck), and each later rival stronger — clear the Ladder
