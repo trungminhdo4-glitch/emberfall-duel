@@ -5,7 +5,7 @@
 
 import { CARD_ART, CARD_LIBRARY, RELIC_LIBRARY, SHOP_SERVICES, elementDef } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
-import { RIVAL_PERSONAS } from './rival.js';
+import { RIVAL_PERSONAS, deploymentHint } from './rival.js';
 
 // Render caches: rebuilding a hand every refresh replays its deal-in
 // animation and flickers the table. Each zone rebuilds only when the
@@ -30,6 +30,7 @@ let lastRelicKey = '';
 let lastShopKey = '';
 let lastPruneKey = '';
 let lastFuseKey = '';
+let lastDeployText = null;
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -163,6 +164,7 @@ export function cacheElements() {
     rivalDeckViewer: byId('rival-deck-viewer'),
     continueBtn: byId('continue-btn'),
     storyProgress: byId('story-progress'),
+    deployBar: byId('deploy-bar'),
   };
 }
 
@@ -410,6 +412,16 @@ export function renderAll(els, state, ui) {
     if (ui.tip) els.tipBox.textContent = ui.tip;
   }
 
+  if (els.deployBar) {
+    const hovered = ui.hoverCardUid ? player.hand.find((card) => card.uid === ui.hoverCardUid) : null;
+    const deployText = hovered && ui.started && !state.over ? deploymentHint(state, player, hovered) : '';
+    if (deployText !== lastDeployText) {
+      els.deployBar.hidden = !deployText;
+      if (deployText) els.deployBar.textContent = deployText;
+      lastDeployText = deployText;
+    }
+  }
+
   const playedNow = ui.playerPlayedDisplay || [];
   const chainKey = player.ctx.kindled && state.turn === 'player' && !state.over
     ? 'kindled'
@@ -637,12 +649,9 @@ export function renderAll(els, state, ui) {
     lastFuseKey = '';
   }
 
-  els.root.classList.toggle('rival-bramble', state.rivalPersonaId === 'bramble');
-  els.root.classList.toggle('rival-odile', state.rivalPersonaId === 'odile');
-  els.root.classList.toggle('rival-sable', state.rivalPersonaId === 'sable');
-  els.root.classList.toggle('rival-ivo', state.rivalPersonaId === 'ivo');
-  els.root.classList.toggle('rival-kael', state.rivalPersonaId === 'kael');
-  els.root.classList.toggle('rival-mira', state.rivalPersonaId === 'mira');
+  for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro']) {
+    els.root.classList.toggle('rival-' + rivalId, state.rivalPersonaId === rivalId);
+  }
   if (els.undoBtn) {
     els.undoBtn.disabled = !(ui.undoSnapshot && ui.started && !state.over && state.turn === 'player' && !ui.busy);
   }

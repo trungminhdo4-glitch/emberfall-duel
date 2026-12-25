@@ -80,6 +80,7 @@ const ui = {
   rewardChoices: null,
   relicChoices: null,
   bossRelicPending: false,
+  hoverCardUid: null,
   shopChoices: null,
   pruneChoices: null,
   fuseChoices: null,
@@ -711,6 +712,7 @@ async function playPlayerCard(cardUid) {
     discardHandCard(cardUid);
     return;
   }
+  ui.hoverCardUid = null;
   const before = snapshotState();
   const result = playCard(state, state.player, cardUid);
   if (!result.ok) {
@@ -1492,6 +1494,45 @@ bindHandClicks(els.playerHand, (uid) => {
     return;
   }
   void playPlayerCard(uid);
+});
+// Deployment bar (round 35): hovering or focusing a hand card reads
+// its live cost/preview and sequencing hint in the center column.
+els.playerHand.addEventListener('mouseover', (event) => {
+  const el = event.target.closest('[data-card-uid]');
+  if (!el) return;
+  const uid = el.getAttribute('data-card-uid');
+  if (ui.hoverCardUid !== uid) {
+    ui.hoverCardUid = uid;
+    refresh();
+  }
+});
+els.playerHand.addEventListener('mouseout', (event) => {
+  const el = event.target.closest('[data-card-uid]');
+  if (!el) return;
+  const related = event.relatedTarget;
+  if (related && el.contains(related)) return;
+  if (ui.hoverCardUid === el.getAttribute('data-card-uid')) {
+    ui.hoverCardUid = null;
+    refresh();
+  }
+});
+els.playerHand.addEventListener('focusin', (event) => {
+  const el = event.target.closest('[data-card-uid]');
+  if (!el) return;
+  ui.hoverCardUid = el.getAttribute('data-card-uid');
+  refresh();
+});
+els.playerHand.addEventListener('focusout', () => {
+  if (ui.hoverCardUid) {
+    ui.hoverCardUid = null;
+    refresh();
+  }
+});
+els.playerHand.addEventListener('mouseleave', () => {
+  if (ui.hoverCardUid) {
+    ui.hoverCardUid = null;
+    refresh();
+  }
 });
 els.playerHand.addEventListener('contextmenu', (event) => {
   const el = event.target.closest('[data-card-uid]');

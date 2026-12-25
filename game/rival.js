@@ -5,7 +5,7 @@
 // kindling and counter state, so her turns build combos instead of
 // playing cards in deck order.
 
-import { canPlayCard, elementChainCount, energyForRound, previewCardImpact } from './engine.js';
+import { canPlayCard, effectiveCost, elementChainCount, energyForRound, previewCardImpact } from './engine.js';
 
 // The three duelists of the roster: same table, three different clocks.
 // Bramble the Thorn Knight re-grows a thorn each turn; Odile the Tide
@@ -547,6 +547,45 @@ export function stageRivalBonus(stage, rosterLength) {
   const len = Math.max(1, rosterLength || RIVAL_PERSONAS.length);
   const isBoss = stage >= len && stage % len === len - 1;
   return { hpBonus: stage * 4 + (isBoss ? 8 : 0), isBoss };
+}
+
+// Deployment read for the hover/focus bar (round 35): one line per
+// hand card — its live preview and cost, or the sequencing catch that
+// matters before committing it (kindle first, openers, thorn setups,
+// the Crown tax). Pure: reads state, never mutates.
+const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil'];
+
+export function deploymentHint(state, side, card) {
+  if (!state || !side || !card) return '';
+  const kinds = side.hand.map((held) => held.kind);
+  const cost = effectiveCost(state, side, card);
+  if (!canPlayCard(state, side, card)) {
+    if (card.kind === 'sunfallSigil') return card.name + ' — needs full Sun Charge (' + side.charge + '/3).';
+    if (card.kind === 'ashenPact' && side.hp <= 3) return card.name + ' — needs more than 3 HP.';
+    return card.name + ' — costs ' + cost + ', you have ' + side.energy + ' energy.';
+  }
+  if (FLAME_PAYOFFS.includes(card.kind) && !side.ctx.kindled && kinds.includes('kindling') && card.kind !== 'kindling') {
+    return card.name + ' — Kindle first: Kindling is in hand; play it before this Flame hit.';
+  }
+  if (card.kind === 'burstbloom' && side.ctx.played.length < 2 && side.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, side, held))) {
+    return card.name + ' — cheap plays first: +2 damage for each card already played.';
+  }
+  if ((card.kind === 'glassDagger' || card.kind === 'frostDagger') && side.ctx.played.length > 0) {
+    return card.name + ' — opener bonus gone: it pays most as your first card.';
+  }
+  if ((card.kind === 'thornbloom' || card.kind === 'heartthorn') && side.thorns === 0
+    && side.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch' || held.kind === 'briarwick'))) {
+    return card.name + ' — grow Thorns first, then cash them in.';
+  }
+  if (card.kind === 'counterwave' && !side.wasHitByFoe) {
+    return card.name + ' — no reflect yet (shield only) until they hit you.';
+  }
+  if (card.kind === 'highwater' && side.hand.length < 4) {
+    return card.name + ' — a fuller hand hits harder; this reads ' + side.hand.length + ' now.';
+  }
+  const preview = previewCardImpact(state, side, card);
+  const read = preview ? ' · ' + preview.label + ' ' + preview.amount : '';
+  return card.name + ' — cost ' + cost + read + '.';
 }
 
 export function rivalTaunt(state) {
