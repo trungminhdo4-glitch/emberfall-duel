@@ -62,6 +62,12 @@ export const LOCATIONS = [
   { kind: 'grove-hollow', name: 'Grove Hollow', element: 'grove', text: 'Grove Bloom draws +1 extra; Burstbloom hits +2.' },
   { kind: 'stone-shrine', name: 'Stone Shrine', element: 'stone', text: 'Stone Guard gains +3 shield.' },
   { kind: 'tide-pool', name: 'Tide Pool', element: 'tide', text: 'Tide healing restores +3 more.' },
+  // Second seats per element (round 39): central effects wired through
+  // dealDamage/gainShield and mirrored in the preview wrapper.
+  { kind: 'cinder-stage', name: 'Cinder Stage', element: 'flame', text: 'Flame hits deal +1 more.' },
+  { kind: 'moonlit-tide', name: 'Moonlit Tide', element: 'tide', text: 'Reflections deal +3 more.' },
+  { kind: 'thorn-garden', name: 'Thorn Garden', element: 'grove', text: 'Thorns grow +1 stronger.' },
+  { kind: 'rune-circle', name: 'Rune Circle', element: 'stone', text: 'Stone shield gains +1 more.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -570,10 +576,33 @@ export const RELIC_LIBRARY = {
     text: 'Your Thorns bite +2 harder.',
     icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 8l5 5M34 8l-5 5M24 4v6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  glassTable: {
+    id: 'glassTable',
+    name: 'Glass Table',
+    text: 'Loop mutator: your hits deal +1, but your healing is halved.',
+    icon: '<path d="M24 4l14 14-14 26L10 18z"/><path d="M10 18h28M24 4l-6 14 6 26 6-26" fill="none" stroke="#ffffff" stroke-width="2.5"/>',
+  },
+  emberDebt: {
+    id: 'emberDebt',
+    name: 'Ember Debt',
+    text: 'Loop mutator: +1 energy each turn, but you gain Burning 1 at turn start.',
+    icon: '<circle cx="24" cy="24" r="15"/><path d="M24 15c2 5 7 7 7 12a7 7 0 1 1-14 0c0-3 2-5 3-6 0 2 1 3 2 4-1-3 0-7 2-10z"/>',
+  },
+  ironTithe: {
+    id: 'ironTithe',
+    name: 'Iron Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your shield gains are 2 less.',
+    icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M18 30l12-12M30 30L18 18" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
 export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart'];
+
+// Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
+// on top of the boss relic. Mechanically relics (hasRelic), but the
+// normal draft/shop/rival pools exclude them like boss relics.
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe'];
 
 let nextCardUid = 1;
 

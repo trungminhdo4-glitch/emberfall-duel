@@ -15,6 +15,7 @@ import {
   effectiveCost,
   endTurn,
   pickBossRelicChoices,
+  pickMutatorChoices,
   pickRelicChoices,
   playCard,
   previewCardImpact,
@@ -80,6 +81,7 @@ const ui = {
   rewardChoices: null,
   relicChoices: null,
   bossRelicPending: false,
+  mutatorPending: false,
   hoverCardUid: null,
   shopChoices: null,
   pruneChoices: null,
@@ -435,6 +437,16 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' smolders — you gain Burning 1.', 'rival');
       continue;
     }
+    if (event.type === 'ember-debt') {
+      floatOver(els.playerPortrait, 'EMBER DEBT +1 ENERGY · BURNING', 'bad');
+      addLog(state, 'Ember Debt: +1 energy, and the debt burns you for 1 next turn.', 'bad');
+      continue;
+    }
+    if (event.type === 'iron-tithe') {
+      floatOver(els.playerPortrait, 'IRON TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Iron Tithe: +1 energy this turn.', 'player');
+      continue;
+    }
     if (event.type === 'enrage') {
       floatOver(els.rivalPortrait, 'ENRAGED +1 ENERGY', 'bad');
       addLog(state, rivalName() + ' is ENRAGED below half HP — +1 energy this turn.', 'rival');
@@ -528,6 +540,13 @@ async function finishDuel() {
           ui.bossRelicPending = true;
           ui.relicChoices = bossChoices;
           if (els.relicSub) els.relicSub.textContent = 'A loop boss falls — take one boss relic for the rest of the Gauntlet.';
+        } else {
+          const mutators = pickMutatorChoices(state, state.player);
+          if (mutators.length > 0) {
+            ui.mutatorPending = true;
+            ui.relicChoices = mutators;
+            if (els.relicSub) els.relicSub.textContent = 'The Gauntlet shifts — choose a loop mutator for the rest of the run.';
+          }
         }
       } else {
         els.againBtn.textContent = 'Endless gauntlet…';
@@ -556,11 +575,27 @@ function waitForRelicPick() {
 
 function pickRelic(relicId) {
   if (!ui.relicChoices || !ui.relicChoices.includes(relicId)) return;
+  const wasBossRelic = ui.bossRelicPending;
+  const wasMutator = ui.mutatorPending;
   const def = applyRelic(state.player, relicId);
   ui.relicChoices = null;
   if (def && ui.runSnapshot && !ui.runSnapshot.relics.includes(relicId)) ui.runSnapshot.relics.push(relicId);
   if (def) autosaveRun();
-  if (def && ui.bossRelicPending) ui.bossRelicPending = false;
+  if (def && wasBossRelic) {
+    ui.bossRelicPending = false;
+    // Chain straight into the loop-mutator draft (round 39).
+    const mutators = pickMutatorChoices(state, state.player);
+    if (mutators.length > 0) {
+      ui.relicChoices = mutators;
+      ui.mutatorPending = true;
+      if (els.relicSub) els.relicSub.textContent = 'The Gauntlet shifts — choose a loop mutator for the rest of the run.';
+      addLog(state, 'You take the boss relic ' + def.name + '! The Gauntlet shifts — choose a mutator.', 'good');
+      playSound('draw');
+      refresh();
+      return;
+    }
+  }
+  if (def && wasMutator) ui.mutatorPending = false;
   if (def) addLog(state, 'You take the relic ' + def.name + '!', 'good');
   playSound('draw');
   refresh();
@@ -1075,6 +1110,7 @@ function startDuel(seed, options) {
   ui.pruneChoices = null;
   ui.fuseChoices = null;
   ui.bossRelicPending = false;
+  ui.mutatorPending = false;
   ui.undoSnapshot = null;
   ui.undoMeta = null;
   ui.discardArmed = false;
