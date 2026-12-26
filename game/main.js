@@ -327,6 +327,18 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, (isPlayerSide(foeSide) ? 'You are' : rivalName() + ' is') + ' Burning ' + event.burnTotal + '.', 'bad');
         playSound('burn');
         break;
+      case 'self-burned':
+        floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, 'BURNING +' + event.amount, 'bad');
+        addLog(state, (isPlayerSide(actorSide) ? 'You burn' : rivalName() + ' burns') + ' yourself — Burning ' + event.burnTotal + '.', 'bad');
+        playSound('burn');
+        break;
+      case 'weak-applied':
+        addLog(state, (isPlayerSide(foeSide) ? 'Your' : rivalName() + "'s") + ' next hit is weakened (' + event.amount + ' stack' + (event.amount === 1 ? '' : 's') + ').', 'info');
+        break;
+      case 'weakened':
+        floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount + ' WEAK', 'shield');
+        addLog(state, (isPlayerSide(actorSide) ? 'Your' : rivalName() + "'s") + ' hit is weakened by ' + event.amount + '!', 'info');
+        break;
       case 'shield':
         addLog(state, (isPlayerSide(actorSide) ? 'You gain ' : rivalName() + ' gains ') + event.amount + ' shield.', 'info');
         playSound('shield');
@@ -782,7 +794,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state)[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);

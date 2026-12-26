@@ -5,7 +5,7 @@
 // kindling and counter state, so her turns build combos instead of
 // playing cards in deck order.
 
-import { canPlayCard, effectiveCost, elementChainCount, energyForRound, previewCardImpact } from './engine.js';
+import { canPlayCard, effectiveCost, elementChainCount, energyForRound, opponentOf, previewCardImpact } from './engine.js';
 
 // The three duelists of the roster: same table, three different clocks.
 // Bramble the Thorn Knight re-grows a thorn each turn; Odile the Tide
@@ -262,6 +262,13 @@ function strikeBreakdown(hand, energy, charge, foeBurn) {
       power += 9 + (veiled ? 2 : 0);
       if (veiled) veiled = false;
       spent += cost;
+    } else if (card.kind === 'emberTithe') {
+      power += 3 + (playedElements.includes('flame') ? 2 : 0) + (veiled ? 2 : 0);
+      if (veiled) veiled = false;
+      spent += cost;
+    } else if (card.kind === 'rainbowPrism') {
+      power += 2 + 2 * Math.min(3, new Set(playedElements).size);
+      spent += cost;
     }
     playedElements.push(card.kind === 'kindling' || card.kind === 'cinderVeil' ? 'flame' : card.element);
     if (card.kind === 'kindling') spent += cost;
@@ -278,7 +285,8 @@ export function rivalLethalPower(state) {
   const energy = energyForRound(state.round);
   const breakdown = strikeBreakdown(rival.hand, energy, rival.charge, state.player.burn);
   const spark = energy - breakdown.spent >= 2 ? 3 : 0;
-  return breakdown.power + spark;
+  // A weakened rival's first hit lands 3 softer (round 38).
+  return rival.weak > 0 ? Math.max(0, breakdown.power + spark - 3) : breakdown.power + spark;
 }
 
 export function previewIntent(state) {
@@ -472,6 +480,15 @@ function scoreRivalCard(state, card) {
       return rival.ctx.played.length >= 1 ? 17 : 5;
     case 'sunfallSigil':
       return 30 + previewAmount * 2 - sequencingPenalty;
+    case 'emberTithe':
+      return 14 + previewAmount * 3 + bias - sequencingPenalty;
+    case 'rainbowPrism': {
+      const prismWaiting = rival.ctx.played.length < 2
+        && rival.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, rival, held));
+      return 12 + previewAmount * 3 + bias - (!lethalNow && prismWaiting ? 8 : 0);
+    }
+    // dullmist has no rival branch: the rival draft excludes it
+    // (player-only weakening in v1, like fusion).
     default:
       return 5;
   }
@@ -582,6 +599,17 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'highwater' && side.hand.length < 4) {
     return card.name + ' — a fuller hand hits harder; this reads ' + side.hand.length + ' now.';
+  }
+  if (card.kind === 'dullmist') {
+    const foe = opponentOf(state, side);
+    if (foe && foe.weak >= 2) return card.name + ' — already weakened twice; stacks cap at 2.';
+    return card.name + ' — weakens their next hit by 3 (spent on that hit).';
+  }
+  if (card.kind === 'emberTithe' && side.burn === 0) {
+    return card.name + ' — no self-Burning yet: this hit is plain 3, then you burn 2.';
+  }
+  if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
+    return card.name + ' — nothing played yet: element variety feeds it, play it late.';
   }
   const preview = previewCardImpact(state, side, card);
   const read = preview ? ' · ' + preview.label + ' ' + preview.amount : '';

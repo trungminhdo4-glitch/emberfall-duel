@@ -24,6 +24,7 @@ function freshSide(name) {
     shield: 0,
     burn: 0,
     thorns: 0,
+    weak: 0,
     relics: [],
     charge: 0,
     powerUsed: false,
@@ -157,7 +158,7 @@ export function elementChainCount(side, elementKey) {
 // number the hand badge shows, so a play reads as a decision before it is
 // made. Mirrors the playCard formulas; playCard stays authoritative and
 // nothing here mutates state.
-export function previewCardImpact(state, side, card) {
+function previewCardImpactBase(state, side, card) {
   const foe = opponentOf(state, side);
   const chainCount = elementChainCount(side, card.element);
   const kindledBonus = card.element === 'flame' && side.ctx.kindled && card.kind !== 'kindling';
@@ -247,12 +248,41 @@ export function previewCardImpact(state, side, card) {
       return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'frostDagger':
       return { label: 'HITS', amount: 2 + (playedBefore === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'dullmist':
+      return { label: 'HITS', amount: 1 + (hasAdvantage ? 2 : 0) };
+    case 'emberTithe':
+      return { label: 'HITS', amount: 3 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'rainbowPrism': {
+      const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
+      return { label: 'HITS', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    }
     default:
       return null;
   }
 }
 
+// Preview wrapper (rounds 38–39): the switch above reads the card's
+// own formula; shared hit modifiers that playCard applies inside
+// dealDamage/gainShield are mirrored here so badge == actual always.
+export function previewCardImpact(state, side, card) {
+  const base = previewCardImpactBase(state, side, card);
+  if (!base) return null;
+  let amount = base.amount;
+  if ((base.label === 'HITS' || base.label === 'REFLECTS') && side.weak > 0) {
+    amount = Math.max(0, amount - 3);
+  }
+  return amount === base.amount ? base : { label: base.label, amount };
+}
+
 function dealDamage(attacker, defender, amount, events, sourceKind) {
+  // Weakened next hit (round 38): spent on the first damaging hit the
+  // weakened side deals, even if the cut swallows it whole.
+  if (attacker.weak > 0 && amount > 0) {
+    const cut = Math.min(3, amount);
+    amount -= cut;
+    attacker.weak -= 1;
+    events.push({ type: 'weakened', sourceKind, amount: cut, weakLeft: attacker.weak });
+  }
   if (amount <= 0) return;
   const blocked = Math.min(defender.shield, amount);
   defender.shield -= blocked;
@@ -628,6 +658,25 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, amount, events, card.kind);
       break;
     }
+    case 'dullmist': {
+      dealDamage(side, foe, 1 + (hasAdvantage ? 2 : 0), events, card.kind);
+      foe.weak = Math.min(2, (foe.weak || 0) + 1);
+      events.push({ type: 'weak-applied', sourceKind: card.kind, amount: foe.weak });
+      break;
+    }
+    case 'emberTithe': {
+      const amount = 3 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      side.burn += 2;
+      events.push({ type: 'self-burned', sourceKind: card.kind, amount: 2, burnTotal: side.burn });
+      break;
+    }
+    case 'rainbowPrism': {
+      const distinct = new Set(side.ctx.played.slice(0, playedBeforeThisTurn).map((played) => played.element)).size;
+      const amount = 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind);
+      break;
+    }
     default:
       break;
   }
@@ -654,10 +703,11 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism'];
 
-export function draftChoices(state) {
-  const pool = [...REWARD_KINDS];
+export function draftChoices(state, excludeKinds) {
+  const excluded = new Set(excludeKinds || []);
+  const pool = REWARD_KINDS.filter((kind) => !excluded.has(kind));
   const choices = [];
   for (let i = 0; i < 3; i++) {
     const index = Math.floor(state.rng() * pool.length);

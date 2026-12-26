@@ -358,6 +358,30 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['glassDagger', 'frostSnare'],
   },
+  // New verbs (round 38): draft-only kinds (in REWARD_KINDS, never in
+  // the base 52). Dulling Mist is player-only in v1 — the rival draft
+  // excludes it (main.js), like fusion — so no rival scoring branch.
+  dullmist: {
+    kind: 'dullmist',
+    name: 'Dulling Mist',
+    element: 'tide',
+    cost: 1,
+    text: "Deal 1 and weaken them: their next hit deals 3 less. Stacks to 2; each weakened hit spends one stack.",
+  },
+  emberTithe: {
+    kind: 'emberTithe',
+    name: 'Ember Tithe',
+    element: 'flame',
+    cost: 1,
+    text: 'Deal 3, plus 2 for each Burning stack on YOU (max +6 more). Then set yourself Burning 2. Chain: +2 if a Flame card came first.',
+  },
+  rainbowPrism: {
+    kind: 'rainbowPrism',
+    name: 'Rainbow Prism',
+    element: 'grove',
+    cost: 1,
+    text: 'Deal 2, plus 2 for each different element you played this turn (max +6 more).',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -403,6 +427,9 @@ export const CARD_ART = {
   stonewallAnchor: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M15 30h18M24 14v16" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   briarwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
   frostDagger: '<path d="M38 4L16 24l5 5L38 10z"/><path d="M14 26l8 2-4 8zM6 40l4-4M10 44l4-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  dullmist: '<path d="M6 18c6-6 12-6 18 0s12 6 18 0M6 28c6-6 12-6 18 0s12 6 18 0M6 38c6-6 12-6 18 0s12 6 18 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="10" r="4"/>',
+  emberTithe: '<circle cx="24" cy="24" r="15"/><path d="M24 15c2 5 7 7 7 12a7 7 0 1 1-14 0c0-3 2-5 3-6 0 2 1 3 2 4-1-3 0-7 2-10z"/>',
+  rainbowPrism: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 20l14 6M17 28l16 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
