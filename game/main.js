@@ -9,6 +9,7 @@ import {
   applyDraftChoice,
   applyRelic,
   beginTurn,
+  canPlayCard,
   createDuel,
   draftChoices,
   drawCards,
@@ -97,6 +98,7 @@ const ui = {
   turnTimeLeft: null,
   mulligan: null,
   discardArmed: false,
+  discardCostUid: null,
   discardUsed: false,
   handSort: 'draw',
   undoMeta: null,
@@ -323,6 +325,9 @@ function describeEvents(actorSide, foeSide, events) {
           floatOver(isPlayerSide(foeSide) ? els.playerPortrait : els.rivalPortrait, event.blocked + ' blocked', 'shield');
           playSound('shield');
         }
+        break;
+      case 'discard-cost':
+        addLog(state, (isPlayerSide(actorSide) ? 'You discard ' : rivalName() + ' discards ') + event.cardName + ' (cost ' + event.amount + ').', 'info');
         break;
       case 'reflected':
         addLog(state, 'Counterwave bites back for ' + event.amount + '!', 'info');
@@ -740,6 +745,7 @@ async function playHeroPower() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.rewardChoices) return;
   if (ui.mulligan) ui.mulligan = null;
   ui.discardArmed = false;
+  ui.discardCostUid = null;
   const before = snapshotState();
   const result = useHeroPower(state, state.player);
   if (!result.ok) {
@@ -764,12 +770,47 @@ async function playPlayerCard(cardUid) {
     discardHandCard(cardUid);
     return;
   }
+  // Ember Cut (round 44): first click arms the discard pick (no
+  // number is shown until a specific card is chosen — render shows
+  // CUT badges per candidate); clicking a hand card then plays it
+  // discarding that card, clicking Ember Cut again cancels.
+  let discardUid = null;
+  if (ui.discardCostUid) {
+    if (cardUid === ui.discardCostUid) {
+      ui.discardCostUid = null;
+      refresh();
+      return;
+    }
+    discardUid = cardUid;
+    cardUid = ui.discardCostUid;
+    ui.discardCostUid = null;
+  } else {
+    const held = state.player.hand.find((heldCard) => heldCard.uid === cardUid);
+    if (held && held.kind === 'emberCut') {
+      if (!state.player.hand.some((other) => other.uid !== cardUid)) {
+        shakeElement(els.playerHand);
+        addLog(state, 'Ember Cut needs another card to discard.', 'bad');
+        refresh();
+        return;
+      }
+      if (!canPlayCard(state, state.player, held)) {
+        shakeElement(els.playerHand);
+        addLog(state, 'Not enough energy for that card.', 'bad');
+        refresh();
+        return;
+      }
+      ui.discardCostUid = cardUid;
+      addLog(state, 'Ember Cut: pick a card to discard (click it again to cancel).', 'info');
+      refresh();
+      return;
+    }
+  }
   ui.hoverCardUid = null;
   const before = snapshotState();
-  const result = playCard(state, state.player, cardUid);
+  const result = playCard(state, state.player, cardUid, discardUid);
   if (!result.ok) {
     shakeElement(els.playerHand);
-    addLog(state, 'Not enough energy for that card.', 'bad');
+    addLog(state, result.reason === 'needs-discard' ? 'Ember Cut needs another card to discard.' : 'Not enough energy for that card.', 'bad');
     refresh();
     return;
   }
@@ -834,7 +875,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
@@ -878,6 +919,7 @@ async function endPlayerTurn() {
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player') return;
   ui.mulligan = null;
   ui.discardArmed = false;
+  ui.discardCostUid = null;
   clearTurnTimer();
   ui.undoSnapshot = null;
   ui.undoMeta = null;

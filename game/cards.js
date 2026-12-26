@@ -388,6 +388,16 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Hit 2 +2/element played (max +6).',
   },
+  // Discard-as-cost (round 44): draft-only like the round-38 verbs.
+  // Playing it discards another hand card; the hit is 3 + that card's
+  // cost. The rival draft excludes it (main.js), so no rival scoring.
+  emberCut: {
+    kind: 'emberCut',
+    name: 'Ember Cut',
+    element: 'flame',
+    cost: 1,
+    text: 'Discard 1: hit 3 + its cost.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -436,6 +446,7 @@ export const CARD_ART = {
   dullmist: '<path d="M6 18c6-6 12-6 18 0s12 6 18 0M6 28c6-6 12-6 18 0s12 6 18 0M6 38c6-6 12-6 18 0s12 6 18 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="10" r="4"/>',
   emberTithe: '<circle cx="24" cy="24" r="15"/><path d="M24 15c2 5 7 7 7 12a7 7 0 1 1-14 0c0-3 2-5 3-6 0 2 1 3 2 4-1-3 0-7 2-10z"/>',
   rainbowPrism: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 20l14 6M17 28l16 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+  emberCut: '<path d="M14 10l26 26M40 10L14 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/>',
 };
 
 const DECK_COUNTS = {
@@ -520,7 +531,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the

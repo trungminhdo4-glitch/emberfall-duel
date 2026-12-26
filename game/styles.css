@@ -368,6 +368,8 @@ body {
 .badge-impact { background: #b3541e; box-shadow: inset 0 0 0 1px rgba(255, 230, 180, 0.55); }
 .badge-up { background: #8a5f08; box-shadow: inset 0 0 0 1px rgba(255, 230, 180, 0.7); }
 .up-mark { color: #8a5f08; }
+.hand-card.cut-armed { outline: 3px solid #e4572e; outline-offset: 2px; }
+.hand-card.cut-target { outline: 2px dashed #c9962e; outline-offset: 2px; }
 .card-face.foil {
   background:
     linear-gradient(135deg, rgba(255, 220, 140, 0.6), rgba(255, 255, 255, 0) 42%, rgba(255, 200, 90, 0.45)),

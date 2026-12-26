@@ -131,6 +131,8 @@ export function effectiveCost(state, side, card) {
 export function canPlayCard(state, side, card) {
   if (card.kind === 'sunfallSigil' && side.charge < 3) return false;
   if (card.kind === 'ashenPact' && side.hp <= 3) return false;
+  // Ember Cut (round 44) always needs another hand card to discard.
+  if (card.kind === 'emberCut' && !side.hand.some((held) => held.uid !== card.uid)) return false;
   return side.energy >= effectiveCost(state, side, card);
 }
 
@@ -158,7 +160,7 @@ export function elementChainCount(side, elementKey) {
 // number the hand badge shows, so a play reads as a decision before it is
 // made. Mirrors the playCard formulas; playCard stays authoritative and
 // nothing here mutates state.
-function previewCardImpactBase(state, side, card) {
+function previewCardImpactBase(state, side, card, discardCard) {
   const foe = opponentOf(state, side);
   const chainCount = elementChainCount(side, card.element);
   const kindledBonus = card.element === 'flame' && side.ctx.kindled && card.kind !== 'kindling';
@@ -256,6 +258,11 @@ function previewCardImpactBase(state, side, card) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: 'HITS', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     }
+    case 'emberCut':
+      // Round 44 discard-as-cost: NO number without a chosen card to
+      // discard — the preview never guesses the player's throw. With
+      // a specific discardCard it is exact (wrapper mods still apply).
+      return discardCard ? { label: 'HITS', amount: 3 + discardCard.cost } : null;
     default:
       return null;
   }
@@ -264,8 +271,8 @@ function previewCardImpactBase(state, side, card) {
 // Preview wrapper (rounds 38–39): the switch above reads the card's
 // own formula; shared hit modifiers that playCard applies inside
 // dealDamage/gainShield are mirrored here so badge == actual always.
-export function previewCardImpact(state, side, card) {
-  const base = previewCardImpactBase(state, side, card);
+export function previewCardImpact(state, side, card, discardCard) {
+  const base = previewCardImpactBase(state, side, card, discardCard);
   if (!base) return null;
   let amount = base.amount;
   const locKind = state && state.location ? state.location.kind : '';
@@ -375,7 +382,7 @@ function checkDuelEnd(state, attacker, defender) {
   }
 }
 
-export function playCard(state, side, cardUid) {
+export function playCard(state, side, cardUid, discardUid) {
   const foe = opponentOf(state, side);
   const events = [];
   const handIndex = side.hand.findIndex((card) => card.uid === cardUid);
@@ -384,6 +391,11 @@ export function playCard(state, side, cardUid) {
   const cost = effectiveCost(state, side, card);
   if (side.energy < cost) return { ok: false, reason: 'not-enough-energy', events };
   if (card.kind === 'ashenPact' && side.hp <= 3) return { ok: false, reason: 'too-weak', events };
+  // Ember Cut (round 44): a distinct other hand card must be named
+  // as the discard cost before any energy is spent or card moved.
+  if (card.kind === 'emberCut' && (!discardUid || discardUid === cardUid || !side.hand.some((held) => held.uid === discardUid))) {
+    return { ok: false, reason: 'needs-discard', events };
+  }
 
   const playedBeforeThisTurn = side.ctx.played.length;
   const chainCount = elementChainCount(side, card.element);
@@ -712,6 +724,16 @@ export function playCard(state, side, cardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
+    case 'emberCut': {
+      // Validated above: discardUid names another hand card. It moves
+      // to the discard pile (counts it read were frozen before play).
+      const fodderIndex = side.hand.findIndex((held) => held.uid === discardUid);
+      const [fodder] = side.hand.splice(fodderIndex, 1);
+      side.discard.push(fodder);
+      events.push({ type: 'discard-cost', sourceKind: card.kind, amount: fodder.cost, cardName: fodder.name });
+      dealDamage(side, foe, 3 + fodder.cost, events, card.kind, state, card.up ? 1 : 0);
+      break;
+    }
     default:
       break;
   }
@@ -738,7 +760,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

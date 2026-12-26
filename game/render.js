@@ -389,9 +389,11 @@ export function renderAll(els, state, ui) {
     state.over ? 1 : 0,
     player.ctx.played.map((played) => played.element).join(','),
     (player.relics || []).join(','),
+    ui.discardCostUid || '',
   ].join('|');
   if (handKey !== lastHandKey) {
   const previouslyDealt = lastHandUids;
+  const cutCard = ui.discardCostUid ? player.hand.find((held) => held.uid === ui.discardCostUid) : null;
   els.playerHand.innerHTML = displayHand
     .map((card, index) => {
       const effCost = effectiveCost(state, player, card);
@@ -404,6 +406,8 @@ export function renderAll(els, state, ui) {
       if (playable) classes += ' playable';
       else if (ui.started && !state.over) classes += ' unaffordable';
       const counterReady = card.kind === 'counterwave' && player.wasHitByFoe;
+      if (cutCard && card.uid === cutCard.uid) classes += ' cut-armed';
+      else if (cutCard) classes += ' cut-target';
       if (card.kind === 'sunfallSigil' && player.charge >= 3 && ui.started) classes += ' sun-ready';
       if (ui.mulligan && ui.mulligan.picks.has(card.uid)) classes += ' mulligan-picked';
       return (
@@ -412,7 +416,13 @@ export function renderAll(els, state, ui) {
         'aria-label="Play ' + card.name + '">' +
         cardHtml(card, {
           effectiveCost: effCost,
-          impact: ui.started && !state.over ? previewCardImpact(state, player, card) : null,
+          impact: !ui.started || state.over ? null
+            : cutCard && card.uid !== cutCard.uid
+              // Round 44: while Ember Cut is armed, each candidate shows
+              // the exact CUT number for discarding THAT card — the
+              // only place its damage is previewed (never guessed).
+              ? { label: 'CUT', amount: (previewCardImpact(state, player, cutCard, card) || { amount: 0 }).amount }
+              : previewCardImpact(state, player, card),
           chainCount: ui.started && card.kind !== 'sunfallSigil' ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
           counterReady,
@@ -511,7 +521,12 @@ export function renderAll(els, state, ui) {
 
   if (els.deployBar) {
     const hovered = ui.hoverCardUid ? player.hand.find((card) => card.uid === ui.hoverCardUid) : null;
-    const deployText = hovered && ui.started && !state.over ? deploymentHint(state, player, hovered) : '';
+    let deployText = hovered && ui.started && !state.over ? deploymentHint(state, player, hovered) : '';
+    if (deployText && ui.discardCostUid && hovered && hovered.uid !== ui.discardCostUid) {
+      const armedCut = player.hand.find((card) => card.uid === ui.discardCostUid);
+      const projected = armedCut ? previewCardImpact(state, player, armedCut, hovered) : null;
+      if (projected) deployText = 'Ember Cut · discard ' + hovered.name + ' → ' + projected.label + ' ' + projected.amount + '.';
+    }
     if (deployText !== lastDeployText) {
       els.deployBar.hidden = !deployText;
       if (deployText) els.deployBar.textContent = deployText;

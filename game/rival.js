@@ -487,8 +487,9 @@ function scoreRivalCard(state, card) {
         && rival.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, rival, held));
       return 12 + previewAmount * 3 + bias - (!lethalNow && prismWaiting ? 8 : 0);
     }
-    // dullmist has no rival branch: the rival draft excludes it
-    // (player-only weakening in v1, like fusion).
+    // dullmist/emberCut have no rival branch: the rival draft
+    // excludes both (player-only weakening / needs a chosen discard
+    // in v1, like fusion).
     default:
       return 5;
   }
@@ -607,6 +608,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'emberTithe' && side.burn === 0) {
     return card.name + ' - no self-Burning yet (plain hit).';
+  }
+  if (card.kind === 'emberCut') {
+    return card.name + ' - discard 1 first: hit 3 + its cost.';
   }
   if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
     return card.name + ' - play it late (variety feeds it).';
