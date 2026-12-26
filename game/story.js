@@ -10,47 +10,47 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 export const WARDEN_STORY = {
   vesper: {
-    intro: 'Vesper lit the first Spark of the thaw and has guarded it ever since — the Emberheart dims a little more each year she keeps it.',
-    victory: 'The Ember Spark flares free. Somewhere below the table, the Emberheart remembers your name.',
+    intro: 'Vesper lit the first Spark — and still guards it.',
+    victory: 'Ember Spark freed. The Emberheart stirs.',
   },
   bramble: {
-    intro: 'Bramble grew the Briar Court around the Thorn Spark and lets no one through the hedge without paying in cuts.',
-    victory: 'The hedge opens. The Thorn Spark flowers at last — and does not bite the hand that freed it.',
+    intro: 'Bramble grew a hedge of thorns around his Spark.',
+    victory: 'The hedge blooms open. Thorn Spark freed.',
   },
   odile: {
-    intro: 'Odile foresaw every challenger who would come for the Tide Spark. She poured anyway, that they might arrive.',
-    victory: 'The tide returns what it borrowed. The Tide Spark runs clear again.',
+    intro: 'Odile foresaw you — and poured the tide anyway.',
+    victory: 'Tide Spark runs clear again.',
   },
   sable: {
-    intro: 'Sable tends the Ash Spark in silence, teaching the fire to want less. Less, he says, is the whole lesson.',
-    victory: 'The ash settles. In the stillness, the Ash Spark breathes — unhurried, unburned.',
+    intro: 'Sable teaches fire to want less. Less is the lesson.',
+    victory: 'Ash settles. Ash Spark breathes, unburned.',
   },
   ivo: {
-    intro: 'Ivo wound the Gear Spark into his clocks and crowns alike. Every tick of his kingdom says: later, later, never.',
-    victory: 'The clock stops mid-tick. The Gear Spark spins free, owing no one an hour.',
+    intro: 'Ivo wound his Spark into clocks and crowns.',
+    victory: 'Clock stopped. Gear Spark spins free.',
   },
   kael: {
-    intro: 'Kael heralds the Storm Spark by arriving first to every fight. Thunder, he insists, is just applause with weather.',
-    victory: 'The storm crowns its herald defeated. The Storm Spark crackles — applause, at last, for you.',
+    intro: 'Kael arrives first to every fight. Thunder is applause.',
+    victory: 'Storm herald down. Storm Spark crackles for you.',
   },
   mira: {
-    intro: 'Mira feasts beside the Hollow Spark, hungry for turns themselves. Bring her your brightest round; she has never refused one.',
-    victory: 'The chalice empties. The Hollow Spark fills — with light, not appetite. The Emberheart blazes: all seven Sparks are yours.',
+    intro: 'Mira feasts on turns themselves. Bring your brightest.',
+    victory: 'Hollow Spark fills with light. Emberheart blazes!',
   },
 };
 
 export const BOSS_STORY = {
   maela: {
-    intro: 'Beyond the seventh fall, the Gauntlet wakes wardens of its own. Maela kept the old fires burning through every loop — wound her past half, and she burns twice as bright.',
-    victory: 'Maela bows to the ash she taught. The Gauntlet loosens its first knot.',
+    intro: 'Maela kept the old fires burning. Below half HP she burns twice as bright.',
+    victory: 'Maela bows to ash. First Gauntlet knot loosens.',
   },
   mirren: {
-    intro: 'Mirren fights with your own reflection. Match her last element and she steps through it stronger — change the element, change the ending.',
-    victory: 'The mirror cracks along your first move. Mirren steps out of the way — and out of the glass.',
+    intro: 'Mirren mirrors you. Match her element and she grows stronger.',
+    victory: 'Mirror cracked. Mirren steps aside.',
   },
   varro: {
-    intro: 'Varro stole the Emberheart’s crown in an early loop and never gave it back. His tax falls on every opening card you play.',
-    victory: 'The crown rolls off the table and comes to rest at your feet. Varro keeps the smile. You keep the road.',
+    intro: 'Varro stole the crown. His tax: your first card costs +1.',
+    victory: 'Crown at your feet. You keep the road.',
   },
 };
 

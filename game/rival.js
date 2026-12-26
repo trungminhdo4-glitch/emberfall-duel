@@ -302,7 +302,7 @@ export function previewIntent(state) {
   if (rivalStrike >= player.hp + player.shield && rivalStrike > 0) {
     return {
       kind: 'lethal',
-      text: rivalName + ' can finish you this turn — guard or counter now!',
+      text: rivalName + ' can finish you - guard now!',
     };
   }
   // Loop-boss traits stay readable in the banner (round 33), below the
@@ -310,59 +310,59 @@ export function previewIntent(state) {
   if (state.rivalTrait === 'enrage' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
     return {
       kind: 'enrage',
-      text: rivalName + ' is ENRAGED below half HP — +1 energy every turn. Finish it fast!',
+      text: rivalName + ' ENRAGED (<half HP): +1 energy!',
     };
   }
   if (state.rivalTrait === 'mirror' && rival.lastPlayedElement && rival.lastPlayedElement === player.lastPlayedElement) {
     const cap = rival.lastPlayedElement.charAt(0).toUpperCase() + rival.lastPlayedElement.slice(1);
     return {
       kind: 'mirror',
-      text: rivalName + ' mirrors your ' + cap + ' — +1 energy and +2 shield this turn. Change element!',
+      text: rivalName + ' mirrors ' + cap + '! Change element!',
     };
   }
   if (state.rivalTrait === 'crowned') {
     return {
       kind: 'crowned',
-      text: rivalName + ' wears the Crown — your first card each turn costs +1.',
+      text: rivalName + ': your first card +1◆.',
     };
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {
       kind: 'mend',
-      text: rivalName + ' is hurt and eyeing a mend. Press them now!',
+      text: rivalName + ' hurt — eyeing mend. Press!',
     };
   }
   if (rival.wasHitByFoe && rivalKinds.includes('counterwave')) {
     return {
       kind: 'counter',
-      text: 'Your hit stung ' + rivalName + ' — Counterwave is ready to bite back.',
+      text: 'Counterwave ready vs ' + rivalName + '.',
     };
   }
   if (playerStrike >= rival.hp + rival.shield - 3 && (rivalKinds.includes('stoneGuard') || rivalKinds.includes('counterwave'))) {
     return {
       kind: 'guard',
-      text: 'You hit hard — ' + rivalName + ' braces behind Stone.',
+      text: 'You hit hard — ' + rivalName + ' braces.',
     };
   }
   if (rivalKinds.includes('kindling') && (rivalKinds.includes('emberSnap') || rivalKinds.includes('phoenixSigil') || rivalKinds.includes('cinderWaltz') || rivalKinds.includes('ashenArchive'))) {
     return {
       kind: 'gather',
-      text: rivalName + ' is kindling a Flame chain. It will hurt.',
+      text: rivalName + ' kindles Flame!',
     };
   }
   if (rival.burn >= 3) {
     return {
       kind: 'burning',
-      text: rivalName + ' is burning — a Tide Mend would save them.',
+      text: rivalName + ' burning — Mend saves?',
     };
   }
   if (rivalStrike > 0) {
     return {
       kind: 'strike',
-      text: rivalName + ' weighs a strike for about ' + rivalStrike + '.',
+      text: rivalName + ' strike ≈' + rivalStrike + '.',
     };
   }
-  return { kind: 'waiting', text: rivalName + ' watches and waits.' };
+  return { kind: 'waiting', text: rivalName + ' waits.' };
 }
 
 function scoreRivalCard(state, card) {
@@ -577,43 +577,43 @@ export function deploymentHint(state, side, card) {
   const kinds = side.hand.map((held) => held.kind);
   const cost = effectiveCost(state, side, card);
   if (!canPlayCard(state, side, card)) {
-    if (card.kind === 'sunfallSigil') return card.name + ' — needs full Sun Charge (' + side.charge + '/3).';
-    if (card.kind === 'ashenPact' && side.hp <= 3) return card.name + ' — needs more than 3 HP.';
-    return card.name + ' — costs ' + cost + ', you have ' + side.energy + ' energy.';
+    if (card.kind === 'sunfallSigil') return card.name + ' - Sun ' + side.charge + '/3 needed.';
+    if (card.kind === 'ashenPact' && side.hp <= 3) return card.name + ' - needs >3 HP.';
+    return card.name + ' - needs ' + cost + '◆ (have ' + side.energy + ').';
   }
   if (FLAME_PAYOFFS.includes(card.kind) && !side.ctx.kindled && kinds.includes('kindling') && card.kind !== 'kindling') {
-    return card.name + ' — Kindle first: Kindling is in hand; play it before this Flame hit.';
+    return card.name + ' - Kindle first!';
   }
   if (card.kind === 'burstbloom' && side.ctx.played.length < 2 && side.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, side, held))) {
-    return card.name + ' — cheap plays first: +2 damage for each card already played.';
+    return card.name + ' - cheap plays first (+2 each)!';
   }
   if ((card.kind === 'glassDagger' || card.kind === 'frostDagger') && side.ctx.played.length > 0) {
-    return card.name + ' — opener bonus gone: it pays most as your first card.';
+    return card.name + ' - opener bonus gone.';
   }
   if ((card.kind === 'thornbloom' || card.kind === 'heartthorn') && side.thorns === 0
     && side.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch' || held.kind === 'briarwick'))) {
-    return card.name + ' — grow Thorns first, then cash them in.';
+    return card.name + ' - grow Thorns first!';
   }
   if (card.kind === 'counterwave' && !side.wasHitByFoe) {
-    return card.name + ' — no reflect yet (shield only) until they hit you.';
+    return card.name + ' - no reflect yet (shield).';
   }
   if (card.kind === 'highwater' && side.hand.length < 4) {
-    return card.name + ' — a fuller hand hits harder; this reads ' + side.hand.length + ' now.';
+    return card.name + ' - fuller hand = harder (' + side.hand.length + ').';
   }
   if (card.kind === 'dullmist') {
     const foe = opponentOf(state, side);
-    if (foe && foe.weak >= 2) return card.name + ' — already weakened twice; stacks cap at 2.';
-    return card.name + ' — weakens their next hit by 3 (spent on that hit).';
+    if (foe && foe.weak >= 2) return card.name + ' - weakened ×2 (cap at 2).';
+    return card.name + ' - next foe hit −3.';
   }
   if (card.kind === 'emberTithe' && side.burn === 0) {
-    return card.name + ' — no self-Burning yet: this hit is plain 3, then you burn 2.';
+    return card.name + ' - no self-Burning yet (plain hit).';
   }
   if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
-    return card.name + ' — nothing played yet: element variety feeds it, play it late.';
+    return card.name + ' - play it late (variety feeds it).';
   }
   const preview = previewCardImpact(state, side, card);
   const read = preview ? ' · ' + preview.label + ' ' + preview.amount : '';
-  return card.name + ' — cost ' + cost + read + '.';
+  return card.name + ' - ◆' + cost + read + '.';
 }
 
 export function rivalTaunt(state) {

@@ -527,14 +527,14 @@ async function finishDuel() {
       ui.ladderContinue = true;
       const next = RIVAL_PERSONAS[ui.ladderStage + 1];
       els.againBtn.textContent = 'Face ' + next.name;
-      els.endSub.textContent = rivalName() + ' falls — you claim the ' + sparkForPersona(state.rivalPersonaId) + '. ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' ' + next.name + ', the next Warden, steps up — deck, foil and relics carry on (healed to 60%).';
+      els.endSub.textContent = rivalName() + ' falls! ' + sparkForPersona(state.rivalPersonaId) + ' claimed. ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' Next: ' + next.name + ' (60% HP).';
     } else {
       ui.ladderContinue = true;
       const bossDef = loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length);
       if (bossDef) {
         const next = RIVAL_PERSONAS[(ui.ladderStage + 1) % RIVAL_PERSONAS.length];
         els.againBtn.textContent = 'Face ' + next.name;
-        els.endSub.textContent = rivalName() + ', the loop boss, falls — ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' Choose a boss relic to carry into the Gauntlet. ' + next.name + ' steps up next; deck, foil and relics carry on (healed to 60%).';
+        els.endSub.textContent = rivalName() + ' falls! ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' Pick a boss relic, then a mutator. Next: ' + next.name + '.';
         const bossChoices = pickBossRelicChoices(state, state.player);
         if (bossChoices.length > 0) {
           ui.bossRelicPending = true;
@@ -550,11 +550,11 @@ async function finishDuel() {
         }
       } else {
         els.againBtn.textContent = 'Endless gauntlet…';
-        els.endSub.textContent = 'The Emberheart blazes — the Rite of ' + RIVAL_PERSONAS.length + ' Sparks is complete. Face the Wardens again in the Gauntlet, stronger each loop.';
+        els.endSub.textContent = 'Emberheart blazes! Gauntlet loops — stronger each time.';
       }
     }
   } else if (ui.mode === 'ladder') {
-    els.endSub.textContent = 'The ladder claims you — ' + (ui.ladderStage > 0 ? 'you bested ' + ui.ladderStage + (ui.ladderStage > 1 ? ' rivals' : ' rival') + ' before falling to ' + rivalName() + '.' : 'the first rival stands tall.');
+    els.endSub.textContent = 'Ladder over: ' + ui.ladderStage + ' down. Fell to ' + rivalName() + '.';
   }
   refresh();
 }
