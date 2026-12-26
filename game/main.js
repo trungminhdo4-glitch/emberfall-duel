@@ -41,6 +41,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from './cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
 import { bossChapterForStage, chapterForStage, nextBossInfo, storyVictoryForStage } from './story.js';
+import { achievementsForCareer, normalizeCareer } from './career.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -482,6 +483,9 @@ async function finishDuel() {
     if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) {
       career.ladderClears += 1;
       career.bestAscensionClear = Math.max(career.bestAscensionClear || 0, ui.ascension || 0);
+    }
+    if (ui.mode === 'ladder' && loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length)) {
+      career.bossWins = (career.bossWins || 0) + 1;
     }
     if (ui.mode === 'ladder') {
       career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
@@ -1929,9 +1933,11 @@ function loadCareer() {
   if (careerCache) return careerCache;
   try {
     const raw = JSON.parse(window.localStorage.getItem('emberfall-career') || '{}');
-    careerCache = { duels: raw.duels || 0, wins: raw.wins || 0, ladderClears: raw.ladderClears || 0, bestLadder: raw.bestLadder || 0, bestAscensionClear: raw.bestAscensionClear || 0, sparks: Array.isArray(raw.sparks) ? raw.sparks : [], daily: raw.daily || {} };
+    // normalizeCareer defaults every missing field (old saves have no
+    // bossWins yet) and drops malformed sparks/daily entries.
+    careerCache = normalizeCareer(raw);
   } catch {
-    careerCache = { duels: 0, wins: 0, ladderClears: 0, bestLadder: 0, bestAscensionClear: 0, sparks: [], daily: {} };
+    careerCache = normalizeCareer(null);
   }
   return careerCache;
 }
@@ -1981,6 +1987,14 @@ function refreshStoryProgress() {
   el.innerHTML = rows.join('');
 }
 
+function refreshAchievements() {
+  const grid = document.getElementById('achievement-grid');
+  if (!grid) return;
+  grid.innerHTML = achievementsForCareer(loadCareer()).map((honour) =>
+    '<span class="ach-cell' + (honour.unlocked ? ' got' : ' locked') + '" title="' + honour.label + '"><b>' + honour.glyph + '</b><small>' + honour.label + '</small></span>'
+  ).join('');
+}
+
 function refreshSparkGallery() {
   const gallery = document.getElementById('spark-gallery');
   if (!gallery) return;
@@ -2014,6 +2028,7 @@ function refreshCareerLine() {
   const el = document.getElementById('career-line');
   if (!el) return;
   refreshSparkGallery();
+  refreshAchievements();
   refreshStoryProgress();
   updateCareerStats();
   const career = loadCareer();

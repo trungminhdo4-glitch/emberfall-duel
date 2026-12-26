@@ -29,7 +29,12 @@ Stone Heart, Tide Pearl, Thorn Crown, Ash Vial, Ward Lens) deepen drafts. Two se
 sharpen the rival (with a starting relic for you at Keen and above), and
 every Gauntlet loop of seven ends against one of three rotating loop bosses — Maela (enrage below half HP), Mirren (mirrors your last element) and Varro (two starting relics, +1 tax on your first card) — and a boss victory drafts a boss relic (Dawn Flask, Ledger of Ash, Briar Heart) instead of only a crown. A Ladder/Gauntlet run between falls is also saved in the browser (`emberfall-run-save`, versioned) — deck with foil, relics, HP, stage, ascension and difficulty — and resumes from the title screen after a reload via “Continue the Ladder”; dying or starting a fresh Ladder clears it, and a corrupt save is discarded without touching the career. Claimed
 Sparks resonate: every three Sparks in your career add +1 starting
-shield (max +3). The help panel shows your full career record. Every
+shield (max +3). The help panel shows your full career record plus an
+Honours grid (symbol + short name, gold when earned): fifteen honours
+derived purely from the career record — first win, 10/25/50 duels,
+Ladder clear, Gauntlet depth, boss win, 3/7 Sparks, A1–A3 clears and
+3/7-day Daily streaks — with the additive `bossWins` counter loading
+old saves without bossWins as 0. Every
 second round both duelists draft a passive relic, drafted cards turn
 foil, and every card kind carries its own sigil art (see the in-game
 codex under ?).

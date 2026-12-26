@@ -1,0 +1,79 @@
+// Emberfall Duel — career record normalization and derived honours (round 42).
+// Pure data only: achievements are derived from the existing career fields
+// (duels, wins, ladderClears, bestLadder, bestAscensionClear, sparks, daily)
+// plus one additive counter, bossWins. Old saves without bossWins (or any
+// other field) normalize to 0 instead of breaking.
+
+function nonNegInt(value) {
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function normalizeCareer(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const sparks = [];
+  if (Array.isArray(src.sparks)) {
+    for (const id of src.sparks) {
+      if (typeof id === 'string' && id && !sparks.includes(id)) sparks.push(id);
+    }
+  }
+  const daily = {};
+  if (src.daily && typeof src.daily === 'object' && !Array.isArray(src.daily)) {
+    for (const [day, done] of Object.entries(src.daily)) {
+      if (done === true && typeof day === 'string' && day) daily[day] = true;
+    }
+  }
+  return {
+    duels: nonNegInt(src.duels),
+    wins: nonNegInt(src.wins),
+    ladderClears: nonNegInt(src.ladderClears),
+    bestLadder: nonNegInt(src.bestLadder),
+    bestAscensionClear: nonNegInt(src.bestAscensionClear),
+    bossWins: nonNegInt(src.bossWins),
+    sparks,
+    daily,
+  };
+}
+
+// Longest run of consecutive YYYY-MM-DD days marked true in the daily map.
+export function longestDailyStreak(daily) {
+  if (!daily || typeof daily !== 'object') return 0;
+  const days = Object.keys(daily)
+    .filter((key) => daily[key] === true && /^\d{4}-\d{2}-\d{2}$/.test(key))
+    .map((key) => Date.parse(key + 'T00:00:00Z'))
+    .filter((ms) => Number.isFinite(ms))
+    .sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  let prev = null;
+  for (const ms of days) {
+    run = prev !== null && ms - prev === 86400000 ? run + 1 : 1;
+    if (run > best) best = run;
+    prev = ms;
+  }
+  return best;
+}
+
+// Symbol + short name only (round-40 line: no prose sentences). Gold when
+// unlocked, grey-dark when locked — the render side owns the styling.
+export function achievementsForCareer(careerInput) {
+  const career = normalizeCareer(careerInput);
+  const sparkCount = career.sparks.length;
+  const streak = longestDailyStreak(career.daily);
+  return [
+    { id: 'first-win', glyph: '★', label: 'First win', unlocked: career.wins >= 1 },
+    { id: 'duels-10', glyph: '◉', label: '10 duels', unlocked: career.duels >= 10 },
+    { id: 'duels-25', glyph: '◎', label: '25 duels', unlocked: career.duels >= 25 },
+    { id: 'duels-50', glyph: '⬢', label: '50 duels', unlocked: career.duels >= 50 },
+    { id: 'ladder-clear', glyph: '♛', label: 'Ladder clear', unlocked: career.ladderClears >= 1 },
+    { id: 'gauntlet-8', glyph: '♜', label: 'Gauntlet · 8', unlocked: career.bestLadder >= 8 },
+    { id: 'gauntlet-15', glyph: '♞', label: 'Gauntlet · 15', unlocked: career.bestLadder >= 15 },
+    { id: 'boss-win', glyph: '⚑', label: 'Boss win', unlocked: career.bossWins >= 1 },
+    { id: 'sparks-3', glyph: '✧', label: '3 Sparks', unlocked: sparkCount >= 3 },
+    { id: 'sparks-7', glyph: '✦', label: '7 Sparks', unlocked: sparkCount >= 7 },
+    { id: 'ascension-1', glyph: '▲', label: 'A1 clear', unlocked: career.bestAscensionClear >= 1 },
+    { id: 'ascension-2', glyph: '▲▲', label: 'A2 clear', unlocked: career.bestAscensionClear >= 2 },
+    { id: 'ascension-3', glyph: '▲▲▲', label: 'A3 clear', unlocked: career.bestAscensionClear >= 3 },
+    { id: 'daily-3', glyph: '☀', label: 'Daily · 3', unlocked: streak >= 3 },
+    { id: 'daily-7', glyph: '☼', label: 'Daily · 7', unlocked: streak >= 7 },
+  ];
+}
