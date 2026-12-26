@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { BOSS_RELIC_IDS, CARD_LIBRARY, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { BOSS_RELIC_IDS, CARD_LIBRARY, HEAL_UPGRADEABLE_KINDS, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, SHIELD_UPGRADEABLE_KINDS, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -276,10 +276,14 @@ export function previewCardImpact(state, side, card) {
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   if (isHit && hasRelic(side, 'glassTable')) amount += 1;
   if (isHit && side.weak > 0) amount = Math.max(0, amount - 3);
-  // Order mirrors gainShield: stone-location bonus, then Iron Tithe cut.
+  // Order mirrors gainShield (round 43): stoneHeart is included in
+  // base, then Rune Circle +1, Iron Tithe -2, upgrade ◆ +1 LAST.
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'rune-circle') amount += 1;
   if (base.label === '+SHIELD' && hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
-  // Order mirrors healSide: pearl included in base, then Glass halving.
+  if (base.label === '+SHIELD' && card.up && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) amount += 1;
+  // Order mirrors healSide: pearl included in base, upgrade ✚ +1,
+  // then Glass halving.
+  if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) amount += 1;
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   return amount === base.amount ? base : { label: base.label, amount };
 }
@@ -325,8 +329,11 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   }
 }
 
-function healSide(side, amount, events, sourceKind) {
+function healSide(side, amount, events, sourceKind, upBonus) {
   if (hasRelic(side, 'tidePearl')) amount += 2;
+  // Round-43 upgrade bonus sits after Pearl and before Glass halving,
+  // exactly like the preview wrapper.
+  if (upBonus) amount += upBonus;
   if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   const healed = Math.min(amount, side.maxHp - side.hp);
   side.hp += healed;
@@ -334,13 +341,14 @@ function healSide(side, amount, events, sourceKind) {
   events.push({ type: 'heal', sourceKind, amount: healed, targetHp: side.hp });
 }
 
-function gainShield(side, amount, events, sourceKind, state) {
+function gainShield(side, amount, events, sourceKind, state, upBonus) {
   if (hasRelic(side, 'stoneHeart')) amount += 2;
-  // Central shield modifiers (round 39), in preview-wrapper order:
-  // Rune Circle stone bonus, then the Iron Tithe cut.
+  // Central shield modifiers (rounds 39/43), in preview-wrapper order:
+  // Rune Circle stone bonus, Iron Tithe cut, upgrade ◆ bonus LAST.
   const sourceElement = CARD_LIBRARY[sourceKind] ? CARD_LIBRARY[sourceKind].element : null;
   if (state && state.location && state.location.kind === 'rune-circle' && sourceElement === 'stone') amount += 1;
   if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+  if (upBonus) amount += upBonus;
   side.shield += amount;
   events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
 }
@@ -461,7 +469,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'stoneGuard':
-      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state);
+      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     case 'tideMend': {
       const wasBurning = side.burn > 0;
@@ -469,7 +477,7 @@ export function playCard(state, side, cardUid) {
         side.burn = 0;
         events.push({ type: 'cleansed', sourceKind: card.kind });
       }
-      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
+      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, card.up ? 1 : 0);
       gainShield(side, 2, events, card.kind, state);
       break;
     }
@@ -483,7 +491,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'secondWind': {
-      healSide(side, 7 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind);
+      healSide(side, 7 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, card.up ? 1 : 0);
       const drawn = drawCards(side, 1);
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
@@ -514,12 +522,12 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'soulSpark': {
-      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       grantSunCharge(side, events, card.kind);
       break;
     }
     case 'thornwick':
-      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
@@ -539,7 +547,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'moltenCore':
-      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
@@ -562,7 +570,7 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'cinderVeil':
-      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       side.ctx.veil = true;
       events.push({ type: 'veiled', sourceKind: card.kind });
       break;
@@ -572,14 +580,14 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'anchorstone':
-      gainShield(side, 2 + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 2 + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     case 'runeWard':
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       if (foe.shield > 0) dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     case 'emberMoss':
-      healSide(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind);
+      healSide(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind, card.up ? 1 : 0);
       if (side.burn === 0) {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
@@ -662,10 +670,10 @@ export function playCard(state, side, cardUid) {
       break;
     }
     case 'stonewallAnchor':
-      gainShield(side, 8 + (chainCount > 0 ? 2 : 0) + (thornsBeforePlay > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state);
+      gainShield(side, 8 + (chainCount > 0 ? 2 : 0) + (thornsBeforePlay > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     case 'briarwick': {
-      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       side.thorns = Math.min(4, side.thorns + 3 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       if (thornsBeforePlay > 0) {

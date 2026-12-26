@@ -507,15 +507,15 @@ export const SHOP_SERVICES = {
   },
   upgrade: {
     id: 'upgrade',
-    name: 'Upgrade ▲',
-    text: 'Mark one strike card ▲: its hits deal +1. Foil copies upgrade first.',
+    name: 'Upgrade ▲◆✚',
+    text: '▲ strike +1 hit · ◆ shield +1 · ✚ heal +1. Foil copies first.',
     icon: '<path d="M24 4l10 16H27v24H21V20H14z"/>',
   },
 };
 
 // Upgradeable strike kinds (round 41): the shop marks one copy ▲ and
 // its hits gain +1 through the dealDamage upBonus (preview wrapper
-// mirrors it). Shield/heal/draw kinds are not upgradeable in v1.
+// mirrors it).
 export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
@@ -523,17 +523,39 @@ export const UPGRADEABLE_KINDS = [
   'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger',
 ];
 
+// Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the
+// gainShield upBonus, ✚ heal +1 through the healSide upBonus. Only
+// pure primary-effect kinds qualify — conditional cards (counterwave,
+// runeWard, frostSnare) and the multi-effect tidalRequital stay out
+// so the shown preview number is exactly the upgraded effect.
+export const SHIELD_UPGRADEABLE_KINDS = [
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore',
+  'anchorstone', 'stonewallAnchor', 'briarwick',
+];
+
+export const HEAL_UPGRADEABLE_KINDS = [
+  'tideMend', 'secondWind', 'emberMoss',
+];
+
+export function upgradeSymbolForKind(kind) {
+  if (UPGRADEABLE_KINDS.includes(kind)) return '▲';
+  if (SHIELD_UPGRADEABLE_KINDS.includes(kind)) return '◆';
+  if (HEAL_UPGRADEABLE_KINDS.includes(kind)) return '✚';
+  return '';
+}
+
 export function isUpgradeableKind(kind) {
-  return UPGRADEABLE_KINDS.includes(kind);
+  return upgradeSymbolForKind(kind) !== '';
 }
 
 // Upgrade picker rows: eligible kinds holding at least one copy that
-// is not yet upgraded, grouped with that copy count.
+// is not yet upgraded, grouped with that copy count and its symbol
+// (▲ hit / ◆ shield / ✚ heal, round 43).
 export function upgradeOptionsForDeck(cards) {
   const byKind = new Map();
   for (const card of cards) {
     if (!isUpgradeableKind(card.kind) || card.up) continue;
-    const entry = byKind.get(card.kind) || { kind: card.kind, count: 0 };
+    const entry = byKind.get(card.kind) || { kind: card.kind, count: 0, symbol: upgradeSymbolForKind(card.kind) };
     entry.count += 1;
     byKind.set(card.kind, entry);
   }

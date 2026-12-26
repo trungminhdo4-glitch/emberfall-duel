@@ -948,8 +948,10 @@ function pickPrune(kind) {
   advanceLadder(carry);
 }
 
-// Upgrade (round 41): mark one strike copy ▲ for +1 hit. Foil copies
-// upgrade first (the drafted investment), then any plain copy.
+// Upgrade (rounds 41/43): mark one copy ▲ hit / ◆ shield / ✚ heal
+// for +1 on its primary effect. Foil copies upgrade first (the
+// drafted investment), then any plain copy. Prune already prefers
+// dropping non-upgraded copies, so upgraded cards survive pruning.
 function pickUpgrade(kind) {
   if (!ui.upgradeChoices || !ui.upgradeChoices.some((option) => option.kind === kind)) return;
   const carry = ui.pendingCarry;

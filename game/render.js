@@ -3,7 +3,7 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef } from './cards.js';
+import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from './cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
 import { RIVAL_PERSONAS, deploymentHint } from './rival.js';
 
@@ -270,7 +270,7 @@ export function cardHtml(card, options) {
   // it (its number already includes chain, advantage and counter bonuses),
   // so a hand card never needs more than two badge rows.
   if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
-  if (card.up) badges.push('<span class="card-badge badge-up">▲ +1</span>');
+  if (card.up) badges.push('<span class="card-badge badge-up">' + (upgradeSymbolForKind(card.kind) || '▲') + ' +1</span>');
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
   if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady && !impact) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
@@ -592,9 +592,10 @@ export function renderAll(els, state, ui) {
     }
     const deckKey = [...counts.entries()].map(([kind, e]) => kind + ':' + e.total + ':' + e.foil + ':' + e.up).sort().join(',');
     if (deckKey !== lastDeckViewKey) {
-      els.deckViewer.innerHTML = [...counts.values()]
+      els.deckViewer.innerHTML = [...counts.entries()]
+        .map(([kind, e]) => ({ kind, ...e }))
         .sort((a, b) => (a.name < b.name ? -1 : 1))
-        .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + (e.up > 0 ? ' <b class="up-mark">▲' + e.up + '</b>' : '') + '</span>')
+        .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + (e.up > 0 ? ' <b class="up-mark">' + (upgradeSymbolForKind(e.kind) || '▲') + e.up + '</b>' : '') + '</span>')
         .join('');
       lastDeckViewKey = deckKey;
     }
@@ -778,7 +779,7 @@ export function renderAll(els, state, ui) {
           return (
             '<button type="button" class="relic-choice prune-choice" data-upgrade-kind="' + option.kind + '" aria-label="Upgrade ' + def.name + '">' +
             kindArtSvg(option.kind, def.element) +
-            '<span class="relic-name">' + def.name + ' ×' + option.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · ▲ +1 hit</span></button>'
+            '<span class="relic-name">' + def.name + ' ×' + option.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · ' + (option.symbol || '▲') + ' +1 ' + (option.symbol === '◆' ? 'shield' : option.symbol === '✚' ? 'heal' : 'hit') + '</span></button>'
           );
         })
         .join('');
