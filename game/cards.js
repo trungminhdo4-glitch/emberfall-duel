@@ -505,7 +505,40 @@ export const SHOP_SERVICES = {
     text: 'Merge two same-element cards into one stronger fused card. Your deck shrinks by one — concentration over breadth.',
     icon: '<path d="M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/><path d="M14 40l3 9M34 40l-3 9M40 14l8-6M8 44l8-6" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>',
   },
+  upgrade: {
+    id: 'upgrade',
+    name: 'Upgrade ▲',
+    text: 'Mark one strike card ▲: its hits deal +1. Foil copies upgrade first.',
+    icon: '<path d="M24 4l10 16H27v24H21V20H14z"/>',
+  },
 };
+
+// Upgradeable strike kinds (round 41): the shop marks one copy ▲ and
+// its hits gain +1 through the dealDamage upBonus (preview wrapper
+// mirrors it). Shield/heal/draw kinds are not upgradeable in v1.
+export const UPGRADEABLE_KINDS = [
+  'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
+  'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
+  'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger',
+];
+
+export function isUpgradeableKind(kind) {
+  return UPGRADEABLE_KINDS.includes(kind);
+}
+
+// Upgrade picker rows: eligible kinds holding at least one copy that
+// is not yet upgraded, grouped with that copy count.
+export function upgradeOptionsForDeck(cards) {
+  const byKind = new Map();
+  for (const card of cards) {
+    if (!isUpgradeableKind(card.kind) || card.up) continue;
+    const entry = byKind.get(card.kind) || { kind: card.kind, count: 0 };
+    entry.count += 1;
+    byKind.set(card.kind, entry);
+  }
+  return [...byKind.values()].sort((a, b) => (CARD_LIBRARY[a.kind].name < CARD_LIBRARY[b.kind].name ? -1 : 1));
+}
 
 // Distinct kinds in a card list with counts, name-sorted: feeds the
 // between-falls Prune picker (render shows it, main applies the removal).
@@ -668,6 +701,7 @@ export function fuseCardsInDeck(cards, resultKind) {
   }
   const result = makeCard(resultKind);
   if (consumed.some((card) => card.foil)) result.foil = true;
+  if (consumed.some((card) => card.up)) result.up = true;
   remaining.push(result);
   return { ok: true, cards: remaining, consumed, result };
 }

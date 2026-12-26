@@ -270,7 +270,9 @@ export function previewCardImpact(state, side, card) {
   let amount = base.amount;
   const locKind = state && state.location ? state.location.kind : '';
   const isHit = base.label === 'HITS' || base.label === 'REFLECTS';
-  // Order mirrors dealDamage: location bonus, mutator bonus, weakness cut.
+  // Order mirrors dealDamage: upgrade bonus, location bonus, mutator
+  // bonus, weakness cut.
+  if (isHit && card.up) amount += 1;
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   if (isHit && hasRelic(side, 'glassTable')) amount += 1;
   if (isHit && side.weak > 0) amount = Math.max(0, amount - 3);
@@ -282,9 +284,10 @@ export function previewCardImpact(state, side, card) {
   return amount === base.amount ? base : { label: base.label, amount };
 }
 
-function dealDamage(attacker, defender, amount, events, sourceKind, state) {
-  // Central hit modifiers (rounds 38–39), in preview-wrapper order:
-  // Cinder Stage flame bonus, Glass Table mutator, then weakness cut.
+function dealDamage(attacker, defender, amount, events, sourceKind, state, upBonus) {
+  // Central hit modifiers (rounds 38–41), in preview-wrapper order:
+  // upgrade bonus, Cinder Stage flame bonus, Glass Table, weakness cut.
+  if (upBonus) amount += upBonus;
   const sourceElement = CARD_LIBRARY[sourceKind] ? CARD_LIBRARY[sourceKind].element : null;
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
@@ -418,14 +421,14 @@ export function playCard(state, side, cardUid) {
       break;
     case 'emberSnap': {
       const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
       break;
     }
     case 'phoenixSigil': {
       const amount = 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       foe.burn += 3;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
       break;
@@ -435,17 +438,17 @@ export function playCard(state, side, cardUid) {
       // the pile before the play, so subtract it back out.
       const discardedBefore = Math.max(0, side.discard.length - 1);
       const amount = 2 + Math.min(6, discardedBefore) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardedBefore / 3) : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'burstbloom': {
       const amount = 5 + 2 * playedBeforeThisTurn + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'cinderWaltz': {
       const amount = 2 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       if (playedBeforeThisTurn >= 2) {
         foe.burn += 2;
         events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
@@ -474,7 +477,7 @@ export function playCard(state, side, cardUid) {
       gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       if (side.wasHitByFoe) {
         const reflectAmount = 5 + (atLocationOf(state, 'moonlit-tide') ? 3 : 0);
-        dealDamage(side, foe, reflectAmount, events, card.kind, state);
+        dealDamage(side, foe, reflectAmount, events, card.kind, state, card.up ? 1 : 0);
         events.push({ type: 'reflected', sourceKind: card.kind, amount: reflectAmount });
       }
       break;
@@ -497,16 +500,16 @@ export function playCard(state, side, cardUid) {
       const stripped = foe.shield;
       foe.shield = 0;
       events.push({ type: 'shield-stripped', sourceKind: card.kind, amount: stripped });
-      dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'highwater': {
-      dealDamage(side, foe, Math.min(8, handSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      dealDamage(side, foe, Math.min(8, handSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'emberTide': {
       const bonus = foe.burn > 0 ? 2 : 0;
-      dealDamage(side, foe, 2 + bonus + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      dealDamage(side, foe, 2 + bonus + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       gainShield(side, 2, events, card.kind, state);
       break;
     }
@@ -522,17 +525,17 @@ export function playCard(state, side, cardUid) {
       break;
     case 'witherBloom': {
       const amount = 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'thornbloom': {
       const amount = 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'heartthorn': {
       const amount = 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'moltenCore':
@@ -565,7 +568,7 @@ export function playCard(state, side, cardUid) {
       break;
     case 'glassDagger': {
       const amount = 2 + (playedBeforeThisTurn === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'anchorstone':
@@ -573,7 +576,7 @@ export function playCard(state, side, cardUid) {
       break;
     case 'runeWard':
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state);
-      if (foe.shield > 0) dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      if (foe.shield > 0) dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       break;
     case 'emberMoss':
       healSide(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind);
@@ -585,14 +588,14 @@ export function playCard(state, side, cardUid) {
     case 'galeBloom': {
       const stoneFirst = side.ctx.played.some((played) => played.element === 'stone');
       const amount = 3 + (stoneFirst ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'frostSnare':
       if (foe.burn > 0) {
         foe.burn -= 1;
         events.push({ type: 'snuffed', sourceKind: card.kind, amount: 1, burnTotal: foe.burn });
-        dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+        dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       } else {
         gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       }
@@ -611,7 +614,9 @@ export function playCard(state, side, cardUid) {
     case 'rekindle': {
       const previous = side.ctx.played.length >= 2 ? side.ctx.played[side.ctx.played.length - 2] : null;
       if (previous && previous.kind !== 'sunfallSigil') {
-        side.hand.push(makeCard(previous.kind));
+        const returned = makeCard(previous.kind);
+        if (previous.up) returned.up = true;
+        side.hand.push(returned);
         events.push({ type: 'returned', sourceKind: card.kind, cardName: previous.name });
       } else {
         const drawn = drawCards(side, 1);
@@ -622,12 +627,12 @@ export function playCard(state, side, cardUid) {
     case 'sunfallSigil': {
       const amount = 9 + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       side.charge = 0;
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'kindledEmber': {
       const amount = 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       foe.burn += 2;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
       side.ctx.kindled = true;
@@ -636,7 +641,7 @@ export function playCard(state, side, cardUid) {
     }
     case 'ashPhoenix': {
       const amount = 4 + Math.min(6, discardSizeBeforePlay) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardSizeBeforePlay / 3) : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       foe.burn += 3;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
       break;
@@ -651,7 +656,7 @@ export function playCard(state, side, cardUid) {
       gainShield(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       if (side.wasHitByFoe) {
         const reflectAmount = 5 + (atLocationOf(state, 'moonlit-tide') ? 3 : 0);
-        dealDamage(side, foe, reflectAmount, events, card.kind, state);
+        dealDamage(side, foe, reflectAmount, events, card.kind, state, card.up ? 1 : 0);
         events.push({ type: 'reflected', sourceKind: card.kind, amount: reflectAmount });
       }
       break;
@@ -677,18 +682,18 @@ export function playCard(state, side, cardUid) {
       } else {
         gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       }
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     case 'dullmist': {
-      dealDamage(side, foe, 1 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      dealDamage(side, foe, 1 + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
       foe.weak = Math.min(2, (foe.weak || 0) + 1);
       events.push({ type: 'weak-applied', sourceKind: card.kind, amount: foe.weak });
       break;
     }
     case 'emberTithe': {
       const amount = 3 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       side.burn += 2;
       events.push({ type: 'self-burned', sourceKind: card.kind, amount: 2, burnTotal: side.burn });
       break;
@@ -696,7 +701,7 @@ export function playCard(state, side, cardUid) {
     case 'rainbowPrism': {
       const distinct = new Set(side.ctx.played.slice(0, playedBeforeThisTurn).map((played) => played.element)).size;
       const amount = 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
-      dealDamage(side, foe, amount, events, card.kind, state);
+      dealDamage(side, foe, amount, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
     default:

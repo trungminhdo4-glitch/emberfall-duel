@@ -366,6 +366,8 @@ body {
 .badge-counter { background: #7b5cd6; animation: burnPulse 0.9s ease-in-out infinite; }
 .badge-advantage { background: #2e9e5b; }
 .badge-impact { background: #b3541e; box-shadow: inset 0 0 0 1px rgba(255, 230, 180, 0.55); }
+.badge-up { background: #8a5f08; box-shadow: inset 0 0 0 1px rgba(255, 230, 180, 0.7); }
+.up-mark { color: #8a5f08; }
 .card-face.foil {
   background:
     linear-gradient(135deg, rgba(255, 220, 140, 0.6), rgba(255, 255, 255, 0) 42%, rgba(255, 200, 90, 0.45)),
@@ -705,7 +707,7 @@ body {
 }
 .continue-btn { margin-top: 6px; padding: 7px 24px; font-size: 14px; }
 .prune-choices { flex-wrap: wrap; max-height: 52vh; overflow-y: auto; padding: 4px; }
-#shop-choices { flex-wrap: wrap; max-width: 1020px; }
+#shop-choices { flex-wrap: wrap; max-width: 1240px; }
 .fuse-unavailable { opacity: 0.45; cursor: default; filter: grayscale(0.6); }
 .prune-choice { min-height: 64px; }
 .prune-choice .card-art-icon { width: 30px; height: 30px; }

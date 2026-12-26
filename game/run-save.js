@@ -22,7 +22,7 @@ export function serializeRunSave(snapshot, seed) {
   if (!snapshot) return null;
   const cards = (snapshot.cards || [])
     .filter((card) => card && card.kind && card.kind !== 'sunfallSigil')
-    .map((card) => ({ kind: card.kind, foil: card.foil === true }));
+    .map((card) => ({ kind: card.kind, foil: card.foil === true, up: card.up === true }));
   return {
     v: RUN_SAVE_VERSION,
     mode: 'ladder',
@@ -64,7 +64,7 @@ export function deserializeRunSave(input) {
     if (!entry || typeof entry !== 'object') return null;
     if (typeof entry.kind !== 'string' || !CARD_LIBRARY[entry.kind]) return null;
     if (entry.kind === 'sunfallSigil') continue;
-    deck.push({ kind: entry.kind, foil: entry.foil === true });
+    deck.push({ kind: entry.kind, foil: entry.foil === true, up: entry.up === true });
   }
   if (deck.length < 1) return null;
   if (!Array.isArray(raw.relics) || raw.relics.length > 50) return null;
@@ -113,6 +113,7 @@ export function runSaveToCarry(save) {
     cards: save.deck.map((entry) => {
       const card = makeCard(entry.kind);
       if (entry.foil) card.foil = true;
+      if (entry.up) card.up = true;
       return card;
     }),
     relics: [...save.relics],

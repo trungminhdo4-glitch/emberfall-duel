@@ -39,6 +39,7 @@ let lastRivalNameKey = '';
 let lastEndTurnKey = '';
 let lastPowerKey = '';
 let lastSpiritKey = '';
+let lastUpgradeKey = '';
 
 // Codex discovery: card kinds the player has seen (hand, played, draft)
 // are recorded and persisted; the codex shows the rest as silhouettes.
@@ -168,6 +169,8 @@ export function cacheElements() {
     pruneChoices: byId('prune-choices'),
     fuseScreen: byId('fuse-screen'),
     fuseChoices: byId('fuse-choices'),
+    upgradeScreen: byId('upgrade-screen'),
+    upgradeChoicesEl: byId('upgrade-choices'),
     deckViewer: byId('deck-viewer'),
     rivalDeckViewer: byId('rival-deck-viewer'),
     continueBtn: byId('continue-btn'),
@@ -267,6 +270,7 @@ export function cardHtml(card, options) {
   // it (its number already includes chain, advantage and counter bonuses),
   // so a hand card never needs more than two badge rows.
   if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
+  if (card.up) badges.push('<span class="card-badge badge-up">▲ +1</span>');
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
   if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady && !impact) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
@@ -580,16 +584,17 @@ export function renderAll(els, state, ui) {
   if (els.deckViewer) {
     const counts = new Map();
     for (const card of [...player.deck, ...player.hand, ...player.discard]) {
-      const entry = counts.get(card.kind) || { name: card.name, total: 0, foil: 0 };
+      const entry = counts.get(card.kind) || { name: card.name, total: 0, foil: 0, up: 0 };
       entry.total += 1;
       if (card.foil) entry.foil += 1;
+      if (card.up) entry.up += 1;
       counts.set(card.kind, entry);
     }
-    const deckKey = [...counts.entries()].map(([kind, e]) => kind + ':' + e.total + ':' + e.foil).sort().join(',');
+    const deckKey = [...counts.entries()].map(([kind, e]) => kind + ':' + e.total + ':' + e.foil + ':' + e.up).sort().join(',');
     if (deckKey !== lastDeckViewKey) {
       els.deckViewer.innerHTML = [...counts.values()]
         .sort((a, b) => (a.name < b.name ? -1 : 1))
-        .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + '</span>')
+        .map((e) => '<span>' + e.name + ' ×' + e.total + (e.foil > 0 ? ' <b class="foil-mark">✦' + e.foil + '</b>' : '') + (e.up > 0 ? ' <b class="up-mark">▲' + e.up + '</b>' : '') + '</span>')
         .join('');
       lastDeckViewKey = deckKey;
     }
@@ -761,6 +766,27 @@ export function renderAll(els, state, ui) {
   } else if (els.fuseScreen) {
     els.fuseScreen.hidden = true;
     lastFuseKey = '';
+  }
+
+  if (els.upgradeScreen && ui.upgradeChoices && ui.upgradeChoices.length > 0) {
+    els.upgradeScreen.hidden = false;
+    const upgradeKey = ui.upgradeChoices.map((o) => o.kind + ':' + o.count).join(',');
+    if (upgradeKey !== lastUpgradeKey) {
+      els.upgradeChoicesEl.innerHTML = ui.upgradeChoices
+        .map((option) => {
+          const def = CARD_LIBRARY[option.kind];
+          return (
+            '<button type="button" class="relic-choice prune-choice" data-upgrade-kind="' + option.kind + '" aria-label="Upgrade ' + def.name + '">' +
+            kindArtSvg(option.kind, def.element) +
+            '<span class="relic-name">' + def.name + ' ×' + option.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · ▲ +1 hit</span></button>'
+          );
+        })
+        .join('');
+      lastUpgradeKey = upgradeKey;
+    }
+  } else if (els.upgradeScreen) {
+    els.upgradeScreen.hidden = true;
+    lastUpgradeKey = '';
   }
 
   for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro']) {

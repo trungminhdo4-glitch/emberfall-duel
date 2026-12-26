@@ -38,7 +38,7 @@ import {
   spawnEmbers,
   startAmbience,
 } from './fx.js';
-import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng } from './cards.js';
+import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from './cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
 import { bossChapterForStage, chapterForStage, nextBossInfo, storyVictoryForStage } from './story.js';
 
@@ -86,6 +86,7 @@ const ui = {
   shopChoices: null,
   pruneChoices: null,
   fuseChoices: null,
+  upgradeChoices: null,
   undoSnapshot: null,
   paused: false,
   fxQuality: 'full',
@@ -202,7 +203,7 @@ function continueSavedRun() {
 function refresh() {
   ui.intent = ui.started && !state.over ? previewIntent(state) : null;
   ui.tip = ui.tipsActive && ui.started && !state.over && state.turn === 'player' && !ui.busy && !ui.paused
-    && !ui.rewardChoices && !ui.relicChoices && !ui.shopChoices && !ui.pruneChoices && !ui.fuseChoices
+    && !ui.rewardChoices && !ui.relicChoices && !ui.shopChoices && !ui.pruneChoices && !ui.fuseChoices && !ui.upgradeChoices
     ? pickTip(state)
     : null;
   renderAll(els, state, ui);
@@ -268,7 +269,7 @@ function tickTurnTimer() {
     return;
   }
   if (!ui.started || state.over || state.turn !== 'player' || ui.busy
-    || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices) {
+    || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices || ui.upgradeChoices) {
     clearTurnTimer();
     return;
   }
@@ -707,7 +708,7 @@ function toggleDiscardMode() {
     return;
   }
   if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.mulligan || ui.discardUsed) return;
-  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices) return;
+  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices || ui.upgradeChoices) return;
   if (state.player.hand.length === 0) return;
   ui.discardArmed = true;
   playSound('draw');
@@ -902,6 +903,7 @@ function shopChoiceIds() {
   // Fuse is only offered when a recipe can actually be cooked from the
   // carry-over deck (two same-element ingredients on hand).
   if (ui.pendingCarry && fusionOptionsForDeck(ui.pendingCarry.cards).some((option) => option.available)) ids.push('fuse');
+  if (ui.pendingCarry && upgradeOptionsForDeck(ui.pendingCarry.cards).length > 0) ids.push('upgrade');
   return ids;
 }
 
@@ -921,6 +923,7 @@ function advanceLadder(carry) {
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.fuseChoices = null;
+  ui.upgradeChoices = null;
   ui.pendingCarry = null;
   ui.ladderStage += 1;
   playSound('draw');
@@ -931,11 +934,28 @@ function pickPrune(kind) {
   if (!ui.pruneChoices || !ui.pruneChoices.some((entry) => entry.kind === kind)) return;
   const carry = ui.pendingCarry;
   if (!carry) return;
-  // Prefer dropping a non-foil copy: foil cards were drafted on purpose.
-  let index = carry.cards.findIndex((card) => card.kind === kind && !card.foil);
+  // Prefer dropping a plain copy: foil cards were drafted on purpose
+  // and ▲ cards were upgraded on purpose.
+  let index = carry.cards.findIndex((card) => card.kind === kind && !card.foil && !card.up);
+  if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind && !card.up);
   if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind);
   if (index === -1) return;
   carry.cards.splice(index, 1);
+  advanceLadder(carry);
+}
+
+// Upgrade (round 41): mark one strike copy ▲ for +1 hit. Foil copies
+// upgrade first (the drafted investment), then any plain copy.
+function pickUpgrade(kind) {
+  if (!ui.upgradeChoices || !ui.upgradeChoices.some((option) => option.kind === kind)) return;
+  const carry = ui.pendingCarry;
+  if (!carry) return;
+  let index = carry.cards.findIndex((card) => card.kind === kind && card.foil && !card.up);
+  if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind && !card.up);
+  if (index === -1) return;
+  carry.cards[index].up = true;
+  ui.upgradeChoices = null;
+  playSound('draw');
   advanceLadder(carry);
 }
 
@@ -999,6 +1019,12 @@ function pickShop(shopId) {
   } else if (shopId === 'fuse') {
     ui.shopChoices = null;
     ui.fuseChoices = fusionOptionsForDeck(carry.cards);
+    playSound('draw');
+    refresh();
+    return;
+  } else if (shopId === 'upgrade') {
+    ui.shopChoices = null;
+    ui.upgradeChoices = upgradeOptionsForDeck(carry.cards);
     playSound('draw');
     refresh();
     return;
@@ -1109,6 +1135,7 @@ function startDuel(seed, options) {
   ui.shopChoices = null;
   ui.pruneChoices = null;
   ui.fuseChoices = null;
+  ui.upgradeChoices = null;
   ui.bossRelicPending = false;
   ui.mutatorPending = false;
   ui.undoSnapshot = null;
@@ -1302,7 +1329,7 @@ function togglePause() {
     return;
   }
   if (!ui.started || state.over) return;
-  if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices)) return;
+  if (!ui.paused && (ui.busy || ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices || ui.upgradeChoices)) return;
   ui.paused = !ui.paused;
   if (ui.paused) {
     freezeTurnTimer();
@@ -1472,6 +1499,11 @@ bindDuelControls({
   onCardKey: (index) => {
     if (ui.detail) {
       closeDetail();
+      return;
+    }
+    if (ui.upgradeChoices) {
+      const option = ui.upgradeChoices[index];
+      if (option) pickUpgrade(option.kind);
       return;
     }
     if (ui.fuseChoices) {
@@ -1811,6 +1843,12 @@ if (els.fuseChoices) {
   els.fuseChoices.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-fuse-result]');
     if (btn) pickFuse(btn.getAttribute('data-fuse-result'));
+  });
+}
+if (els.upgradeChoicesEl) {
+  els.upgradeChoicesEl.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-upgrade-kind]');
+    if (btn) pickUpgrade(btn.getAttribute('data-upgrade-kind'));
   });
 }
 
