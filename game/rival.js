@@ -618,6 +618,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'lastTide' && side.hp > 10) {
     return card.name + ' - desperate at HP ≤10 (heal +3).';
   }
+  if (card.kind === 'dawnseed' || card.kind === 'dawnward') {
+    return card.name + ' - lands at your next turn start.';
+  }
   if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
     return card.name + ' - play it late (variety feeds it).';
   }

@@ -33,6 +33,7 @@ function freshSide(name) {
     hand: [],
     discard: [],
     ctx: { played: [], kindled: false, veil: false },
+    pendingNext: [],
     wasHitByFoe: false,
     lastPlayedElement: null,
     stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0, advantages: 0 },
@@ -273,6 +274,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'HITS', amount: 3 + (isDesperate(side) ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'lastTide':
       return { label: 'HEALS', amount: 4 + (isDesperate(side) ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'dawnseed':
+      return { label: 'NEXT', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'dawnward':
+      return { label: 'NEXT', amount: 5 + shieldRelicBonus(side) };
     default:
       return null;
   }
@@ -302,6 +307,19 @@ export function previewCardImpact(state, side, card, discardCard) {
   // then Glass halving.
   if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) amount += 1;
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
+  // Delayed gifts (round 46): amounts freeze at play time (the seat
+  // may shift before resolution), in the same modifier order as the
+  // immediate versions — heal-next: Pearl (in base) -> upgrade ->
+  // Glass; shield-next: Stone Heart (in base) -> Rune -> Tithe -> up.
+  if (base.label === 'NEXT' && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) {
+    if (card.up) amount += 1;
+    if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
+  }
+  if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) {
+    if (card.element === 'stone' && locKind === 'rune-circle') amount += 1;
+    if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+    if (card.up) amount += 1;
+  }
   return amount === base.amount ? base : { label: base.label, amount };
 }
 
@@ -759,6 +777,25 @@ export function playCard(state, side, cardUid, discardUid) {
       gainShield(side, 2, events, card.kind, state);
       break;
     }
+    case 'dawnseed': {
+      // Frozen post-modifier amount, mirroring preview+wrapper above;
+      // beginTurn applies it raw (no re-evaluation at resolution).
+      let amount = 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0);
+      if (card.up) amount += 1;
+      if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
+      side.pendingNext.push({ kind: 'heal', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
+      break;
+    }
+    case 'dawnward': {
+      let amount = 5 + (hasRelic(side, 'stoneHeart') ? 2 : 0);
+      if (atLocationOf(state, 'rune-circle')) amount += 1;
+      if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+      if (card.up) amount += 1;
+      side.pendingNext.push({ kind: 'shield', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
+      break;
+    }
     default:
       break;
   }
@@ -785,7 +822,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -866,6 +903,24 @@ export function beginTurn(state, side) {
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
   if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
+  // Delayed gifts (round 46): scheduled last turn, resolved after
+  // the burn tick and shield fade, at their play-time frozen amounts.
+  // If the burn tick ended the duel, nothing resolves.
+  if (!state.over && Array.isArray(side.pendingNext) && side.pendingNext.length > 0) {
+    const pending = side.pendingNext;
+    side.pendingNext = [];
+    for (const entry of pending) {
+      if (entry.kind === 'heal') {
+        const healed = Math.min(entry.amount, side.maxHp - side.hp);
+        side.hp += healed;
+        if (healed > 0) side.stats.healsUsed += 1;
+        events.push({ type: 'delayed-heal', sourceKind: entry.sourceKind, amount: healed, targetHp: side.hp });
+      } else if (entry.kind === 'shield') {
+        side.shield += entry.amount;
+        events.push({ type: 'delayed-shield', sourceKind: entry.sourceKind, amount: entry.amount, shieldTotal: side.shield });
+      }
+    }
+  }
   if (side === state.rival && state.rivalTrait === 'smolder') {
     opponentOf(state, side).burn += 1;
     events.push({ type: 'smolder', sourceKind: 'smolder', amount: 1 });

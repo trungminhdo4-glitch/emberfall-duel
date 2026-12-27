@@ -329,6 +329,9 @@ function describeEvents(actorSide, foeSide, events) {
       case 'discard-cost':
         addLog(state, (isPlayerSide(actorSide) ? 'You discard ' : rivalName() + ' discards ') + event.cardName + ' (cost ' + event.amount + ').', 'info');
         break;
+      case 'delayed-set':
+        addLog(state, (CARD_LIBRARY[event.sourceKind] ? CARD_LIBRARY[event.sourceKind].name : 'Delayed gift') + ' lands at ' + (isPlayerSide(actorSide) ? 'your' : rivalName() + "'s") + ' next turn for ' + event.amount + '.', 'info');
+        break;
       case 'reflected':
         addLog(state, 'Counterwave bites back for ' + event.amount + '!', 'info');
         break;
@@ -462,6 +465,16 @@ function describeBurnTick(side, events) {
     if (event.type === 'mirror') {
       floatOver(els.rivalPortrait, 'MIRROR +1 ENERGY · +2 SHIELD', 'shield');
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
+      continue;
+    }
+    if (event.type === 'delayed-heal') {
+      if (event.amount > 0) floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
+      addLog(state, (isPlayerSide(side) ? 'You heal ' : rivalName() + ' heals ') + event.amount + ' (delayed).', 'good');
+      continue;
+    }
+    if (event.type === 'delayed-shield') {
+      floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount + ' SHIELD', 'shield');
+      addLog(state, (isPlayerSide(side) ? 'You gain ' : rivalName() + ' gains ') + event.amount + ' shield (delayed).', 'info');
       continue;
     }
     if (event.type !== 'burn-tick') continue;

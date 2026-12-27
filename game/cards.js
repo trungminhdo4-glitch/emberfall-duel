@@ -415,6 +415,23 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Heal 4, shield 2. Desperate: +3.',
   },
+  // Delayed gifts (round 46): draft-only kinds whose amount freezes
+  // at play time and lands at the start of your next turn, after the
+  // burn tick and shield fade (beginTurn). Preview label NEXT.
+  dawnseed: {
+    kind: 'dawnseed',
+    name: 'Dawnseed',
+    element: 'grove',
+    cost: 1,
+    text: 'Start next turn: heal 5.',
+  },
+  dawnward: {
+    kind: 'dawnward',
+    name: 'Dawnward',
+    element: 'stone',
+    cost: 1,
+    text: 'Start next turn: shield 5.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -466,6 +483,8 @@ export const CARD_ART = {
   emberCut: '<path d="M14 10l26 26M40 10L14 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/>',
   lastEmber: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M10 38c4 5 24 5 28 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   lastTide: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M18 20h12M17 28h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  dawnseed: '<path d="M24 42V24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 26c-8 0-13-5-13-13 8 0 13 5 13 13zM24 20c0-8 5-13 13-13 0 8-5 13-13 13z"/><circle cx="24" cy="10" r="3"/>',
+  dawnward: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 14v14M17 21h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -560,11 +579,11 @@ export const UPGRADEABLE_KINDS = [
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
   'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore',
-  'anchorstone', 'stonewallAnchor', 'briarwick',
+  'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward',
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed',
 ];
 
 export function upgradeSymbolForKind(kind) {
