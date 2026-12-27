@@ -454,6 +454,17 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Start next turn: hit 6.',
   },
+  // Echo verb (round 49): copies the damage of the first card played
+  // this turn at half, applied raw through shield (no further
+  // modifiers, no Thorns bite) — the preview reads the stored
+  // damageDealt of that first record, so it is exact by construction.
+  echoSigil: {
+    kind: 'echoSigil',
+    name: 'Echo Sigil',
+    element: 'tide',
+    cost: 1,
+    text: 'Copy first played card: half damage.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -509,6 +520,7 @@ export const CARD_ART = {
   dawnward: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 14v14M17 21h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   groveTithe: '<path d="M24 4l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M24 16v16M16 24h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
   slowEmber: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  echoSigil: '<circle cx="19" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/>',
 };
 
 const DECK_COUNTS = {

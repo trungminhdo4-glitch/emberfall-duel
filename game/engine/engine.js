@@ -137,6 +137,8 @@ export function canPlayCard(state, side, card) {
   if (card.kind === 'ashenPact' && side.hp <= 3) return false;
   // Ember Cut (round 44) always needs another hand card to discard.
   if (card.kind === 'emberCut' && !side.hand.some((held) => held.uid !== card.uid)) return false;
+  // Echo Sigil (round 49) needs a first card played this turn to copy.
+  if (card.kind === 'echoSigil' && side.ctx.played.length === 0) return false;
   return side.energy >= effectiveCost(state, side, card);
 }
 
@@ -285,6 +287,13 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: '+SHIELD', amount: 4 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'slowEmber':
       return { label: 'NEXT', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'echoSigil': {
+      // No first card yet: no number (never guess). With one, the
+      // amount is half its stored dealt damage — wrapper-safe (the
+      // ECHO label matches no modifier branch and play applies raw).
+      const first = side.ctx.played[0];
+      return first ? { label: 'ECHO', amount: Math.floor((first.damageDealt || 0) / 2) } : null;
+    }
     default:
       return null;
   }
@@ -343,6 +352,20 @@ export function previewCardImpact(state, side, card, discardCard) {
     if (card.up) amount += 1;
   }
   return amount === base.amount ? base : { label: base.label, amount };
+}
+
+// Raw damage (rounds 48/49): shield-absorbing hit with NO central
+// modifiers and no Thorns bite — used by delayed Slow Ember landings
+// and Echo Sigil copies, whose amounts are frozen at scheduling /
+// copying time. Event shape matches dealDamage's damage events.
+function applyRawDamage(state, attacker, defender, amount, events, sourceKind, eventType) {
+  const blocked = Math.min(defender.shield, amount);
+  defender.shield -= blocked;
+  const hpDamage = amount - blocked;
+  defender.hp -= hpDamage;
+  if (hpDamage > 0) defender.wasHitByFoe = true;
+  attacker.stats.damageDealt += amount;
+  events.push({ type: eventType || 'damage', sourceKind, amount, blocked, hpDamage, targetHp: Math.max(0, defender.hp) });
 }
 
 function dealDamage(attacker, defender, amount, events, sourceKind, state, upBonus) {
@@ -849,10 +872,19 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
       break;
     }
+    case 'echoSigil': {
+      const first = side.ctx.played[0];
+      const amount = first && first !== playedRecord ? Math.floor((first.damageDealt || 0) / 2) : 0;
+      applyRawDamage(state, side, foe, amount, events, card.kind);
+      break;
+    }
     default:
       break;
   }
 
+  // Echo source (round 49): the total damage this card dealt is
+  // stored on its played record for a later Echo Sigil to copy.
+  playedRecord.damageDealt = events.filter((e) => e.type === 'damage').reduce((sum, e) => sum + e.amount, 0);
   checkDuelEnd(state, side, foe);
   return { ok: true, events, playedRecord };
 }
@@ -875,7 +907,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -972,16 +1004,10 @@ export function beginTurn(state, side) {
         side.shield += entry.amount;
         events.push({ type: 'delayed-shield', sourceKind: entry.sourceKind, amount: entry.amount, shieldTotal: side.shield });
       } else if (entry.kind === 'damage') {
-        // Slow Ember (round 48): frozen hit lands through shield at
-        // turn start like upkeep — no Thorns bite (documented).
+        // Slow Ember (rounds 48/49): frozen hit lands through shield
+        // at turn start like upkeep — no Thorns bite (documented).
         const foe = opponentOf(state, side);
-        const blocked = Math.min(foe.shield, entry.amount);
-        foe.shield -= blocked;
-        const hpDamage = entry.amount - blocked;
-        foe.hp -= hpDamage;
-        if (hpDamage > 0) foe.wasHitByFoe = true;
-        side.stats.damageDealt += entry.amount;
-        events.push({ type: 'delayed-damage', sourceKind: entry.sourceKind, amount: entry.amount, blocked, hpDamage, targetHp: Math.max(0, foe.hp) });
+        applyRawDamage(state, side, foe, entry.amount, events, entry.sourceKind, 'delayed-damage');
         checkDuelEnd(state, side, foe);
       }
     }

@@ -579,6 +579,7 @@ export function deploymentHint(state, side, card) {
   const cost = effectiveCost(state, side, card);
   if (!canPlayCard(state, side, card)) {
     if (card.kind === 'sunfallSigil') return card.name + ' - Sun ' + side.charge + '/3 needed.';
+    if (card.kind === 'echoSigil') return card.name + ' - play a card first (copy at half).';
     if (card.kind === 'ashenPact' && side.hp <= 3) return card.name + ' - needs >3 HP.';
     return card.name + ' - needs ' + cost + '◆ (have ' + side.energy + ').';
   }
@@ -620,6 +621,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'dawnseed' || card.kind === 'dawnward') {
     return card.name + ' - lands at your next turn start.';
+  }
+  if (card.kind === 'echoSigil') {
+    return card.name + ' - copies first card at half.';
   }
   if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
     return card.name + ' - play it late (variety feeds it).';

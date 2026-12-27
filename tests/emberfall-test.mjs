@@ -2205,4 +2205,93 @@ function previewOf(state, kind) {
     eq(mainSrc.includes('emberheartLitLine'), true, 'app shows emberheart line in story progress');
   }
 }
+
+// round 49: Echo Sigil copies first played card damage at half (raw, frozen by stored damageDealt)
+{
+  eq(typeof CARD_ART.echoSigil, 'string', 'echoSigil sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'echoSigil'), false, 'echoSigil not in base deck');
+  eq(buildDeck(Math.random).length, 52, 'base deck still 52 with echoSigil draft-only');
+  eq(isUpgradeableKind('echoSigil'), false, 'echoSigil not upgradeable (raw copy)');
+  const seenEcho = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const duel = createDuel(seed * 23 + 4);
+    for (const kind of draftChoices(duel)) seenEcho.add(kind);
+  }
+  eq(seenEcho.has('echoSigil'), true, 'player draft pool includes echoSigil');
+  // No first card: no preview number, not playable
+  {
+    const s = freshCase();
+    const c = makeCard('echoSigil');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c), null, 'echoSigil preview null before any play');
+    eq(canPlayCard(s, s.player, c), false, 'echoSigil not playable first');
+  }
+  // First card emberSnap deals 3 (stored), echo copies half = 1 raw
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const first = makeCard('emberSnap');
+    s.player.hand = [first];
+    playCard(s, s.player, first.uid);
+    eq(s.rival.hp, 27, 'echo setup: emberSnap dealt 3');
+    eq(s.player.ctx.played[0].damageDealt, 3, 'played record stores damageDealt 3');
+    const echo = makeCard('echoSigil');
+    s.player.hand = [echo];
+    const pv = previewCardImpact(s, s.player, echo);
+    eq(pv.label, 'ECHO', 'echoSigil preview label ECHO');
+    eq(pv.amount, 1, 'echoSigil preview half of 3 = 1');
+    const res = playCard(s, s.player, echo.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 1, 'echoSigil actual copy damage 1');
+    eq(s.rival.hp, 26, 'echoSigil lands 1 more');
+    // second echo same turn copies the same first card again
+    const echo2 = makeCard('echoSigil');
+    s.player.hand = [echo2];
+    eq(previewCardImpact(s, s.player, echo2).amount, 1, 'second echoSigil still copies first card');
+  }
+  // Advantage first hit 5 -> echo 2 (floor); shield absorbs echo raw
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.rival.lastPlayedElement = 'grove';
+    const first = makeCard('emberSnap');
+    s.player.hand = [first];
+    playCard(s, s.player, first.uid);
+    eq(s.player.ctx.played[0].damageDealt, 5, 'advantage emberSnap dealt 5 stored');
+    s.rival.shield = 5;
+    const echo = makeCard('echoSigil');
+    s.player.hand = [echo];
+    eq(previewCardImpact(s, s.player, echo).amount, 2, 'echoSigil preview floor(5/2) = 2');
+    const res = playCard(s, s.player, echo.uid);
+    const dmg = res.events.find((e) => e.type === 'damage');
+    eq(dmg.amount, 2, 'echoSigil raw amount 2');
+    eq(dmg.blocked, 2, 'echoSigil fully blocked by shield 5');
+    eq(dmg.hpDamage, 0, 'echoSigil blocked: no HP damage');
+  }
+  // Glass Table does not add to the raw copy (first hit 4 with glass -> echo 2, not 3)
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'glassTable');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const first = makeCard('emberSnap');
+    s.player.hand = [first];
+    playCard(s, s.player, first.uid);
+    eq(s.player.ctx.played[0].damageDealt, 4, 'glass emberSnap dealt 4 stored');
+    const echo = makeCard('echoSigil');
+    s.player.hand = [echo];
+    eq(previewCardImpact(s, s.player, echo).amount, 2, 'echoSigil preview raw half (no glass bonus)');
+    const res = playCard(s, s.player, echo.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 2, 'echoSigil actual raw 2 under glass');
+  }
+  // Non-damage first card: echo copies 0
+  {
+    const s = freshCase();
+    const first = makeCard('stoneGuard');
+    s.player.hand = [first];
+    playCard(s, s.player, first.uid);
+    eq(s.player.ctx.played[0].damageDealt, 0, 'stoneGuard stored damageDealt 0');
+    const echo = makeCard('echoSigil');
+    s.player.hand = [echo];
+    eq(previewCardImpact(s, s.player, echo).amount, 0, 'echoSigil of shield card previews 0');
+  }
+}
 console.log(`ALL PASS (${assertions} assertions)`);
