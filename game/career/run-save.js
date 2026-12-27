@@ -5,7 +5,7 @@
 // fail-soft: corrupt JSON, an old version, unknown kinds/relics or
 // out-of-range numbers discard the save (null) and never touch the career.
 
-import { CARD_LIBRARY, RELIC_LIBRARY, makeCard } from './cards.js';
+import { CARD_LIBRARY, RELIC_LIBRARY, makeCard } from '../card/cards.js';
 
 export const RUN_SAVE_KEY = 'emberfall-run-save';
 export const RUN_SAVE_VERSION = 1;

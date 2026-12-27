@@ -22,14 +22,15 @@ import {
   previewCardImpact,
   rollLocation,
   useHeroPower,
-} from './engine.js';
-import { RIVAL_PERSONAS, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from './rival.js';
-import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from './render.js';
-import { bindDuelControls, bindHandClicks } from './input.js';
+} from '../engine/engine.js';
+import { RIVAL_PERSONAS, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
+import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
   burstAt,
   floatOver,
   playSound,
+  reducedMotionPreferred,
   setAnimSpeed,
   setFxQuality,
   setMuted,
@@ -38,11 +39,11 @@ import {
   sleep,
   spawnEmbers,
   startAmbience,
-} from './fx.js';
-import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from './cards.js';
-import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from './run-save.js';
-import { bossChapterForStage, chapterForStage, nextBossInfo, storyVictoryForStage } from './story.js';
-import { achievementsForCareer, normalizeCareer } from './career.js';
+} from '../fx/fx.js';
+import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
+import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
+import { bossChapterForStage, chapterForStage, emberheartLitLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { achievementsForCareer, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -101,6 +102,7 @@ const ui = {
   discardCostUid: null,
   discardUsed: false,
   handSort: 'draw',
+  codexFilter: 'all',
   undoMeta: null,
   tip: null,
   tipsActive: false,
@@ -480,6 +482,12 @@ function describeBurnTick(side, events) {
     if (event.type === 'delayed-shield') {
       floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount + ' SHIELD', 'shield');
       addLog(state, (isPlayerSide(side) ? 'You gain ' : rivalName() + ' gains ') + event.amount + ' shield (delayed).', 'info');
+      continue;
+    }
+    if (event.type === 'delayed-damage') {
+      const foePortrait = isPlayerSide(side) ? els.rivalPortrait : els.playerPortrait;
+      if (event.hpDamage > 0) floatOver(foePortrait, '-' + event.hpDamage, 'bad');
+      addLog(state, (CARD_LIBRARY[event.sourceKind] ? CARD_LIBRARY[event.sourceKind].name : 'Slow Ember') + ' lands for ' + event.amount + (event.blocked > 0 ? ' (' + event.blocked + ' blocked)' : '') + '.', 'bad');
       continue;
     }
     if (event.type !== 'burn-tick') continue;
@@ -1884,6 +1892,12 @@ if (codexGrid) {
     if (cell) openKindDetail(cell.getAttribute('data-kind'));
   });
 }
+document.querySelectorAll('[data-codex-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    ui.codexFilter = btn.getAttribute('data-codex-filter') || 'all';
+    applyCodexFilter();
+  });
+});
 const detailCloseBtn = document.getElementById('detail-close-btn');
 if (detailCloseBtn) detailCloseBtn.addEventListener('click', closeDetail);
 els.detailScreen.addEventListener('click', (event) => {
@@ -1967,6 +1981,21 @@ function buildElementSpirits() {
     .join('');
 }
 
+// Codex element filter (round 48): hide cells outside the chosen
+// element; 'all' shows everything. Buttons mirror the state.
+function applyCodexFilter() {
+  const grid = document.getElementById('codex-grid');
+  if (grid) {
+    for (const cell of grid.children) {
+      const show = ui.codexFilter === 'all' || cell.getAttribute('data-element') === ui.codexFilter;
+      cell.classList.toggle('filtered-out', !show);
+    }
+  }
+  document.querySelectorAll('[data-codex-filter]').forEach((btn) => {
+    btn.classList.toggle('selected', btn.getAttribute('data-codex-filter') === ui.codexFilter);
+  });
+}
+
 function buildCodex() {
   const grid = document.getElementById('codex-grid');
   if (!grid) return;
@@ -1976,13 +2005,14 @@ function buildCodex() {
       const sub = elementDef(def.element).name + ' · ' + (def.cost === 0 ? 'FREE' : def.cost + ' ◆');
       const found = seen.has(def.kind);
       return (
-        '<div class="codex-cell' + (found ? '' : ' undiscovered') + '" data-kind="' + def.kind + '" data-name="' + def.name + '" data-small="' + sub + '">' +
+        '<div class="codex-cell' + (found ? '' : ' undiscovered') + '" data-kind="' + def.kind + '" data-element="' + def.element + '" data-name="' + def.name + '" data-small="' + sub + '">' +
         kindArtSvg(def.kind, def.element) +
         '<span class="codex-name">' + (found ? def.name : '???') + '</span>' +
         '<small class="codex-sub">' + (found ? sub : 'undiscovered') + '</small></div>'
       );
     })
     .join('');
+  applyCodexFilter();
 }
 
 // The career record is read on hot paths (every refreshCareerLine /
@@ -2045,6 +2075,10 @@ function refreshStoryProgress() {
   const next = nextBossInfo(anchorStage, RIVAL_PERSONAS.length);
   if (next && next.boss) {
     rows.push('<div class="story-row next-boss"><span>Next loop boss · ' + next.boss.name + ', ' + next.boss.title + ' (Loop ' + next.loop + ')</span><small>' + next.boss.blurb + '</small></div>');
+  }
+  const lit = emberheartLitLine(owned.size, RIVAL_PERSONAS.length);
+  if (lit) {
+    rows.push('<div class="story-row done"><span>' + lit + '</span><small>Resonance +' + resonanceShield(owned.size) + ' shield</small></div>');
   }
   el.innerHTML = rows.join('');
 }
@@ -2161,6 +2195,8 @@ const savedFxQuality = loadPref('emberfall-fxquality');
 if (FX_CYCLE.includes(savedFxQuality)) {
   ui.fxQuality = savedFxQuality;
 } else if (loadPref('emberfall-calmfx') === '1') {
+  ui.fxQuality = 'still';
+} else if (reducedMotionPreferred()) {
   ui.fxQuality = 'still';
 }
 setFxQuality(ui.fxQuality);

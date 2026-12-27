@@ -362,9 +362,16 @@
     <h3>Rival’s discard (seen)</h3>
     <div id="rival-deck-viewer" class="deck-viewer"></div>
     <h3>Codex — every card kind</h3>
+    <div class="codex-filters" role="group" aria-label="Codex filter">
+      <button type="button" data-codex-filter="all" class="diff-btn codex-filter-btn selected">All</button>
+      <button type="button" data-codex-filter="flame" class="diff-btn codex-filter-btn">Flame</button>
+      <button type="button" data-codex-filter="tide" class="diff-btn codex-filter-btn">Tide</button>
+      <button type="button" data-codex-filter="grove" class="diff-btn codex-filter-btn">Grove</button>
+      <button type="button" data-codex-filter="stone" class="diff-btn codex-filter-btn">Stone</button>
+    </div>
     <div id="codex-grid" class="codex-grid"></div>
   </aside>
 </main>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./app/main.js"></script>
 </body>
 </html>

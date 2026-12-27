@@ -4,7 +4,7 @@
 // the chapters with the loop number, and each loop boss has an intro of
 // their own. Pure data + lookups: main.js narrates logs and overlays.
 
-import { LOOP_BOSSES, RIVAL_PERSONAS } from './rival.js';
+import { LOOP_BOSSES, RIVAL_PERSONAS } from '../rival/rival.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -102,6 +102,13 @@ export function storyVictoryForStage(stage, len) {
   const persona = RIVAL_PERSONAS[stage % rosterLen];
   const story = persona && WARDEN_STORY[persona.id];
   return story ? story.victory : '';
+}
+
+// Emberheart complete (round 48): the closing line shown in story
+// progress once every Spark is claimed, empty before that.
+export function emberheartLitLine(sparkCount, len) {
+  const total = rosterLength(len);
+  return sparkCount >= total ? '✦ The Emberheart blazes — all ' + total + ' Sparks claimed.' : '';
 }
 
 // The next boss fall at or after a stage (for the story-progress view).

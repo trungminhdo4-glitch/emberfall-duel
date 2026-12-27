@@ -5,7 +5,7 @@
 // kindling and counter state, so her turns build combos instead of
 // playing cards in deck order.
 
-import { canPlayCard, effectiveCost, elementChainCount, energyForRound, opponentOf, previewCardImpact } from './engine.js';
+import { canPlayCard, effectiveCost, elementChainCount, energyForRound, opponentOf, previewCardImpact } from '../engine/engine.js';
 
 // The three duelists of the roster: same table, three different clocks.
 // Bramble the Thorn Knight re-grows a thorn each turn; Odile the Tide
@@ -633,6 +633,9 @@ export function rivalTaunt(state) {
   const rival = state.rival;
   const rivalName = state.rivalName || 'Vesper';
   if (rival.hp <= 8) return rivalName + ': "Finally, a spark worth fearing."';
+  if (Array.isArray(state.player.pendingNext) && state.player.pendingNext.length > 0) {
+    return rivalName + ': "I see tomorrow coming for you. It will not save you."';
+  }
   if (rival.burn >= 3) return rivalName + ': "You burn bright — and briefly."';
   if (rival.hp >= rival.maxHp) return rivalName + ': "Another challenger to kindle."';
   const persona = RIVAL_PERSONAS.find((entry) => entry.id === state.rivalPersonaId)

@@ -2,6 +2,18 @@
 // embers, and small synthesized sounds (no audio files). Everything here
 // is decoration over engine events — the rules never read it.
 
+// Accessibility (round 48): true when the OS asks for reduced motion
+// and no explicit FX preference was saved — main.js then starts at
+// 'still' quality instead of full animation.
+export function reducedMotionPreferred() {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 // Game speed: scales every sleep() in the turn orchestration (rival
 // pacing, finish delay). 1x is the authored pacing; 2x/4x are for
 // rematches and ladder grinds. CSS animations keep their own clocks.

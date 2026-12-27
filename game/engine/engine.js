@@ -3,7 +3,7 @@
 // win/loss. No DOM here — main.js orchestrates turns and render.js draws
 // whatever this file decides.
 
-import { BOSS_RELIC_IDS, CARD_LIBRARY, HEAL_UPGRADEABLE_KINDS, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, SHIELD_UPGRADEABLE_KINDS, buildDeck, elementDef, makeCard, shuffleWithRng } from './cards.js';
+import { BOSS_RELIC_IDS, CARD_LIBRARY, HEAL_UPGRADEABLE_KINDS, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, SHIELD_UPGRADEABLE_KINDS, UPGRADEABLE_KINDS, buildDeck, elementDef, makeCard, shuffleWithRng } from '../card/cards.js';
 
 export function makeRng(seed) {
   let state = seed >>> 0;
@@ -281,6 +281,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'dawnward':
       return { label: 'NEXT', amount: 5 + shieldRelicBonus(side) };
+    case 'groveTithe':
+      return { label: '+SHIELD', amount: 4 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'slowEmber':
+      return { label: 'NEXT', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     default:
       return null;
   }
@@ -317,10 +321,18 @@ export function previewCardImpact(state, side, card, discardCard) {
   if (base.label === 'HEALS' && locKind === 'ferryman-rest' && side.hp <= 15) amount += 2;
   if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) amount += 1;
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
-  // Delayed gifts (round 46): amounts freeze at play time (the seat
-  // may shift before resolution), in the same modifier order as the
-  // immediate versions — heal-next: Pearl (in base) -> upgrade ->
+  // Delayed gifts (rounds 46/48): amounts freeze at play time (the
+  // seat may shift before resolution), in the same modifier order as
+  // the immediate versions — hit-next: upgrade -> Cinder -> Ashen ->
+  // Glass -> weakness cut; heal-next: Pearl (in base) -> upgrade ->
   // Glass; shield-next: Stone Heart (in base) -> Rune -> Tithe -> up.
+  if (base.label === 'NEXT' && UPGRADEABLE_KINDS.includes(card.kind)) {
+    if (card.up) amount += 1;
+    if (card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
+    if (card.element === 'flame' && locKind === 'ashen-court' && side.ctx.played.length >= 1) amount += 1;
+    if (hasRelic(side, 'glassTable')) amount += 1;
+    if (side.weak > 0) amount = Math.max(0, amount - 3);
+  }
   if (base.label === 'NEXT' && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) {
     if (card.up) amount += 1;
     if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
@@ -813,6 +825,30 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
       break;
     }
+    case 'groveTithe': {
+      gainShield(side, 4 + 2 * Math.min(3, side.burn) + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
+      side.burn += 2;
+      events.push({ type: 'self-burned', sourceKind: card.kind, amount: 2, burnTotal: side.burn });
+      break;
+    }
+    case 'slowEmber': {
+      // Frozen NEXT damage, mirroring preview+wrapper above (weakness
+      // is spent now, at scheduling, like an immediate first hit).
+      let amount = 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      if (card.up) amount += 1;
+      if (atLocationOf(state, 'cinder-stage')) amount += 1;
+      if (atLocationOf(state, 'ashen-court') && side.ctx.played.length >= 2) amount += 1;
+      if (hasRelic(side, 'glassTable')) amount += 1;
+      if (side.weak > 0 && amount > 0) {
+        const cut = Math.min(3, amount);
+        amount -= cut;
+        side.weak -= 1;
+        events.push({ type: 'weakened', sourceKind: card.kind, amount: cut, weakLeft: side.weak });
+      }
+      side.pendingNext.push({ kind: 'damage', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
+      break;
+    }
     default:
       break;
   }
@@ -839,7 +875,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -935,6 +971,18 @@ export function beginTurn(state, side) {
       } else if (entry.kind === 'shield') {
         side.shield += entry.amount;
         events.push({ type: 'delayed-shield', sourceKind: entry.sourceKind, amount: entry.amount, shieldTotal: side.shield });
+      } else if (entry.kind === 'damage') {
+        // Slow Ember (round 48): frozen hit lands through shield at
+        // turn start like upkeep — no Thorns bite (documented).
+        const foe = opponentOf(state, side);
+        const blocked = Math.min(foe.shield, entry.amount);
+        foe.shield -= blocked;
+        const hpDamage = entry.amount - blocked;
+        foe.hp -= hpDamage;
+        if (hpDamage > 0) foe.wasHitByFoe = true;
+        side.stats.damageDealt += entry.amount;
+        events.push({ type: 'delayed-damage', sourceKind: entry.sourceKind, amount: entry.amount, blocked, hpDamage, targetHp: Math.max(0, foe.hp) });
+        checkDuelEnd(state, side, foe);
       }
     }
   }

@@ -1,0 +1,2208 @@
+import { applyDraftChoice, applyRelic, createDuel, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, useHeroPower } from '../game/engine/engine.js';
+import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
+import { draftChoices } from '../game/engine/engine.js';
+import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
+import { readFileSync } from 'node:fs';
+import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, emberheartLitLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+
+import { achievementsForCareer, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
+let assertions = 0;
+function eq(actual, expected, label) {
+  assertions++;
+  if (actual !== expected) throw new Error(`${label}: expected ${expected}, got ${actual}`);
+}
+
+function freshCase() {
+  const s = createDuel(11);
+  // Pin the seat: with 8 locations the seeded roll no longer lands on
+  // Ember Spring; cases that care set their own location explicitly.
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  s.player.energy = 6;
+  s.player.hand = [];
+  s.player.ctx.played = [];
+  s.player.ctx.kindled = false;
+  s.rival.shield = 0;
+  s.rival.lastPlayedElement = null;
+  return s;
+}
+function playedOf(kind) { return { ...makeCard(kind) }; }
+function actualDamage(state, kind) {
+  const card = makeCard(kind);
+  state.player.hand = [card];
+  const res = playCard(state, state.player, card.uid);
+  if (!res.ok) throw new Error(`play failed for ${kind}: ${res.reason}`);
+  const dmg = res.events.filter((e) => e.type === 'damage');
+  return dmg.length ? dmg[0].amount : 0;
+}
+function previewOf(state, kind) {
+  const card = makeCard(kind);
+  state.player.hand = [card];
+  return previewCardImpact(state, state.player, card);
+}
+
+// emberSnap: chain flame + kindled + advantage (flame vs grove) = 3+2+3+2
+{
+  const s = freshCase();
+  s.player.ctx.played = [playedOf('kindling')];
+  s.player.ctx.kindled = true;
+  s.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s, 'emberSnap').amount, 10, 'emberSnap preview');
+  eq(actualDamage(s, 'emberSnap'), 10, 'emberSnap actual');
+}
+// burstbloom: 5 + 2*3 played + grove advantage vs stone + grove-hollow = 5+6+2+2
+{
+  const s = freshCase();
+  s.player.ctx.played = [playedOf('kindling'), playedOf('emberSnap'), playedOf('stoneGuard')];
+  s.rival.lastPlayedElement = 'stone';
+  s.location = LOCATIONS.find((l) => l.kind === 'grove-hollow');
+  eq(previewOf(s, 'burstbloom').amount, 15, 'burstbloom preview');
+  eq(actualDamage(s, 'burstbloom'), 15, 'burstbloom actual');
+}
+// cinderWaltz early: 2 (no bonus, <2 played, grove adv does not apply to flame)
+{
+  const s = freshCase();
+  s.player.ctx.played = [playedOf('emberSnap')];
+  eq(previewOf(s, 'cinderWaltz').amount, 2, 'cinderWaltz early preview');
+  eq(actualDamage(s, 'cinderWaltz'), 2, 'cinderWaltz early actual');
+  eq(s.rival.burn, 0, 'cinderWaltz early sets no burn');
+}
+// cinderWaltz late: 2+4 + kindled 3 + advantage 2 = 11, sets Burning 2
+{
+  const s = freshCase();
+  s.player.ctx.played = [playedOf('kindling'), playedOf('emberSnap')];
+  s.player.ctx.kindled = true;
+  s.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s, 'cinderWaltz').amount, 11, 'cinderWaltz late preview');
+  eq(actualDamage(s, 'cinderWaltz'), 11, 'cinderWaltz late actual');
+  eq(s.rival.burn, 2, 'cinderWaltz late sets Burning 2');
+}
+// sunfall preview only at full charge; stoneGuard shield preview with shrine+chain+advantage
+{
+  const s = freshCase();
+  eq(previewOf(s, 'sunfallSigil'), null, 'sunfall preview hidden below 3 charge');
+  s.player.charge = 3;
+  s.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s, 'sunfallSigil').amount, 11, 'sunfall preview 9+adv2');
+  const g = freshCase();
+  g.player.ctx.played = [playedOf('stoneGuard')];
+  g.rival.lastPlayedElement = 'tide';
+  g.location = LOCATIONS.find((l) => l.kind === 'stone-shrine');
+  eq(previewOf(g, 'stoneGuard').amount, 13, 'stoneGuard preview 6+2+2+3');
+  eq(actualDamage(g, 'stoneGuard'), 0, 'stoneGuard deals no damage');
+  eq(g.player.shield, 13, 'stoneGuard actual shield 13');
+}
+// thornwick: shield + thorns bite exactly once, through the attack
+{
+  const s = freshCase();
+  eq(previewOf(s, 'thornwick').amount, 3, 'thornwick preview +shield 3');
+  const t = makeCard('thornwick');
+  s.player.hand = [t];
+  const r1 = playCard(s, s.player, t.uid);
+  eq(r1.ok, true, 'thornwick playable');
+  eq(s.player.shield, 3, 'thornwick grants 3 shield');
+  eq(s.player.thorns, 2, 'thornwick sets Thorns 2');
+  const rivalHpBefore = s.rival.hp;
+  const e = makeCard('emberSnap');
+  s.rival.hand = [e];
+  s.rival.energy = 6;
+  const r2 = playCard(s, s.rival, e.uid);
+  eq(r2.ok, true, 'rival emberSnap playable');
+  const thornEvents = r2.events.filter((ev) => ev.type === 'thorns');
+  eq(thornEvents.length, 1, 'thorns bite fires exactly once');
+  eq(thornEvents[0].amount, 2, 'thorns bite amount 2');
+  eq(s.rival.hp, rivalHpBefore - 2, 'rival loses exactly the bite');
+  eq(s.player.thorns, 0, 'thorns consumed after biting');
+  // blocked hit (all shield) does not trigger thorns
+  const s2 = freshCase();
+  s2.player.shield = 10;
+  s2.player.thorns = 2;
+  const e2 = makeCard('emberSnap');
+  s2.rival.hand = [e2];
+  s2.rival.energy = 6;
+  const r3 = playCard(s2, s2.rival, e2.uid);
+  eq(r3.events.some((ev) => ev.type === 'thorns'), false, 'fully blocked hit does not trigger thorns');
+  eq(s2.player.thorns, 2, 'thorns survive a blocked hit');
+}
+// syphon: steals shield, or draws when the foe has none
+{
+  const s = freshCase();
+  s.rival.shield = 5;
+  eq(previewOf(s, 'syphon').amount, 2, 'syphon preview steals 2');
+  const c = makeCard('syphon');
+  s.player.hand = [c];
+  const r = playCard(s, s.player, c.uid);
+  eq(r.ok, true, 'syphon playable');
+  eq(s.rival.shield, 3, 'syphon strips 2 shield');
+  eq(s.player.shield, 2, 'syphon grants 2 shield');
+  const s2 = freshCase();
+  s2.rival.shield = 0;
+  const p2 = previewOf(s2, 'syphon');
+  eq(p2.label, 'DRAWS', 'syphon preview draws at 0 shield');
+  const c2 = makeCard('syphon');
+  s2.player.hand = [c2];
+  const handBefore = s2.player.hand.length;
+  const r2 = playCard(s2, s2.player, c2.uid);
+  eq(r2.ok, true, 'syphon playable at 0 shield');
+  eq(s2.player.hand.length, handBefore, 'syphon draw replaces itself (hand net same)');
+}
+// witherBloom: burn stacks pay out, capped at +4
+{
+  const s = freshCase();
+  s.rival.burn = 3;
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  const p = previewOf(s, 'witherBloom');
+  eq(p.amount, 3 + Math.min(4, s.rival.burn), 'witherBloom preview counts burning');
+  eq(actualDamage(s, 'witherBloom'), p.amount, 'witherBloom actual matches preview');
+  const s2 = freshCase();
+  s2.rival.burn = 9;
+  s2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  eq(previewOf(s2, 'witherBloom').amount, 7, 'witherBloom burn bonus capped at +4');
+  eq(actualDamage(s2, 'witherBloom'), 7, 'witherBloom capped actual');
+}
+// moltenCore: shield + stacking thorns capped at 4
+{
+  const s = freshCase();
+  const p = previewOf(s, 'moltenCore');
+  const c = makeCard('moltenCore');
+  s.player.hand = [c];
+  eq(playCard(s, s.player, c.uid).ok, true, 'moltenCore playable');
+  eq(s.player.shield, p.amount, 'moltenCore shield matches preview');
+  eq(s.player.thorns, 2, 'moltenCore sets Thorns 2');
+  const c2 = makeCard('moltenCore');
+  s.player.hand = [c2];
+  s.player.energy = 6;
+  playCard(s, s.player, c2.uid);
+  eq(s.player.thorns, 4, 'moltenCore thorns stack to cap 4');
+}
+// relics: stoneHeart shield, emberCharm kindle, tidePearl heal, thornCrown thorns
+{
+  const s = freshCase();
+  eq(applyRelic(s.player, 'stoneHeart').name, 'Stone Heart', 'applyRelic returns def');
+  const p = previewOf(s, 'stoneGuard');
+  const c = makeCard('stoneGuard');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, p.amount, 'stoneHeart preview shield matches actual');
+
+  const k = freshCase();
+  applyRelic(k.player, 'emberCharm');
+  k.player.ctx.played = [playedOf('kindling')];
+  k.player.ctx.kindled = true;
+  eq(previewOf(k, 'emberSnap').amount, 9, 'emberCharm kindle preview 3+2+4');
+  eq(actualDamage(k, 'emberSnap'), 9, 'emberCharm kindle actual 9');
+
+  const h = freshCase();
+  applyRelic(h.player, 'tidePearl');
+  h.player.hp = 10;
+  h.player.energy = 6;
+  const hc = makeCard('tideMend');
+  h.player.hand = [hc];
+  playCard(h, h.player, hc.uid);
+  eq(h.player.hp, 16 + (h.location.kind === 'tide-pool' ? 3 : 0), 'tidePearl heal +2 (plus any Tide Pool)');
+
+  const t = freshCase();
+  applyRelic(t.player, 'thornCrown');
+  const tc = makeCard('thornwick');
+  t.player.hand = [tc];
+  playCard(t, t.player, tc.uid);
+  eq(t.player.thorns, 3, 'thornCrown thornwick grows 3 thorns');
+}
+// personas: traits hold through the round reset
+{
+  const b = createDuel(3, { rivalName: 'Bramble', personaId: 'bramble', trait: 'thorns', rivalHp: 36 });
+  eq(b.rivalName, 'Bramble', 'persona name stored');
+  eq(b.rival.thorns, 1, 'thorn knight starts with a thorn');
+  beginTurn(b, b.rival);
+  eq(b.rival.thorns, 1, 'thorn knight re-grows a thorn each turn');
+  const o = createDuel(3, { rivalName: 'Odile', personaId: 'odile', trait: 'warded', rivalHp: 24 });
+  eq(o.rival.shield, 4, 'oracle starts warded');
+  beginTurn(o, o.rival);
+  eq(o.rival.shield, 2, 'oracle re-wards +2 each turn after reset');
+}
+// foil: drafted cards are marked
+{
+  const s = freshCase();
+  const drafted = applyDraftChoice(s.player, 'emberSnap');
+  eq(drafted.foil, true, 'drafted card is foil');
+  eq(s.player.deck.includes(drafted), true, 'foil card enters the deck');
+}
+// rival picks cinderWaltz late in her turn over a plain emberSnap
+{
+  const s = createDuel(5);
+  s.rival.hand = [makeCard('emberSnap'), makeCard('cinderWaltz')];
+  s.rival.energy = 6;
+  s.rival.ctx.played = [playedOf('kindling'), playedOf('emberSnap')];
+  const pick = pickNextRivalCard(s);
+  eq(pick && pick.kind, 'cinderWaltz', 'rival sequences cinderWaltz late');
+}
+// cinderVeil: next flame hit +2, consumed once; kindling does not eat it
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  const veil = makeCard('cinderVeil');
+  s.player.hand = [veil];
+  s.player.energy = 6;
+  eq(playCard(s, s.player, veil.uid).ok, true, 'cinderVeil playable');
+  eq(s.player.ctx.veil, true, 'veil set');
+  const kindle = makeCard('kindling');
+  s.player.hand = [kindle];
+  playCard(s, s.player, kindle.uid);
+  eq(s.player.ctx.veil, true, 'kindling does not consume the veil');
+  eq(s.player.ctx.kindled, true, 'kindling still kindles');
+  const snap = makeCard('emberSnap');
+  s.player.hand = [snap];
+  const p = previewCardImpact(s, s.player, snap);
+  // 3 base + 2 chain (kindling was a flame) + 3 kindle + 2 veil = 10
+  eq(p.amount, 10, 'veil+kindle preview stacks');
+  const res = playCard(s, s.player, snap.uid);
+  const dmg = res.events.find((e) => e.type === 'damage');
+  eq(dmg.amount, 10, 'veil+kindle actual stacks');
+  eq(s.player.ctx.veil, false, 'veil consumed by the hit');
+  eq(s.player.ctx.kindled, false, 'kindle consumed by the hit');
+}
+// galeStep: +1 energy always, draw only after a tide card
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  s.player.energy = 2;
+  const g = makeCard('galeStep');
+  s.player.hand = [g];
+  playCard(s, s.player, g.uid);
+  eq(s.player.energy, 3, 'galeStep grants energy');
+  eq(s.player.hand.length, 0, 'galeStep without chain draws nothing');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  s2.player.ctx.played = [playedOf('tideMend')];
+  s2.player.energy = 2;
+  const g2 = makeCard('galeStep');
+  s2.player.hand = [g2];
+  eq(previewOf(s2, 'galeStep').label, 'DRAWS', 'galeStep preview draws after tide');
+  playCard(s2, s2.player, g2.uid);
+  eq(s2.player.hand.length, 1, 'galeStep after tide draws a card');
+}
+// briarPatch: thorns always, draw only when thorns already grown
+{
+  const s = freshCase();
+  const b = makeCard('briarPatch');
+  s.player.hand = [b];
+  playCard(s, s.player, b.uid);
+  eq(s.player.thorns, 2, 'briarPatch grows thorns');
+  eq(s.player.hand.length, 0, 'briarPatch without thorns draws nothing');
+  const b2 = makeCard('briarPatch');
+  s.player.hand = [b2];
+  playCard(s, s.player, b2.uid);
+  eq(s.player.thorns, 4, 'briarPatch stacks to cap');
+  eq(s.player.hand.length, 1, 'briarPatch with thorns draws');
+}
+// glassDagger: opening strike bonus only as first card
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  eq(previewOf(s, 'glassDagger').amount, 5, 'glassDagger opening preview 5');
+  eq(actualDamage(s, 'glassDagger'), 5, 'glassDagger opening actual 5');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  s2.player.ctx.played = [playedOf('emberSnap')];
+  eq(previewOf(s2, 'glassDagger').amount, 2, 'glassDagger later preview 2');
+  eq(actualDamage(s2, 'glassDagger'), 2, 'glassDagger later actual 2');
+}
+// anchorstone: thorns already grown means more shield
+{
+  const s = freshCase();
+  s.player.thorns = 2;
+  const p = previewOf(s, 'anchorstone');
+  const c = makeCard('anchorstone');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, p.amount, 'anchorstone shield matches preview with thorns');
+  eq(s.player.shield >= 4, true, 'anchorstone thorn bonus applied');
+}
+// smolder persona: rival turn start puts a burning stack on the player
+{
+  const s = createDuel(3, { rivalName: 'Sable', personaId: 'sable', trait: 'smolder', rivalHp: 30 });
+  const before = s.player.burn;
+  const events = beginTurn(s, s.rival);
+  eq(s.player.burn, before + 1, 'smolder adds burning at rival turn start');
+  eq(events.some((e) => e.type === 'smolder'), true, 'smolder event emitted');
+}
+// greedy persona: arrives holding a relic
+{
+  const s = createDuel(3, { rivalName: 'Ivo', personaId: 'ivo', trait: 'greedy', rivalHp: 28 });
+  eq(s.rival.relics.length, 1, 'gear king starts with exactly one relic');
+}
+// runeWard vs shielded foe: shield up AND strike back (stone beats tide)
+{
+  const s = freshCase();
+  s.rival.shield = 5;
+  s.rival.lastPlayedElement = 'tide';
+  const p = previewOf(s, 'runeWard');
+  eq(p.label, 'HITS', 'runeWard shielded preview label');
+  eq(p.amount, 4, 'runeWard shielded preview 2+adv2');
+  eq(actualDamage(s, 'runeWard'), 4, 'runeWard shielded actual 4');
+  eq(s.player.shield, 6, 'runeWard still shields 4+adv2');
+}
+// runeWard vs bare foe: shield only, no strike
+{
+  const s = freshCase();
+  eq(previewOf(s, 'runeWard').label, '+SHIELD', 'runeWard bare preview label');
+  eq(actualDamage(s, 'runeWard'), 0, 'runeWard bare deals nothing');
+  eq(s.player.shield, 4, 'runeWard bare shields 4');
+}
+// emberMoss: heals, and draws only when not Burning
+{
+  const s = freshCase();
+  s.player.hp = 10;
+  eq(previewOf(s, 'emberMoss').amount, 5, 'emberMoss preview heals 5');
+  const c = makeCard('emberMoss');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.hp, 15, 'emberMoss heals 5');
+  eq(s.player.hand.length, 1, 'emberMoss clean draws a card');
+  const s2 = freshCase();
+  s2.player.hp = 10;
+  s2.player.burn = 2;
+  const c2 = makeCard('emberMoss');
+  s2.player.hand = [c2];
+  playCard(s2, s2.player, c2.uid);
+  eq(s2.player.hand.length, 0, 'emberMoss while burning draws nothing');
+}
+// deckKindCounts feeds the prune picker: grouped, name-sorted
+{
+  const counts = deckKindCounts([makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('emberSnap')]);
+  eq(counts.length, 2, 'deckKindCounts groups kinds');
+  eq(counts[0].kind, 'emberSnap', 'deckKindCounts name-sorted first');
+  eq(counts[0].count, 2, 'deckKindCounts counts copies');
+}
+// galeBloom: Stone-first pays +3, otherwise a plain 3
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  eq(previewOf(s, 'galeBloom').amount, 3, 'galeBloom plain preview 3');
+  eq(actualDamage(s, 'galeBloom'), 3, 'galeBloom plain actual 3');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  s2.player.ctx.played = [playedOf('stoneGuard')];
+  eq(previewOf(s2, 'galeBloom').amount, 6, 'galeBloom stone-first preview 6');
+  eq(actualDamage(s2, 'galeBloom'), 6, 'galeBloom stone-first actual 6');
+}
+// frostSnare vs burning foe: snuffs one stack and strikes 2
+{
+  const s = freshCase();
+  s.rival.burn = 2;
+  eq(previewOf(s, 'frostSnare').amount, 2, 'frostSnare burning preview 2');
+  eq(actualDamage(s, 'frostSnare'), 2, 'frostSnare burning actual 2');
+  eq(s.rival.burn, 1, 'frostSnare snuffs exactly one burning stack');
+}
+// frostSnare vs clean foe: shield only
+{
+  const s = freshCase();
+  eq(previewOf(s, 'frostSnare').label, '+SHIELD', 'frostSnare clean preview label');
+  eq(actualDamage(s, 'frostSnare'), 0, 'frostSnare clean deals nothing');
+  eq(s.player.shield, 3, 'frostSnare clean shields 3');
+}
+// stageRivalBonus: +4 per stage; loop boss (+8) closes every gauntlet loop
+{
+  eq(stageRivalBonus(0, 5).hpBonus, 0, 'stage 0 no bonus');
+  eq(stageRivalBonus(0, 5).isBoss, false, 'stage 0 not boss');
+  eq(stageRivalBonus(4, 5).hpBonus, 16, 'stage 4 (last ladder rival) +16, no boss');
+  eq(stageRivalBonus(4, 5).isBoss, false, 'ladder finale is not the loop boss');
+  eq(stageRivalBonus(9, 5).isBoss, true, 'stage 9 closes loop 1 as boss');
+  eq(stageRivalBonus(9, 5).hpBonus, 44, 'boss stage 9: 36 + 8');
+  eq(stageRivalBonus(14, 5).isBoss, true, 'stage 14 closes loop 2 as boss');
+  eq(stageRivalBonus(10, 5).isBoss, false, 'stage 10 opens loop 3, not boss');
+}
+// surge persona (Kael): rival begins each turn with +1 energy
+{
+  const s = createDuel(3, { rivalName: 'Kael', personaId: 'kael', trait: 'surge', rivalHp: 26 });
+  const events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 4, 'surge round-1 energy is refill 3 + 1');
+  eq(events.some((e) => e.type === 'surge'), true, 'surge event emitted');
+  const s2 = createDuel(3, { rivalName: 'Vesper', personaId: 'vesper' });
+  beginTurn(s2, s2.rival);
+  eq(s2.rival.energy, 3, 'no-trait rival gets the plain refill');
+}
+// feast persona (Mira): rival turn starts with +1 energy and a 5-card hand
+{
+  const s = createDuel(3, { rivalName: 'Mira', personaId: 'mira', trait: 'feast', rivalHp: 34 });
+  const events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 4, 'feast round-1 energy is refill 3 + 1');
+  eq(s.rival.hand.length, 5, 'feast draws a 5-card hand');
+  eq(events.some((e) => e.type === 'feast'), true, 'feast event emitted');
+}
+// every Warden guards a named Spark
+{
+  for (const persona of RIVAL_PERSONAS) {
+    eq(typeof sparkForPersona(persona.id), 'string', 'spark name for ' + persona.id);
+    eq(sparkForPersona(persona.id).endsWith(' Spark'), true, 'spark suffix for ' + persona.id);
+  }
+  eq(sparkForPersona('unknown'), 'Spark', 'unknown persona falls back to Spark');
+}
+// pickTip priorities: sunfall > kindle combo > hurt-mend > intro
+{
+  const s = createDuel(5);
+  s.player.hand = [makeCard('kindling'), makeCard('emberSnap')];
+  s.player.ctx.played = [];
+  eq(pickTip(s).startsWith('Tip: play Kindling'), true, 'kindle tip when combo in hand');
+  const s2 = createDuel(5);
+  s2.player.hand = [makeCard('sunfallSigil'), makeCard('kindling'), makeCard('emberSnap')];
+  s2.player.charge = 3;
+  eq(pickTip(s2).startsWith('Sun Charge is full'), true, 'sun tip beats kindle tip');
+  const s3 = createDuel(5);
+  s3.player.hand = [makeCard('tideMend')];
+  s3.player.hp = 8;
+  eq(pickTip(s3).startsWith('Tip: you are hurt'), true, 'hurt tip with mend in hand');
+  const s4 = createDuel(5);
+  s4.player.hand = [makeCard('stoneGuard')];
+  s4.player.ctx.played = [];
+  eq(pickTip(s4).startsWith('Tip: click a card'), true, 'intro tip on a plain opening hand');
+  const s5 = createDuel(5);
+  s5.player.hand = [makeCard('stoneGuard')];
+  s5.player.ctx.played = [playedOf('stoneGuard')];
+  s5.player.energy = 1;
+  eq(pickTip(s5), null, 'no tip mid-turn without a read');
+}
+// thornbloom: 3 + own thorns (max 4); preview must mirror play in every read
+{
+  const s = freshCase();
+  eq(previewOf(s, 'thornbloom').amount, 3, 'thornbloom preview thorns 0');
+  eq(actualDamage(s, 'thornbloom'), 3, 'thornbloom actual thorns 0');
+  const s2 = freshCase();
+  s2.player.thorns = 2;
+  eq(previewOf(s2, 'thornbloom').amount, 5, 'thornbloom preview thorns 2');
+  eq(actualDamage(s2, 'thornbloom'), 5, 'thornbloom actual thorns 2');
+  const s3 = freshCase();
+  s3.player.thorns = 4;
+  s3.rival.lastPlayedElement = 'stone';
+  s3.location = LOCATIONS.find((l) => l.kind === 'grove-hollow');
+  eq(previewOf(s3, 'thornbloom').amount, 11, 'thornbloom preview 3+4+adv2+hollow2');
+  eq(actualDamage(s3, 'thornbloom'), 11, 'thornbloom actual 3+4+adv2+hollow2');
+  eq(s3.player.thorns, 4, 'thornbloom does not spend thorns');
+  eq(typeof CARD_ART.thornbloom, 'string', 'thornbloom sigil exists');
+  const deck = buildDeck(Math.random);
+  eq(deck.length, 52, 'deck stays 52 with thornbloom');
+  eq(deck.filter((c) => c.kind === 'thornbloom').length, 2, 'two thornbloom copies in deck');
+}
+// phoenixSigil: exhausted finisher — 6 + chain/kindle/veil/advantage, Burning 3, never hits discard
+{
+  const s = freshCase();
+  eq(previewOf(s, 'phoenixSigil').amount, 6, 'phoenix preview base');
+  eq(actualDamage(s, 'phoenixSigil'), 6, 'phoenix actual base');
+  eq(s.rival.burn, 3, 'phoenix sets Burning 3');
+  eq(s.player.discard.some((c) => c.kind === 'phoenixSigil'), false, 'phoenix exhausts (not in discard)');
+  eq(s.player.hand.length, 0, 'phoenix leaves hand');
+  const s2 = freshCase();
+  s2.player.ctx.played = [playedOf('kindling')];
+  s2.player.ctx.kindled = true;
+  s2.player.ctx.veil = true;
+  s2.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s2, 'phoenixSigil').amount, 15, 'phoenix preview 6+chain2+kindle3+veil2+adv2');
+  eq(actualDamage(s2, 'phoenixSigil'), 15, 'phoenix actual 6+chain2+kindle3+veil2+adv2');
+  eq(s2.rival.burn, 3, 'phoenix buffed still sets Burning 3');
+  eq(s2.player.discard.some((c) => c.kind === 'phoenixSigil'), false, 'phoenix buffed still exhausts');
+  eq(typeof CARD_ART.phoenixSigil, 'string', 'phoenix sigil exists');
+  eq(buildDeck(Math.random).filter((c) => c.kind === 'phoenixSigil').length, 2, 'two phoenix copies in deck');
+}
+// ashenArchive: 2 + min(6, discardBefore); preview reads pile pre-play, play subtracts itself back out
+{
+  const s = freshCase();
+  eq(previewOf(s, 'ashenArchive').amount, 2, 'archive preview discard 0');
+  eq(actualDamage(s, 'ashenArchive'), 2, 'archive actual discard 0');
+  eq(s.player.discard.length, 1, 'archive itself lands in discard');
+  const s2 = freshCase();
+  s2.player.discard = [makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('tideMend')];
+  eq(previewOf(s2, 'ashenArchive').amount, 5, 'archive preview discard 3');
+  eq(actualDamage(s2, 'ashenArchive'), 5, 'archive actual discard 3 (self excluded)');
+  const s3 = freshCase();
+  s3.player.discard = Array.from({ length: 9 }, () => makeCard('stoneGuard'));
+  eq(previewOf(s3, 'ashenArchive').amount, 8, 'archive preview discard 9 capped +6');
+  eq(actualDamage(s3, 'ashenArchive'), 8, 'archive actual discard 9 capped +6');
+  const s4 = freshCase();
+  s4.player.discard = [makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('tideMend')];
+  s4.player.ctx.played = [playedOf('kindling')];
+  s4.player.ctx.kindled = true;
+  s4.player.ctx.veil = true;
+  s4.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s4, 'ashenArchive').amount, 12, 'archive preview 2+3+kindle3+veil2+adv2');
+  eq(actualDamage(s4, 'ashenArchive'), 12, 'archive actual 2+3+kindle3+veil2+adv2');
+  eq(typeof CARD_ART.ashenArchive, 'string', 'archive sigil exists');
+  eq(buildDeck(Math.random).filter((c) => c.kind === 'ashenArchive').length, 2, 'two archive copies in deck');
+}
+// highwater: min(8, handBefore) + advantage; preview counts the card in hand, play adds it back
+{
+  const s = freshCase();
+  eq(previewOf(s, 'highwater').amount, 1, 'highwater preview hand 1');
+  eq(actualDamage(s, 'highwater'), 1, 'highwater actual hand 1');
+  const s2 = freshCase();
+  const hw = makeCard('highwater');
+  s2.player.hand = [hw, makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('tideMend')];
+  eq(previewCardImpact(s2, s2.player, hw).amount, 4, 'highwater preview hand 4');
+  const res2 = playCard(s2, s2.player, hw.uid);
+  eq(res2.ok, true, 'highwater hand4 play ok');
+  eq(res2.events.find((e) => e.type === 'damage').amount, 4, 'highwater actual hand 4 (self counted)');
+  const s3 = freshCase();
+  const hw3 = makeCard('highwater');
+  s3.player.hand = [hw3, makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('tideMend')];
+  s3.rival.lastPlayedElement = 'flame';
+  eq(previewCardImpact(s3, s3.player, hw3).amount, 6, 'highwater preview hand4 + tide advantage');
+  const res3 = playCard(s3, s3.player, hw3.uid);
+  eq(res3.events.find((e) => e.type === 'damage').amount, 6, 'highwater actual hand4 + advantage');
+  const s4 = freshCase();
+  const hw4 = makeCard('highwater');
+  s4.player.hand = [hw4, ...Array.from({ length: 9 }, () => makeCard('stoneGuard'))];
+  eq(previewCardImpact(s4, s4.player, hw4).amount, 8, 'highwater preview hand10 capped 8');
+  const res4 = playCard(s4, s4.player, hw4.uid);
+  eq(res4.events.find((e) => e.type === 'damage').amount, 8, 'highwater actual hand10 capped 8');
+  eq(typeof CARD_ART.highwater, 'string', 'highwater sigil exists');
+  eq(buildDeck(Math.random).filter((c) => c.kind === 'highwater').length, 2, 'two highwater copies in deck');
+}
+// heartthorn: exhausted grove finisher, 2 + 2 per own thorn (max +8)
+{
+  const s = freshCase();
+  eq(previewOf(s, 'heartthorn').amount, 2, 'heartthorn preview thorns 0');
+  eq(actualDamage(s, 'heartthorn'), 2, 'heartthorn actual thorns 0');
+  eq(s.player.discard.some((c) => c.kind === 'heartthorn'), false, 'heartthorn exhausts');
+  const s2 = freshCase();
+  s2.player.thorns = 2;
+  eq(previewOf(s2, 'heartthorn').amount, 6, 'heartthorn preview thorns 2');
+  eq(actualDamage(s2, 'heartthorn'), 6, 'heartthorn actual thorns 2');
+  const s3 = freshCase();
+  s3.player.thorns = 4;
+  s3.rival.lastPlayedElement = 'stone';
+  s3.location = LOCATIONS.find((l) => l.kind === 'grove-hollow');
+  eq(previewOf(s3, 'heartthorn').amount, 14, 'heartthorn preview 2+8+adv2+hollow2');
+  eq(actualDamage(s3, 'heartthorn'), 14, 'heartthorn actual 2+8+adv2+hollow2');
+  eq(typeof CARD_ART.heartthorn, 'string', 'heartthorn sigil exists');
+  eq(buildDeck(Math.random).filter((c) => c.kind === 'heartthorn').length, 2, 'two heartthorn copies in deck');
+}
+// highwater regression: a play that completes Sun Charge must not count
+// the Sigil it generates (preview reads the pre-play hand)
+{
+  const s = freshCase();
+  s.player.charge = 2;
+  s.player.ctx.played = [playedOf('tideMend')];
+  const hw = makeCard('highwater');
+  s.player.hand = [makeCard('stoneGuard'), hw, makeCard('emberSnap')];
+  eq(previewCardImpact(s, s.player, hw).amount, 3, 'highwater charge-fill preview stays 3');
+  const res = playCard(s, s.player, hw.uid);
+  eq(res.events.find((e) => e.type === 'damage').amount, 3, 'highwater charge-fill actual stays 3');
+  eq(s.player.hand.some((c) => c.kind === 'sunfallSigil'), true, 'sunfall still generated by the play');
+}
+
+
+// fusion recipes + consumption (R32)
+{
+  eq(findFusionRecipe('kindling','emberSnap'), 'kindledEmber', 'fuse recipe kindling+emberSnap');
+  eq(findFusionRecipe('emberSnap','kindling'), 'kindledEmber', 'fuse recipe order-insensitive');
+  eq(findFusionRecipe('kindling','tideMend'), null, 'fuse cross-element rejected');
+  eq(findFusionRecipe('kindling','sunfallSigil'), null, 'fuse sunfall rejected');
+  eq(findFusionRecipe('kindledEmber','emberSnap'), null, 'fuse already-fused rejected');
+  eq(findFusionRecipe('stoneGuard','anchorstone'), 'stonewallAnchor', 'fuse stone recipe');
+  eq(findFusionRecipe('glassDagger','frostSnare'), 'frostDagger', 'fuse tide recipe 6');
+  eq(isFusedKind('ashPhoenix'), true, 'ashPhoenix is fused kind');
+  eq(isFusedKind('emberSnap'), false, 'emberSnap not fused');
+  eq(CARD_LIBRARY.kindledEmber.components.join(','), 'kindling,emberSnap', 'kindledEmber components declared');
+  eq(CARD_LIBRARY.ashPhoenix.exhaust, true, 'ashPhoenix exhausts');
+  for (const k of ['kindledEmber','ashPhoenix','tidalRequital','stonewallAnchor','briarwick','frostDagger']) {
+    eq(typeof CARD_ART[k], 'string', 'fused sigil exists ' + k);
+    eq(CARD_LIBRARY[k].fused, true, 'fused flag ' + k);
+    eq(buildDeck(Math.random).some((c)=>c.kind===k), false, 'fused not in base deck ' + k);
+  }
+  eq(buildDeck(Math.random).length, 52, 'base deck still 52 after fused kinds added');
+  // recruit + draft pools exclude fused (and sunfall for recruit)
+  eq(recruitableKinds().includes('kindledEmber'), false, 'recruit pool excludes fused');
+  eq(recruitableKinds().includes('sunfallSigil'), false, 'recruit pool excludes sunfall');
+  eq(recruitableKinds().includes('emberSnap'), true, 'recruit pool includes base kinds');
+  const fusedSet = new Set(['kindledEmber','ashPhoenix','tidalRequital','stonewallAnchor','briarwick','frostDagger']);
+  for (let seed = 1; seed <= 60; seed++) {
+    const duel = createDuel(seed * 13 + 5);
+    for (const kind of draftChoices(duel)) eq(fusedSet.has(kind), false, 'draft pool excludes fused seed ' + seed);
+  }
+  // consumption: both ingredients gone, result exactly one card, deck -1
+  const deckIn = [makeCard('kindling'), makeCard('emberSnap'), makeCard('stoneGuard')];
+  const fused = fuseCardsInDeck(deckIn, 'kindledEmber');
+  eq(fused.ok, true, 'fuse succeeds with both ingredients');
+  eq(fused.cards.length, deckIn.length - 1, 'fuse deck count -1');
+  eq(fused.cards.filter((c)=>c.kind==='kindledEmber').length, 1, 'fuse result count 1');
+  eq(fused.cards.some((c)=>c.kind==='kindling'), false, 'fuse consumes kindling');
+  eq(fused.cards.some((c)=>c.kind==='emberSnap'), false, 'fuse consumes emberSnap');
+  eq(fused.cards.some((c)=>c.kind==='stoneGuard'), true, 'fuse keeps unrelated cards');
+  eq(fuseCardsInDeck([makeCard('kindling')], 'kindledEmber').ok, false, 'fuse fails without both ingredients');
+  eq(fuseCardsInDeck(deckIn, 'emberSnap').ok, false, 'fuse rejects non-fused result');
+  // foil: consumed foil copy -> fused foil; non-foil preferred for removal
+  const foilDeck = [makeCard('kindling'), makeCard('emberSnap')];
+  foilDeck[0].foil = true;
+  const foilFused = fuseCardsInDeck(foilDeck, 'kindledEmber');
+  eq(foilFused.result.foil, true, 'fuse foil if either ingredient foil');
+  const plainFused = fuseCardsInDeck([makeCard('kindling'), makeCard('emberSnap')], 'kindledEmber');
+  eq(plainFused.result.foil, undefined, 'fuse plain result not foil');
+  // options helper
+  const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
+  eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
+  eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
+  eq(opts.length, 6, 'six fusion recipes offered');
+  // run-save (R31) roundtrips a fused card as a normal kind
+  const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
+  eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
+}
+// kindledEmber: 4 + chain/kindle/veil/advantage, Burning 2, kindles next flame
+{
+  const s = freshCase();
+  eq(previewOf(s, 'kindledEmber').amount, 4, 'kindledEmber preview base');
+  eq(actualDamage(s, 'kindledEmber'), 4, 'kindledEmber actual base');
+  eq(s.rival.burn, 2, 'kindledEmber sets Burning 2');
+  eq(s.player.ctx.kindled, true, 'kindledEmber kindles next flame');
+  const s2 = freshCase();
+  s2.player.ctx.played = [playedOf('kindling')];
+  s2.player.ctx.kindled = true;
+  s2.player.ctx.veil = true;
+  s2.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s2, 'kindledEmber').amount, 4 + 2 + 3 + 2 + 2, 'kindledEmber preview buffed');
+  eq(actualDamage(s2, 'kindledEmber'), 13, 'kindledEmber actual buffed');
+}
+// ashPhoenix: discard scaling frozen before play (exhaust, so no self-push), Burning 3
+{
+  const s = freshCase();
+  s.player.discard = [makeCard('stoneGuard'), makeCard('emberSnap'), makeCard('tideMend')];
+  eq(previewOf(s, 'ashPhoenix').amount, 7, 'ashPhoenix preview discard 3');
+  eq(actualDamage(s, 'ashPhoenix'), 7, 'ashPhoenix actual discard 3');
+  eq(s.rival.burn, 3, 'ashPhoenix sets Burning 3');
+  eq(s.player.discard.some((c)=>c.kind==='ashPhoenix'), false, 'ashPhoenix exhausts not discard');
+  eq(s.player.discard.length, 3, 'ashPhoenix discard unchanged by exhaust');
+  const s2 = freshCase();
+  s2.player.discard = Array.from({length:9}, () => makeCard('stoneGuard'));
+  s2.player.ctx.played = [playedOf('kindling')];
+  s2.player.ctx.kindled = true;
+  s2.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s2, 'ashPhoenix').amount, 4 + 6 + 2 + 3 + 2, 'ashPhoenix preview capped+buffed');
+  eq(actualDamage(s2, 'ashPhoenix'), 17, 'ashPhoenix actual capped+buffed');
+}
+// tidalRequital: heal preview==actual, shield, reflect only when hit last turn
+{
+  const s = freshCase();
+  s.player.hp = 10;
+  s.player.burn = 2;
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const p = previewOf(s, 'tidalRequital');
+  eq(p.amount, 7, 'tidalRequital preview heal 4+3 burning');
+  const c = makeCard('tidalRequital');
+  s.player.hand = [c];
+  const res = playCard(s, s.player, c.uid);
+  eq(s.player.hp, 17, 'tidalRequital actual heal matches preview');
+  eq(s.player.burn, 0, 'tidalRequital cleanses burning');
+  eq(s.player.shield, 5, 'tidalRequital shield 5');
+}
+
+{
+  const s = freshCase();
+  s.player.hp = 10;
+  s.player.wasHitByFoe = true;
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const c = makeCard('tidalRequital');
+  s.player.hand = [c];
+  const res = playCard(s, s.player, c.uid);
+  eq(res.events.some((e)=>e.type==='reflected' && e.amount===5), true, 'tidalRequital reflects 5 when hit');
+  eq(s.rival.hp, 25, 'tidalRequital reflect deals 5');
+  const s2 = freshCase();
+  s2.player.hp = 10;
+  const c2 = makeCard('tidalRequital');
+  s2.player.hand = [c2];
+  const res2 = playCard(s2, s2.player, c2.uid);
+  eq(res2.events.some((e)=>e.type==='reflected'), false, 'tidalRequital no reflect when not hit');
+}
+// stonewallAnchor: shield wall preview==actual with thorns + shrine + chain
+{
+  const s = freshCase();
+  s.player.thorns = 2;
+  s.player.ctx.played = [playedOf('stoneGuard')];
+  s.rival.lastPlayedElement = 'tide';
+  s.location = LOCATIONS.find((l)=>l.kind==='stone-shrine');
+  const p = previewOf(s, 'stonewallAnchor');
+  eq(p.amount, 8 + 2 + 2 + 2 + 3, 'stonewallAnchor preview buffed');
+  const c = makeCard('stonewallAnchor');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, p.amount, 'stonewallAnchor actual shield matches preview');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+  eq(previewOf(s2, 'stonewallAnchor').amount, 8, 'stonewallAnchor preview base');
+  eq(actualDamage(s2, 'stonewallAnchor'), 0, 'stonewallAnchor deals no damage');
+  eq(s2.player.shield, 8, 'stonewallAnchor actual base shield');
+}
+// briarwick: shield preview==actual, thorns +3 capped 4, draw only if thorns pre-existed
+{
+  const s = freshCase();
+  const p = previewOf(s, 'briarwick');
+  eq(p.amount, 4, 'briarwick preview shield base');
+  const c = makeCard('briarwick');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, 4, 'briarwick actual shield matches preview');
+  eq(s.player.thorns, 3, 'briarwick grows thorns 3');
+  eq(s.player.hand.length, 0, 'briarwick without prior thorns draws nothing');
+  const s2 = freshCase();
+  s2.player.thorns = 2;
+  const c2 = makeCard('briarwick');
+  s2.player.hand = [c2];
+  playCard(s2, s2.player, c2.uid);
+  eq(s2.player.thorns, 4, 'briarwick thorns capped at 4');
+  eq(s2.player.hand.length, 1, 'briarwick with prior thorns draws');
+}
+// frostDagger: opener bonus, snuff vs burning else shield
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'frostDagger').amount, 5, 'frostDagger preview opener');
+  eq(actualDamage(s, 'frostDagger'), 5, 'frostDagger actual opener');
+  eq(s.player.shield, 3, 'frostDagger shields when foe not burning');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s2.player.ctx.played = [playedOf('emberSnap')];
+  s2.rival.burn = 2;
+  eq(previewOf(s2, 'frostDagger').amount, 2, 'frostDagger preview later vs burning');
+  eq(actualDamage(s2, 'frostDagger'), 2, 'frostDagger actual later vs burning');
+  eq(s2.rival.burn, 1, 'frostDagger snuffs 1 burning');
+  eq(s2.player.shield, 0, 'frostDagger no shield when foe burning');
+}
+
+
+// loop bosses rotation + identity (R33)
+{
+  eq(LOOP_BOSSES.length, 3, 'three loop bosses');
+  eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
+  eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
+  eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss is Maela');
+  eq(loopBossForStage(20, 7).id, 'mirren', 'loop 2 boss is Mirren');
+  eq(loopBossForStage(27, 7).id, 'varro', 'loop 3 boss is Varro');
+  eq(loopBossForStage(34, 7).id, 'maela', 'loop 4 boss rotates back to Maela');
+  for (const boss of LOOP_BOSSES) {
+    eq(RIVAL_PERSONAS.some((persona) => persona.id === boss.id), false, 'boss not a selectable persona ' + boss.id);
+    eq(boss.lines.length, 4, 'boss has 4 lines ' + boss.id);
+    eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
+    eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
+  }
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'crowned,enrage,mirror', 'boss traits are enrage/mirror/crowned');
+}
+// enrage trait: inactive above half, active at/below half (+1 energy)
+{
+  const s = createDuel(3, { rivalName: 'Maela', personaId: 'maela', trait: 'enrage', rivalHp: 40 });
+  s.rival.hp = 21;
+  let events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 3, 'enrage inactive above half HP');
+  eq(events.some((e)=>e.type==='enrage'), false, 'enrage no event above half');
+  s.rival.hp = 20;
+  events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 4, 'enrage active at half HP gives +1 energy');
+  eq(events.some((e)=>e.type==='enrage'), true, 'enrage event at half');
+  s.rival.hp = 5;
+  events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 4, 'enrage active below half HP');
+  const plain = createDuel(3, { rivalName: 'Vesper', personaId: 'vesper', rivalHp: 40 });
+  plain.rival.hp = 5;
+  beginTurn(plain, plain.rival);
+  eq(plain.rival.energy, 3, 'no enrage without the trait');
+}
+// mirror trait: matching last elements grants +1 energy/+2 shield, otherwise nothing
+{
+  const s = createDuel(3, { rivalName: 'Mirren', personaId: 'mirren', trait: 'mirror', rivalHp: 34 });
+  s.player.lastPlayedElement = 'flame';
+  s.rival.lastPlayedElement = 'flame';
+  let events = beginTurn(s, s.rival);
+  eq(s.rival.energy, 4, 'mirror match gives +1 energy');
+  eq(s.rival.shield, 2, 'mirror match gives +2 shield');
+  eq(events.some((e)=>e.type==='mirror'), true, 'mirror event on match');
+  const s2 = createDuel(3, { rivalName: 'Mirren', personaId: 'mirren', trait: 'mirror', rivalHp: 34 });
+  s2.player.lastPlayedElement = 'flame';
+  s2.rival.lastPlayedElement = 'stone';
+  events = beginTurn(s2, s2.rival);
+  eq(s2.rival.energy, 3, 'mirror mismatch no energy bonus');
+  eq(s2.rival.shield, 0, 'mirror mismatch no shield bonus');
+  eq(events.some((e)=>e.type==='mirror'), false, 'mirror mismatch no event');
+  const s3 = createDuel(3, { rivalName: 'Mirren', personaId: 'mirren', trait: 'mirror', rivalHp: 34 });
+  s3.player.lastPlayedElement = null;
+  s3.rival.lastPlayedElement = null;
+  beginTurn(s3, s3.rival);
+  eq(s3.rival.energy, 3, 'mirror with no history no bonus');
+}
+// crowned trait: 2 starting relics + first-card tax on the player only
+{
+  const s = createDuel(3, { rivalName: 'Varro', personaId: 'varro', trait: 'crowned', rivalHp: 36 });
+  eq(s.rival.relics.length, 2, 'crowned boss starts with exactly 2 relics');
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const guard = makeCard('stoneGuard');
+  s.player.ctx.played = [];
+  eq(effectiveCost(s, s.player, guard), 2, 'crown tax: first card costs +1');
+  s.player.ctx.played = [playedOf('kindling')];
+  eq(effectiveCost(s, s.player, guard), 1, 'crown tax lifted after first card');
+  const kindle = makeCard('kindling');
+  s.player.ctx.played = [];
+  eq(effectiveCost(s, s.player, kindle), 1, 'crown tax applies to free Kindling first');
+  s.rival.ctx.played = [];
+  eq(effectiveCost(s, s.rival, guard), 1, 'crown tax never applies to the boss');
+  const plain = createDuel(3, { rivalName: 'Vesper' });
+  plain.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  plain.player.ctx.played = [];
+  eq(effectiveCost(plain, plain.player, makeCard('stoneGuard')), 1, 'no crown tax without crowned boss');
+}
+// boss intent banners name each trait
+{
+  const e = createDuel(3, { rivalName: 'Maela', personaId: 'maela', trait: 'enrage', rivalHp: 40 });
+  e.rival.hp = 15;
+  const enrageIntent = previewIntent(e);
+  eq(enrageIntent.kind, 'enrage', 'intent enrage kind below half');
+  eq(enrageIntent.text.includes('ENRAGED'), true, 'intent enrage text readable');
+  const m = createDuel(3, { rivalName: 'Mirren', personaId: 'mirren', trait: 'mirror', rivalHp: 34 });
+  m.player.lastPlayedElement = 'tide';
+  m.rival.lastPlayedElement = 'tide';
+  const mirrorIntent = previewIntent(m);
+  eq(mirrorIntent.kind, 'mirror', 'intent mirror kind on element match');
+  eq(mirrorIntent.text.includes('Tide'), true, 'intent mirror names the element');
+  const v = createDuel(3, { rivalName: 'Varro', personaId: 'varro', trait: 'crowned', rivalHp: 36 });
+  const crownIntent = previewIntent(v);
+  eq(crownIntent.kind, 'crowned', 'intent crowned kind');
+  eq(crownIntent.text.includes('first card'), true, 'intent crowned explains the tax');
+}
+// boss relic pool: separate from normal drafts, draft offers unowned boss relics
+{
+  eq(BOSS_RELIC_IDS.length >= 3, true, 'boss relic pool has at least 3');
+  for (const seed of [1, 7, 42, 99]) {
+    const duel = createDuel(seed * 31);
+    for (let i = 0; i < 12; i++) {
+      for (const id of pickRelicChoices(duel, duel.player)) eq(BOSS_RELIC_IDS.includes(id), false, 'normal relic draft excludes boss relics');
+    }
+  }
+  const s = createDuel(11);
+  const choices = pickBossRelicChoices(s, s.player);
+  eq(choices.length, 3, 'boss draft offers 3 choices');
+  eq(choices.every((id)=>BOSS_RELIC_IDS.includes(id)), true, 'boss draft only boss relics');
+  for (const id of [...choices]) applyRelic(s.player, id);
+  for (const id of BOSS_RELIC_IDS) applyRelic(s.player, id);
+  eq(pickBossRelicChoices(s, s.player).length, 0, 'boss draft empty once all owned');
+}
+// dawnFlask: chain plays charge +2 (capped 3), damage previews unchanged
+{
+  const s = freshCase();
+  applyRelic(s.player, 'dawnFlask');
+  s.player.ctx.played = [playedOf('emberSnap')];
+  eq(previewOf(s, 'emberSnap').amount, 5, 'dawnFlask emberSnap preview unchanged 3+chain2');
+  eq(actualDamage(s, 'emberSnap'), 5, 'dawnFlask emberSnap actual unchanged');
+  eq(s.player.charge, 2, 'dawnFlask chain charges +2');
+  const s2 = freshCase();
+  applyRelic(s2.player, 'dawnFlask');
+  s2.player.charge = 2;
+  s2.player.ctx.played = [playedOf('emberSnap')];
+  actualDamage(s2, 'emberSnap');
+  eq(s2.player.charge, 3, 'dawnFlask charge capped at 3');
+  const s3 = freshCase();
+  s3.player.ctx.played = [playedOf('emberSnap')];
+  actualDamage(s3, 'emberSnap');
+  eq(s3.player.charge, 1, 'no flask: chain charges +1');
+}
+// ashenLedger: +1 per 3 discard on Archive + Phoenix, preview==play
+{
+  const s = freshCase();
+  applyRelic(s.player, 'ashenLedger');
+  s.player.discard = Array.from({length:6}, () => makeCard('stoneGuard'));
+  eq(previewOf(s, 'ashenArchive').amount, 2 + 6 + 2, 'ashenLedger archive preview discard6');
+  eq(actualDamage(s, 'ashenArchive'), 10, 'ashenLedger archive actual discard6');
+  const s2 = freshCase();
+  applyRelic(s2.player, 'ashenLedger');
+  s2.player.discard = Array.from({length:6}, () => makeCard('stoneGuard'));
+  eq(previewOf(s2, 'ashPhoenix').amount, 4 + 6 + 2, 'ashenLedger phoenix preview discard6');
+  eq(actualDamage(s2, 'ashPhoenix'), 12, 'ashenLedger phoenix actual discard6');
+  const s3 = freshCase();
+  s3.player.discard = Array.from({length:6}, () => makeCard('stoneGuard'));
+  eq(previewOf(s3, 'ashenArchive').amount, 8, 'no ledger: archive preview discard6 plain');
+}
+// briarHeart: thorn bite +2
+{
+  const s = freshCase();
+  applyRelic(s.player, 'briarHeart');
+  s.player.thorns = 2;
+  const e = makeCard('emberSnap');
+  s.rival.hand = [e];
+  s.rival.energy = 6;
+  const res = playCard(s, s.rival, e.uid);
+  const bite = res.events.find((ev)=>ev.type==='thorns');
+  eq(bite.amount, 4, 'briarHeart bite is thorns+2');
+  const s2 = freshCase();
+  s2.player.thorns = 2;
+  const e2 = makeCard('emberSnap');
+  s2.rival.hand = [e2];
+  s2.rival.energy = 6;
+  const res2 = playCard(s2, s2.rival, e2.uid);
+  eq(res2.events.find((ev)=>ev.type==='thorns').amount, 2, 'no briarHeart: bite is plain thorns');
+}
+// run-save accepts boss relics (R31 validation includes the full library)
+{
+  const loaded = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage: 14, personaIdx: 0, hp: 18, maxHp: 30, cards: [makeCard('kindling')], relics: ['dawnFlask', 'briarHeart'], ascension: 1, difficulty: 'adept' }, 5)));
+  eq(loaded !== null, true, 'run-save accepts boss relics');
+  eq(loaded.relics.join(','), 'dawnFlask,briarHeart', 'run-save keeps boss relics');
+}
+
+
+// story chapters (R34): every warden and boss has intro + victory text
+{
+  for (const persona of RIVAL_PERSONAS) {
+    eq(typeof WARDEN_STORY[persona.id].intro, 'string', 'warden story intro ' + persona.id);
+    eq(WARDEN_STORY[persona.id].intro.length > 20, true, 'warden intro substantive ' + persona.id);
+    eq(WARDEN_STORY[persona.id].victory.length > 20, true, 'warden victory substantive ' + persona.id);
+  }
+  for (const boss of LOOP_BOSSES) {
+    eq(typeof BOSS_STORY[boss.id].intro, 'string', 'boss story intro ' + boss.id);
+    eq(BOSS_STORY[boss.id].victory.length > 20, true, 'boss victory substantive ' + boss.id);
+  }
+  const ch0 = chapterForStage(0, 7);
+  eq(ch0.title.startsWith('Chapter I'), true, 'chapter 1 is Roman I');
+  eq(ch0.title.includes('Vesper'), true, 'chapter 1 names Vesper');
+  eq(ch0.personaId, 'vesper', 'chapter 1 persona');
+  eq(ch0.loop, 0, 'ladder loop is 0');
+  const ch6 = chapterForStage(6, 7);
+  eq(ch6.title.startsWith('Chapter VII'), true, 'chapter 7 is Roman VII');
+  eq(ch6.personaId, 'mira', 'chapter 7 is Mira');
+  const ch7 = chapterForStage(7, 7);
+  eq(ch7.title.startsWith('Gauntlet Loop 1'), true, 'gauntlet retells chapters with loop');
+  eq(ch7.personaId, 'vesper', 'gauntlet loop 1 opens with Vesper again');
+  eq(chapterForStage(-1, 7), null, 'negative stage has no chapter');
+  eq(bossChapterForStage(6, 7), null, 'ladder finale has no boss chapter');
+  eq(bossChapterForStage(13, 7).title.includes('Maela'), true, 'boss chapter loop 1 is Maela');
+  eq(bossChapterForStage(13, 7).text.includes('half'), true, 'Maela intro explains enrage threshold');
+  eq(bossChapterForStage(20, 7).bossId, 'mirren', 'boss chapter loop 2 Mirren');
+  eq(bossChapterForStage(20, 7).text.includes('Match'), true, 'Mirren intro explains mirror');
+  eq(bossChapterForStage(27, 7).bossId, 'varro', 'boss chapter loop 3 Varro');
+  eq(bossChapterForStage(27, 7).text.includes('tax'), true, 'Varro intro explains crown tax');
+  eq(storyVictoryForStage(0, 7).includes('Ember Spark freed'), true, 'vesper victory line');
+  eq(storyVictoryForStage(6, 7).includes('Emberheart blazes'), true, 'mira victory lights the Emberheart');
+  eq(storyVictoryForStage(13, 7), BOSS_STORY.maela.victory, 'boss victory line on boss stage');
+  eq(storyVictoryForStage(7, 7), WARDEN_STORY.vesper.victory, 'gauntlet victory reuses warden line');
+  const next0 = nextBossInfo(0, 7);
+  eq(next0.stage, 13, 'next boss from ladder start is stage 13');
+  eq(next0.boss.id, 'maela', 'next boss from start is Maela');
+  eq(nextBossInfo(14, 7).boss.id, 'mirren', 'next boss after loop 1 is Mirren at 20');
+  eq(nextBossInfo(28, 7).stage, 34, 'next boss after loop 3 wraps to stage 34');
+  eq(nextBossInfo(13, 7).stage, 13, 'next bossinfo at boss stage is itself');
+}
+
+
+// deployment hints (R35): sequencing reads for the hover bar
+{
+  const hintFor = (state, kind) => {
+    const card = state.player.hand.find((held) => held.kind === kind);
+    return deploymentHint(state, state.player, card);
+  };
+  const duel = createDuel(11);
+  duel.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  duel.player.energy = 6;
+  duel.player.hand = [makeCard('kindling'), makeCard('emberSnap')];
+  duel.player.ctx.played = [];
+  duel.player.ctx.kindled = false;
+  eq(hintFor(duel, 'emberSnap').includes('Kindle first'), true, 'hint: kindle before flame payoff');
+  duel.player.ctx.kindled = true;
+  eq(hintFor(duel, 'emberSnap').includes('Kindle first'), false, 'hint: no kindle-first once kindled');
+  duel.player.ctx.kindled = false;
+  duel.player.hand = [makeCard('emberSnap')];
+  const plain = hintFor(duel, 'emberSnap');
+  eq(plain.startsWith('Ember Snap') && plain.includes('◆0'), true, 'hint: plain read names cost');
+  eq(plain.includes('HITS'), true, 'hint: plain read includes live preview');
+  duel.player.energy = 0;
+  duel.player.hand = [makeCard('stoneGuard')];
+  eq(hintFor(duel, 'stoneGuard').includes('(have 0)'), true, 'hint: unaffordable names energy');
+  duel.player.energy = 6;
+  duel.player.hand = [makeCard('sunfallSigil')];
+  duel.player.charge = 1;
+  eq(hintFor(duel, 'sunfallSigil').includes('Sun 1/3'), true, 'hint: sunfall charge shortfall');
+  duel.player.hand = [makeCard('burstbloom'), makeCard('galeStep')];
+  duel.player.ctx.played = [];
+  eq(hintFor(duel, 'burstbloom').includes('cheap plays first'), true, 'hint: burstbloom sequencing');
+  duel.player.hand = [makeCard('glassDagger')];
+  duel.player.ctx.played = [playedOf('emberSnap')];
+  eq(hintFor(duel, 'glassDagger').includes('opener bonus gone'), true, 'hint: dagger opener spent');
+  duel.player.hand = [makeCard('thornbloom'), makeCard('thornwick')];
+  duel.player.ctx.played = [];
+  duel.player.thorns = 0;
+  eq(hintFor(duel, 'thornbloom').includes('grow Thorns first'), true, 'hint: thornbloom wants thorns grown');
+  duel.player.hand = [makeCard('counterwave')];
+  duel.player.wasHitByFoe = false;
+  eq(hintFor(duel, 'counterwave').includes('no reflect yet'), true, 'hint: counterwave reflect arming');
+  eq(deploymentHint(duel, duel.player, null), '', 'hint: null card gives empty read');
+}
+// distinct portraits per duelist incl. bosses (R35, static wiring)
+{
+  const html = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+  const render = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+  for (const id of ['vesper','bramble','odile','sable','ivo','kael','mira','maela','mirren','varro']) {
+    eq(html.includes('id="pv-' + id + '"'), true, 'portrait variant exists ' + id);
+    eq(css.includes('#game-root.rival-' + id + ' #pv-' + id), true, 'portrait CSS shows ' + id);
+    eq(render.includes("'" + id + "'"), true, 'render toggles rival class ' + id);
+  }
+  eq(css.includes('hue-rotate'), false, 'old hue-rotate portrait filters removed');
+  eq(html.includes('id="deploy-bar"'), true, 'deploy bar element exists');
+  eq(render.includes('deploymentHint(state, player, hovered)'), true, 'render feeds deployment hint');
+}
+
+
+// drag-to-play wiring + settled-hand/cache optimizations (R36, static)
+{
+  const main = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+  const render = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+  eq(main.includes('drag-ghost'), true, 'drag ghost built in main');
+  eq(main.includes('setPointerCapture'), true, 'drag uses pointer capture');
+  eq(main.includes('isDropPoint'), true, 'drag drop zone helper exists');
+  eq(main.includes('DRAG_THRESHOLD'), true, 'drag threshold guards clicks');
+  eq(main.includes("playPlayerCard(uid)"), true, 'drop reuses the guarded play path');
+  eq(css.includes('.drag-ghost'), true, 'drag ghost styled');
+  eq(css.includes('#rival-portrait.drop-target'), true, 'drop target highlight styled');
+  eq(css.includes('touch-action: none'), true, 'touch drag not hijacked by scrolling');
+  eq(render.includes("classes += ' settled'"), true, 'settled class for previously dealt cards');
+  eq(render.includes('lastHandUids = new Set(displayHand'), true, 'settled uid set tracked');
+  eq(css.includes('.hand-card.settled'), true, 'settled cards skip deal animation');
+  for (const cacheVar of ['lastHpKey', 'lastPileKey', 'lastRoundLabelText', 'lastRivalNameKey', 'lastEndTurnKey', 'lastPowerKey']) {
+    eq(render.includes(cacheVar), true, 'render write cache ' + cacheVar);
+  }
+}
+
+
+// element spirits + symbol-first table (R37)
+{
+  eq(Object.keys(ELEMENT_SPIRITS).length, 4, 'four element spirits');
+  const spiritNames = new Set();
+  for (const elementKey of Object.keys(ELEMENTS)) {
+    const spirit = spiritForElement(elementKey);
+    eq(typeof spirit.name, 'string', 'spirit named for ' + elementKey);
+    eq(spiritNames.has(spirit.name), false, 'spirit names unique ' + elementKey);
+    spiritNames.add(spirit.name);
+    eq(typeof spirit.title, 'string', 'spirit titled ' + elementKey);
+    eq(ELEMENTS[elementKey].strongVs !== elementKey, true, 'spirit element beats another ' + elementKey);
+  }
+  eq(spiritForElement('flame').name, 'Kindra', 'flame spirit is Kindra');
+  eq(spiritForElement('unknown-element').name, 'Kindra', 'unknown element falls back to flame spirit');
+  const html = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+  const render = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+  eq(html.includes('id="spirit-box"'), true, 'spirit box element exists');
+  eq(html.includes('id="intent-icon"'), true, 'intent icon element exists');
+  eq(html.includes('id="element-spirits"'), true, 'spirits gallery element exists');
+  eq(html.includes('Read the table by symbols'), true, 'symbol legend heading exists');
+  eq(render.includes('spiritArtSvg'), true, 'spirit faces rendered');
+  eq(render.includes("elementIconSvg(card.element, 'card-el-icon')"), true, 'cards carry element glyph');
+  eq(render.includes("chipIconSvg('stoneGuard'"), true, 'shield chip has glyph');
+  eq(render.includes('INTENT_ART'), true, 'intent glyph map exists');
+  eq(main.includes('buildElementSpirits'), true, 'spirits gallery built in main');
+  eq(css.includes('.spirit-box'), true, 'spirit box styled');
+  eq(css.includes('.chip-icon'), true, 'chip icons styled');
+  eq(css.includes('.legend-grid'), true, 'symbol legend styled');
+}
+
+
+// new verbs (R38): weakness lifecycle, ember tithe, rainbow prism
+{
+  for (const k of ['dullmist','emberTithe','rainbowPrism']) {
+    eq(typeof CARD_ART[k], 'string', 'new verb sigil ' + k);
+    eq(buildDeck(Math.random).some((c)=>c.kind===k), false, 'new verb not in base deck ' + k);
+  }
+  eq(buildDeck(Math.random).length, 52, 'base deck stays 52 with draft-only verbs');
+  const seenDraft = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const duel = createDuel(seed * 17 + 3);
+    for (const kind of draftChoices(duel)) seenDraft.add(kind);
+    for (const kind of draftChoices(duel, ['dullmist'])) eq(kind === 'dullmist', false, 'rival draft excludes dullmist');
+  }
+  for (const k of ['dullmist','emberTithe','rainbowPrism']) eq(seenDraft.has(k), true, 'player draft pool includes ' + k);
+}
+// dullmist: 1 (+adv2), weak stacks to 2, next hit -3 spent once per stack
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'dullmist').amount, 1, 'dullmist preview base');
+  eq(actualDamage(s, 'dullmist'), 1, 'dullmist actual base');
+  eq(s.rival.weak, 1, 'dullmist weakens rival 1');
+  const snap = makeCard('dullmist');
+  s.player.hand = [snap];
+  const res = playCard(s, s.player, snap.uid);
+  eq(s.rival.weak, 2, 'dullmist stacks to 2');
+  const snap2 = makeCard('dullmist');
+  s.player.hand = [snap2];
+  playCard(s, s.player, snap2.uid);
+  eq(s.rival.weak, 2, 'dullmist weak capped at 2');
+  eq(res.events.some((e)=>e.type==='weak-applied'), true, 'weak-applied event emitted');
+  // rival weakened hit: preview (wrapper) and actual both -3
+  const rs = freshCase();
+  rs.rival.weak = 1;
+  rs.rival.energy = 6;
+  const rc = makeCard('emberSnap');
+  rs.rival.hand = [rc];
+  eq(previewCardImpact(rs, rs.rival, rc).amount, 0, 'weakened preview 3-3=0');
+  const rres = playCard(rs, rs.rival, rc.uid);
+  eq(rres.events.some((e)=>e.type==='weakened' && e.amount===3), true, 'weakened event on rival hit');
+  eq(rres.events.some((e)=>e.type==='damage'), false, 'weakened 3-hit swallowed whole');
+  eq(rs.rival.weak, 0, 'weak stack spent on that hit');
+  // second rival hit now lands full
+  const rc2 = makeCard('emberSnap');
+  rs.rival.hand = [rc2];
+  const rres2 = playCard(rs, rs.rival, rc2.uid);
+  eq(rres2.events.find((e)=>e.type==='damage').amount, 5, 'unweakened hit lands full again (3 + chain 2 from the first Snap)');
+  // shield-only play does not spend weakness
+  const ws = freshCase();
+  ws.rival.weak = 1;
+  ws.rival.energy = 6;
+  const wc = makeCard('stoneGuard');
+  ws.rival.hand = [wc];
+  playCard(ws, ws.rival, wc.uid);
+  eq(ws.rival.weak, 1, 'weak persists through a non-hit card');
+  // partial cut: 2-damage hit becomes 0 but still spends the stack
+  const ps = freshCase();
+  ps.rival.weak = 1;
+  ps.rival.energy = 6;
+  const pc = makeCard('glassDagger');
+  ps.rival.hand = [pc];
+  ps.rival.ctx.played = [];
+  const pres = playCard(ps, ps.rival, pc.uid);
+  eq(pres.events.find((e)=>e.type==='damage').amount, 2, 'weak cuts 5-hit to 2 (2+chain0+3opener-3)');
+  eq(ps.rival.weak, 0, 'partial weak stack spent');
+}
+// emberTithe: self-burning payoff, preview == actual in both burn states
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'emberTithe').amount, 3, 'tithe preview burn 0');
+  eq(actualDamage(s, 'emberTithe'), 3, 'tithe actual burn 0');
+  eq(s.player.burn, 2, 'tithe sets self Burning 2');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s2.player.burn = 2;
+  eq(previewOf(s2, 'emberTithe').amount, 7, 'tithe preview burn 2 pays +4');
+  eq(actualDamage(s2, 'emberTithe'), 7, 'tithe actual burn 2 pays +4');
+  eq(s2.player.burn, 4, 'tithe stacks self Burning to 4');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s3.player.burn = 3;
+  s3.player.ctx.played = [playedOf('kindling')];
+  s3.player.ctx.kindled = true;
+  s3.rival.lastPlayedElement = 'grove';
+  eq(previewOf(s3, 'emberTithe').amount, 3 + 6 + 2 + 3 + 2, 'tithe preview capped+buffed');
+  eq(actualDamage(s3, 'emberTithe'), 16, 'tithe actual capped+buffed');
+  const s4 = freshCase();
+  s4.player.burn = 4;
+  s4.player.hp = 30;
+  beginTurn(s4, s4.player);
+  eq(s4.player.hp, 26, 'self-burning ticks at turn start like any burning');
+}
+// rainbowPrism: +2 per distinct element already played (max +6), hollow +2
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'rainbowPrism').amount, 2, 'prism preview no elements yet');
+  eq(actualDamage(s, 'rainbowPrism'), 2, 'prism actual no elements yet');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s2.player.ctx.played = [playedOf('emberSnap'), playedOf('tideMend')];
+  eq(previewOf(s2, 'rainbowPrism').amount, 6, 'prism preview two elements');
+  eq(actualDamage(s2, 'rainbowPrism'), 6, 'prism actual two elements');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='grove-hollow');
+  s3.player.ctx.played = [playedOf('emberSnap'), playedOf('tideMend'), playedOf('stoneGuard'), playedOf('thornwick')];
+  s3.rival.lastPlayedElement = 'stone';
+  eq(previewOf(s3, 'rainbowPrism').amount, 2 + 6 + 2 + 2, 'prism preview capped+adv+hollow');
+  eq(actualDamage(s3, 'rainbowPrism'), 12, 'prism actual capped+adv+hollow');
+}
+// rival sequencing for the new damage verbs
+{
+  const s = createDuel(5);
+  s.rival.hand = [makeCard('stoneGuard'), makeCard('emberTithe')];
+  s.rival.energy = 6;
+  s.rival.ctx.played = [];
+  const pick = pickNextRivalCard(s);
+  eq(pick && pick.kind, 'emberTithe', 'rival plays ember tithe over a plain guard');
+}
+// deployment hints for the new verbs
+{
+  const s = createDuel(11);
+  s.player.energy = 6;
+  s.player.burn = 0;
+  s.player.hand = [makeCard('emberTithe')];
+  eq(deploymentHint(s, s.player, s.player.hand[0]).includes('no self-Burning yet'), true, 'hint: tithe without burn');
+  s.player.hand = [makeCard('dullmist')];
+  s.rival.weak = 2;
+  eq(deploymentHint(s, s.player, s.player.hand[0]).includes('cap at 2'), true, 'hint: dullmist at weak cap');
+  s.player.hand = [makeCard('rainbowPrism')];
+  s.player.ctx.played = [];
+  eq(deploymentHint(s, s.player, s.player.hand[0]).includes('play it late'), true, 'hint: prism opener warning');
+}
+
+
+// second locations per element (R39)
+{
+  eq(LOCATIONS.length, 12, 'twelve table seats (third seats R47)');
+  for (const elementKey of Object.keys(ELEMENTS)) {
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 3, 'three seats for ' + elementKey);
+  }
+  const kinds = new Set(LOCATIONS.map((l)=>l.kind));
+  for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
+}
+// cinder-stage: flame hits +1 central, preview == actual
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='cinder-stage');
+  eq(previewOf(s, 'emberSnap').amount, 4, 'cinder stage preview flame +1');
+  eq(actualDamage(s, 'emberSnap'), 4, 'cinder stage actual flame +1');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s2, 'emberSnap').amount, 3, 'no cinder bonus at ember spring');
+  eq(actualDamage(s2, 'emberSnap'), 3, 'ember spring actual plain');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='cinder-stage');
+  eq(previewOf(s3, 'stoneGuard').amount, 6, 'cinder stage does not buff stone shield preview');
+  const c3 = makeCard('stoneGuard');
+  s3.player.hand = [c3];
+  playCard(s3, s3.player, c3.uid);
+  eq(s3.player.shield, 6, 'cinder stage does not buff stone shield actual');
+}
+// rune-circle: stone shield +1 central, preview == actual
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='rune-circle');
+  eq(previewOf(s, 'stoneGuard').amount, 7, 'rune circle preview stone shield +1');
+  const c = makeCard('stoneGuard');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, 7, 'rune circle actual stone shield +1');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='rune-circle');
+  eq(previewOf(s2, 'runeWard').amount, 5, 'rune circle preview rune ward shield 4+1');
+  const c2 = makeCard('runeWard');
+  s2.player.hand = [c2];
+  playCard(s2, s2.player, c2.uid);
+  eq(s2.player.shield, 5, 'rune circle actual rune ward shield 4+1');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='rune-circle');
+  eq(previewOf(s3, 'thornwick').amount, 3, 'rune circle does not buff grove shield preview');
+}
+// thorn-garden: thorns grow +1 stronger at every source
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='thorn-garden');
+  eq(previewOf(s, 'briarPatch').label, 'THORNS', 'thorn garden briar preview label');
+  eq(previewOf(s, 'briarPatch').amount, 3, 'thorn garden briar preview thorns 3');
+  const c = makeCard('briarPatch');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.thorns, 3, 'thorn garden briar actual thorns 3');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='thorn-garden');
+  const c2 = makeCard('thornwick');
+  s2.player.hand = [c2];
+  playCard(s2, s2.player, c2.uid);
+  eq(s2.player.thorns, 3, 'thorn garden thornwick thorns 3');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const c3 = makeCard('briarPatch');
+  s3.player.hand = [c3];
+  playCard(s3, s3.player, c3.uid);
+  eq(s3.player.thorns, 2, 'no garden: briar thorns plain 2');
+}
+// moonlit-tide: reflections +3, preview == actual
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='moonlit-tide');
+  s.player.wasHitByFoe = true;
+  s.rival.shield = 0;
+  const p = previewOf(s, 'counterwave');
+  eq(p.label, 'REFLECTS', 'moonlit counterwave preview label');
+  eq(p.amount, 8, 'moonlit counterwave preview reflects 8');
+  const c = makeCard('counterwave');
+  s.player.hand = [c];
+  const hpBefore = s.rival.hp;
+  const res = playCard(s, s.player, c.uid);
+  const dmg = res.events.filter((e)=>e.type==='damage');
+  eq(dmg[dmg.length-1].amount, 8, 'moonlit counterwave actual reflect 8');
+  eq(s.rival.hp, hpBefore - 8, 'moonlit reflect hp delta matches');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s2.player.wasHitByFoe = true;
+  eq(previewOf(s2, 'counterwave').amount, 5, 'no moonlit: reflect plain 5');
+}
+// loop mutators: pools, glass table, iron tithe, ember debt
+{
+  eq(MUTATOR_IDS.length, 4, 'four mutators (Sun Tithe R47)');
+  for (const seed of [2, 9, 31]) {
+    const duel = createDuel(seed * 13);
+    for (let i = 0; i < 8; i++) {
+      for (const id of pickRelicChoices(duel, duel.player)) eq(MUTATOR_IDS.includes(id), false, 'normal draft excludes mutators');
+    }
+  }
+  const s = createDuel(11);
+  const muts = pickMutatorChoices(s, s.player);
+  eq(muts.length, 3, 'mutator draft offers 3');
+  eq(muts.every((id)=>MUTATOR_IDS.includes(id)), true, 'mutator draft only mutators');
+  for (const id of [...muts]) applyRelic(s.player, id);
+  for (const id of MUTATOR_IDS) applyRelic(s.player, id);
+  eq(pickMutatorChoices(s, s.player).length, 0, 'mutator draft empty once all owned');
+}
+{
+  const s = freshCase();
+  applyRelic(s.player, 'glassTable');
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'emberSnap').amount, 4, 'glass table preview hit +1');
+  eq(actualDamage(s, 'emberSnap'), 4, 'glass table actual hit +1');
+  const h = freshCase();
+  applyRelic(h.player, 'glassTable');
+  h.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  h.player.hp = 10;
+  eq(previewOf(h, 'tideMend').amount, 2, 'glass table preview heal halved 4->2');
+  const hc = makeCard('tideMend');
+  h.player.hand = [hc];
+  playCard(h, h.player, hc.uid);
+  eq(h.player.hp, 12, 'glass table actual heal halved');
+}
+{
+  const s = freshCase();
+  applyRelic(s.player, 'ironTithe');
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(s, 'stoneGuard').amount, 4, 'iron tithe preview shield 6-2');
+  const c = makeCard('stoneGuard');
+  s.player.hand = [c];
+  playCard(s, s.player, c.uid);
+  eq(s.player.shield, 4, 'iron tithe actual shield 6-2');
+  const floorCase = freshCase();
+  applyRelic(floorCase.player, 'ironTithe');
+  floorCase.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  eq(previewOf(floorCase, 'anchorstone').amount, 0, 'iron tithe preview shield floored at 0');
+  const ac = makeCard('anchorstone');
+  floorCase.player.hand = [ac];
+  playCard(floorCase, floorCase.player, ac.uid);
+  eq(floorCase.player.shield, 0, 'iron tithe actual shield floored at 0');
+}
+{
+  const s = createDuel(3);
+  applyRelic(s.player, 'emberDebt');
+  const events = beginTurn(s, s.player);
+  eq(s.player.energy, 4, 'ember debt grants +1 energy at turn start');
+  eq(s.player.burn, 1, 'ember debt sets Burning 1');
+  eq(events.some((e)=>e.type==='ember-debt'), true, 'ember debt event emitted');
+  const i = createDuel(3);
+  applyRelic(i.player, 'ironTithe');
+  const ievents = beginTurn(i, i.player);
+  eq(i.player.energy, 4, 'iron tithe grants +1 energy at turn start');
+  eq(i.player.burn, 0, 'iron tithe sets no burning');
+  eq(ievents.some((e)=>e.type==='iron-tithe'), true, 'iron tithe event emitted');
+  const plain = createDuel(3);
+  beginTurn(plain, plain.player);
+  eq(plain.player.energy, 3, 'plain turn start has no mutator energy');
+}
+// run-save accepts mutator relics (round 31 validation, full library)
+{
+  const loaded = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage: 21, personaIdx: 0, hp: 18, maxHp: 30, cards: [makeCard('kindling')], relics: ['glassTable', 'emberDebt'], ascension: 0, difficulty: 'adept' }, 3)));
+  eq(loaded !== null, true, 'run-save accepts mutators');
+  eq(loaded.relics.join(','), 'glassTable,emberDebt', 'run-save keeps mutators');
+  const main = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+  eq(main.includes('pickMutatorChoices'), true, 'main wires mutator draft after boss relic');
+  eq(main.includes('mutatorPending'), true, 'main chains mutator pending state');
+}
+
+
+// text diet (R40): card/location/story texts stay symbol-short
+{
+  for (const def of Object.values(CARD_LIBRARY)) {
+    eq(def.text.length <= 48, true, 'card text short: ' + def.kind + ' (' + def.text.length + ')');
+  }
+  for (const loc of LOCATIONS) {
+    eq(loc.text.length <= 32, true, 'location text short: ' + loc.kind);
+  }
+  for (const story of [...Object.values(WARDEN_STORY), ...Object.values(BOSS_STORY)]) {
+    eq(story.intro.length <= 80, true, 'story intro short');
+    eq(story.victory.length <= 80, true, 'story victory short');
+  }
+  const html = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+  const ulStart = html.indexOf('<div id="element-spirits"');
+  const ulText = html.slice(ulStart, html.indexOf('</ul>', ulStart));
+  eq(ulText.length < 4200, true, 'help list compressed (' + ulText.length + ' chars, was ~11207)');
+  eq(ulText.includes('Read the table by symbols') === false, true, 'legend heading is outside the compressed list');
+  const e = createDuel(3, { rivalName: 'Maela', personaId: 'maela', trait: 'enrage', rivalHp: 40 });
+  e.rival.hp = 15;
+  eq(previewIntent(e).text.length <= 44, true, 'intent text short (enrage)');
+  const v = createDuel(3, { rivalName: 'Varro', personaId: 'varro', trait: 'crowned', rivalHp: 36 });
+  eq(previewIntent(v).text.length <= 44, true, 'intent text short (crowned)');
+}
+
+
+// card upgrades (R41): options, preview==play +1, preservation paths
+{
+  eq(typeof SHOP_SERVICES.upgrade, 'object', 'upgrade shop service exists');
+  eq(isUpgradeableKind('emberSnap'), true, 'emberSnap upgradeable');
+  eq(isUpgradeableKind('stoneGuard'), true, 'stoneGuard shield-upgradeable (R43)');
+  eq(isUpgradeableKind('sunfallSigil'), false, 'sunfall not upgradeable');
+  eq(isUpgradeableKind('kindledEmber'), true, 'fused strike upgradeable');
+  eq(UPGRADEABLE_KINDS.length >= 15, true, 'upgradeable list is broad');
+  const up1 = makeCard('emberSnap');
+  up1.up = true;
+  const opts = upgradeOptionsForDeck([up1, makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')]);
+  eq(opts.length, 3, 'options now include hit+shield+heal kinds plain copies');
+  eq(opts[0].kind, 'emberSnap', 'options kind is emberSnap');
+  eq(opts[0].count, 1, 'options count excludes the already-upgraded copy');
+  eq(upgradeOptionsForDeck([up1]).length, 0, 'no options when all copies upgraded');
+  eq(upgradeOptionsForDeck([makeCard('stoneGuard')]).length, 1, 'shield-only deck now offers its card (R43)');
+}
+// upgraded preview == actual (+1), plain control unchanged
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const up = makeCard('emberSnap');
+  up.up = true;
+  s.player.hand = [up];
+  eq(previewCardImpact(s, s.player, up).amount, 4, 'upgraded emberSnap preview 3+1');
+  const res = playCard(s, s.player, up.uid);
+  eq(res.events.find((e)=>e.type==='damage').amount, 4, 'upgraded emberSnap actual 4');
+  const s2 = freshCase();
+  s2.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s2.player.ctx.played = [playedOf('kindling')];
+  s2.player.ctx.kindled = true;
+  s2.rival.lastPlayedElement = 'grove';
+  const up2 = makeCard('emberSnap');
+  up2.up = true;
+  s2.player.hand = [up2];
+  eq(previewCardImpact(s2, s2.player, up2).amount, 11, 'upgraded buffed preview 3+2+3+2+1');
+  const res2 = playCard(s2, s2.player, up2.uid);
+  eq(res2.events.find((e)=>e.type==='damage').amount, 11, 'upgraded buffed actual 11');
+  const s3 = freshCase();
+  s3.location = LOCATIONS.find((l)=>l.kind==='cinder-stage');
+  const up3 = makeCard('emberSnap');
+  up3.up = true;
+  s3.player.hand = [up3];
+  eq(previewCardImpact(s3, s3.player, up3).amount, 5, 'upgrade+cinder preview stacks 3+1+1');
+  const res3 = playCard(s3, s3.player, up3.uid);
+  eq(res3.events.find((e)=>e.type==='damage').amount, 5, 'upgrade+cinder actual stacks');
+  const s4 = freshCase();
+  s4.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  s4.player.weak = 1;
+  const up4 = makeCard('emberSnap');
+  up4.up = true;
+  s4.player.hand = [up4];
+  eq(previewCardImpact(s4, s4.player, up4).amount, 1, 'upgrade+weak preview 3+1-3');
+  const res4 = playCard(s4, s4.player, up4.uid);
+  eq(res4.events.find((e)=>e.type==='damage').amount, 1, 'upgrade+weak actual 3+1-3');
+}
+// upgraded copy survives rekindle and fusion; run-save roundtrips up
+{
+  const s = freshCase();
+  s.location = LOCATIONS.find((l)=>l.kind==='ember-spring');
+  const up = makeCard('emberSnap');
+  up.up = true;
+  s.player.hand = [up];
+  playCard(s, s.player, up.uid);
+  const rk = makeCard('rekindle');
+  s.player.hand = [rk];
+  s.player.energy = 6;
+  playCard(s, s.player, rk.uid);
+  const returned = s.player.hand.find((c)=>c.kind==='emberSnap');
+  eq(returned && returned.up, true, 'rekindle returns the upgraded copy');
+  const fusedUp = fuseCardsInDeck([Object.assign(makeCard('kindling'), { up: true }), makeCard('emberSnap')], 'kindledEmber');
+  eq(fusedUp.ok, true, 'fuse with upgraded ingredient ok');
+  eq(fusedUp.result.up, true, 'fused result inherits upgrade');
+  const loaded = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage: 3, personaIdx: 3, hp: 20, maxHp: 30, cards: [Object.assign(makeCard('emberSnap'), { up: true, foil: true })], relics: [], ascension: 0, difficulty: 'adept' }, 4)));
+  eq(loaded !== null && loaded.deck[0].up === true && loaded.deck[0].foil === true, true, 'run-save roundtrips up+foil');
+  const carry = runSaveToCarry(loaded);
+  eq(carry.cards[0].up, true, 'run-save carry restores up flag');
+  const render = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+  eq(render.includes('badge-up'), true, '▲ badge rendered on upgraded cards');
+  const main = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+  eq(main.includes('pickUpgrade'), true, 'main wires pickUpgrade');
+  eq(main.includes('card.foil && !card.up'), true, 'upgrade prefers foil copy first');
+}
+
+// run-save roundtrip (R31): kind+foil multiset, relics, HP, stage, ascension identical
+{
+  const snap = { ladderStage: 8, personaIdx: 8, hp: 21, maxHp: 30, cards: [makeCard('emberSnap'), makeCard('tideMend'), makeCard('stoneGuard')], relics: ['emberCharm', 'stoneHeart'], ascension: 2, difficulty: 'archon' };
+  snap.cards[1].foil = true;
+  const saved = serializeRunSave(snap, 12345);
+  eq(saved.v, 1, 'run-save version 1');
+  eq(saved.loop, 1, 'run-save loop derived from stage 8');
+  const loaded = deserializeRunSave(JSON.stringify(saved));
+  eq(loaded !== null, true, 'run-save valid roundtrip parses');
+  eq(loaded.ladderStage, 8, 'run-save stage identical');
+  eq(loaded.hp, 21, 'run-save hp identical');
+  eq(loaded.maxHp, 30, 'run-save maxHp identical');
+  eq(loaded.ascension, 2, 'run-save ascension identical');
+  eq(loaded.difficulty, 'archon', 'run-save difficulty identical');
+  eq(loaded.relics.join(','), 'emberCharm,stoneHeart', 'run-save relics identical');
+  eq(loaded.deck.map((d)=>d.kind).sort().join(','), 'emberSnap,stoneGuard,tideMend', 'run-save deck kinds multiset');
+  eq(loaded.deck.find((d)=>d.kind==='tideMend').foil, true, 'run-save foil restored');
+  eq(loaded.deck.find((d)=>d.kind==='emberSnap').foil, false, 'run-save non-foil stays plain');
+  eq(loaded.seed, 12345, 'run-save seed/counter stored, no closure');
+  const carry = runSaveToCarry(loaded);
+  eq(carry.cards.length, 3, 'run-save carry card count');
+  eq(carry.cards.every((c)=>typeof c.uid==='string' && c.uid.length>0), true, 'run-save carry fresh uids');
+  eq(carry.hp, 21, 'run-save carry hp');
+  eq(runSaveLabel(loaded, 7).startsWith('Continue the Gauntlet'), true, 'run-save gauntlet label past stage 7');
+  eq(runSaveLabel({...loaded, ladderStage:1}, 7).startsWith('Continue the Ladder'), true, 'run-save ladder label inside first seven');
+  const withSigil = serializeRunSave({ ladderStage:1, personaIdx:1, hp:10, maxHp:30, cards:[makeCard('sunfallSigil'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 7);
+  eq(withSigil.deck.length, 1, 'run-save drops sunfallSigil from deck');
+  eq(withSigil.deck[0].kind, 'kindling', 'run-save keeps real deck card');
+}
+{
+  eq(deserializeRunSave('not json{{'), null, 'run-save corrupt json discarded');
+  eq(deserializeRunSave(JSON.stringify({v:2,mode:'ladder',ladderStage:1,personaIdx:1,hp:10,maxHp:30,deck:[{kind:'kindling',foil:false}],relics:[],ascension:0,difficulty:'adept'})), null, 'run-save stale version discarded');
+  eq(deserializeRunSave(JSON.stringify({v:1,mode:'ladder',ladderStage:1,personaIdx:1,hp:10,maxHp:30,deck:[{kind:'nopeKind',foil:false}],relics:[],ascension:0,difficulty:'adept'})), null, 'run-save unknown kind discarded');
+  eq(deserializeRunSave(JSON.stringify({v:1,mode:'ladder',ladderStage:1,personaIdx:1,hp:99,maxHp:30,deck:[{kind:'kindling',foil:false}],relics:[],ascension:0,difficulty:'adept'})), null, 'run-save hp out of range discarded');
+  eq(deserializeRunSave(JSON.stringify({v:1,mode:'ladder',ladderStage:1,personaIdx:1,hp:10,maxHp:30,deck:[{kind:'kindling',foil:false}],relics:['ghostRelic'],ascension:0,difficulty:'adept'})), null, 'run-save unknown relic discarded');
+  eq(deserializeRunSave(JSON.stringify({v:1,mode:'single',ladderStage:1,personaIdx:1,hp:10,maxHp:30,deck:[{kind:'kindling',foil:false}],relics:[],ascension:0,difficulty:'adept'})), null, 'run-save non-ladder mode discarded');
+  eq(deserializeRunSave(null), null, 'run-save null input discarded');
+  eq(deserializeRunSave('[]'), null, 'run-save array payload discarded');
+}
+// 200 full simulated duels: random player vs Vesper AI, hero powers included
+{
+  let wins = 0;
+  for (let d = 0; d < 200; d++) {
+    const s = createDuel(1000 + d * 37, { rivalHp: 30, aggression: 0 });
+    let guard = 0;
+    while (!s.over && guard++ < 600) {
+      // player turn: play random affordable cards, sometimes hero power
+      let hpGuard = 0;
+      while (!s.over && hpGuard++ < 12) {
+        const playable = s.player.hand.filter((c) => canPlayCard(s, s.player, c));
+        if (!playable.length) break;
+        if (s.player.energy >= 2 && !s.player.powerUsed && Math.random() < 0.15) { useHeroPower(s, s.player); continue; }
+        const card = playable[Math.floor(Math.random() * playable.length)];
+        playCard(s, s.player, card.uid);
+      }
+      if (s.over) break;
+      endTurn(s.player);
+      beginTurn(s, s.rival);
+      let rGuard = 0;
+      while (!s.over && rGuard++ < 12) {
+        const pick = pickNextRivalCard(s);
+        if (!pick) break;
+        if (!playCard(s, s.rival, pick.uid).ok) break;
+      }
+      if (!s.over && s.rival.energy >= 2 && !s.rival.powerUsed) useHeroPower(s, s.rival);
+      if (s.over) break;
+      endTurn(s.rival);
+      s.round += 1;
+      beginTurn(s, s.player);
+    }
+    if (!s.over) throw new Error(`duel ${d} did not terminate`);
+    if (s.winner === s.player) wins++;
+  }
+  console.log(`simulations: 200/200 terminated, random player wins=${wins}`);
+}
+
+// round 42: achievements derived from career, old-save compatibility
+{
+  const empty = achievementsForCareer({});
+  eq(empty.length, 17, 'ach count 17 (wins-25 + gauntlet-22 R48)');
+  eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
+  eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
+  const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
+  eq(old.bossWins, 0, 'old save bossWins defaults 0');
+  eq(old.duels, 12, 'old save duels kept');
+  eq(old.sparks.length, 1, 'old save sparks kept');
+  const byId = Object.fromEntries(achievementsForCareer(old).map((a) => [a.id, a.unlocked]));
+  eq(byId['first-win'], true, 'ach first-win unlocked');
+  eq(byId['duels-10'], true, 'ach duels-10 unlocked');
+  eq(byId['duels-25'], false, 'ach duels-25 locked');
+  eq(byId['boss-win'], false, 'ach boss-win locked on old save');
+  eq(byId['sparks-3'], false, 'ach sparks-3 locked');
+  eq(byId['daily-3'], false, 'ach daily-3 locked single day');
+  eq(longestDailyStreak({ '2026-01-01': true, '2026-01-02': true, '2026-01-04': true, '2026-01-05': true, '2026-01-06': true, '2026-01-07': false }), 3, 'streak with gap = 3');
+  eq(longestDailyStreak(null), 0, 'streak null = 0');
+  eq(longestDailyStreak({}), 0, 'streak empty = 0');
+  const fullDaily = {};
+  for (let d = 1; d <= 7; d++) fullDaily['2026-02-0' + d] = true;
+  const full = achievementsForCareer({ duels: 50, wins: 30, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 2, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
+  const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
+  eq(bad.duels, 0, 'bad duels -> 0');
+  eq(bad.wins, 0, 'bad wins -> 0');
+  eq(bad.sparks.length, 0, 'bad sparks -> []');
+  eq(bad.bossWins, 2, 'bossWins floored');
+  eq(normalizeCareer(null).duels, 0, 'null career -> defaults');
+  eq(normalizeCareer('junk').wins, 0, 'string career -> defaults');
+}
+
+// round 43: type-symbol upgrades — shield/heal preview == play in 2 states each
+{
+  eq(upgradeSymbolForKind('emberSnap'), '▲', 'symbol hit is triangle');
+  eq(upgradeSymbolForKind('stoneGuard'), '◆', 'symbol shield is diamond');
+  eq(upgradeSymbolForKind('tideMend'), '✚', 'symbol heal is cross');
+  eq(upgradeSymbolForKind('sunfallSigil'), '', 'symbol none for sigil');
+  eq(isUpgradeableKind('tideMend'), true, 'tideMend heal-upgradeable');
+  eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
+  eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
+  eq(SHIELD_UPGRADEABLE_KINDS.length, 10, 'shield list has 10 kinds (incl. groveTithe R48)');
+  eq(HEAL_UPGRADEABLE_KINDS.length, 5, 'heal list has 5 kinds (incl. dawnseed R46)');
+  const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
+  eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
+  eq(symOpts.find((o) => o.kind === 'tideMend').symbol, '✚', 'picker option carries heal symbol');
+  // shield state A: Rune Circle + Iron Tithe + up last: 6 +1 -2 +1 = 6
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'ironTithe');
+    s.location = LOCATIONS.find((l) => l.kind === 'rune-circle');
+    const c = makeCard('stoneGuard'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 6, 'shield up A preview rune+tithe+up = 6');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'shield').amount, 6, 'shield up A actual = 6');
+    eq(s.player.shield, 6, 'shield up A side shield = 6');
+  }
+  // shield state B: Stone Heart relic + ember-spring + fused anchor up: 8 +2 +1 = 11
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'stoneHeart');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('stonewallAnchor'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 11, 'shield up B preview heart+up = 11');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'shield').amount, 11, 'shield up B actual = 11');
+  }
+  // heal state A: Tide Pool + Pearl + up (no glass): 4 +3 +2 +1 = 10
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'tidePearl');
+    s.location = LOCATIONS.find((l) => l.kind === 'tide-pool');
+    s.player.hp = 10;
+    const c = makeCard('tideMend'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 10, 'heal up A preview pool+pearl+up = 10');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'heal').amount, 10, 'heal up A actual healed 10');
+    eq(s.player.hp, 20, 'heal up A hp 10->20');
+  }
+  // heal state B: Glass Table distinguishes order: (4+1) halved = 2, not (4 halved)+1 = 3
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'glassTable');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 10;
+    const c = makeCard('tideMend'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 2, 'heal up B preview up-before-glass = 2');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 12, 'heal up B actual hp 10->12');
+    eq(s.player.shield, 2, 'tideMend secondary shield stays 2 (not upgraded)');
+  }
+}
+
+// round 44: Ember Cut discard-as-cost — no guessed preview, exact with chosen fodder
+{
+  eq(typeof CARD_ART.emberCut, 'string', 'emberCut sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'emberCut'), false, 'emberCut not in base deck');
+  eq(buildDeck(Math.random).length, 52, 'base deck still 52 with emberCut draft-only');
+  eq(isUpgradeableKind('emberCut'), true, 'emberCut hit-upgradeable');
+  eq(upgradeSymbolForKind('emberCut'), '▲', 'emberCut symbol is hit triangle');
+  const seenCut = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const duel = createDuel(seed * 31 + 7);
+    for (const kind of draftChoices(duel)) seenCut.add(kind);
+    for (const kind of draftChoices(duel, ['dullmist', 'emberCut'])) eq(kind === 'emberCut', false, 'rival-style draft excludes emberCut');
+  }
+  eq(seenCut.has('emberCut'), true, 'player draft pool includes emberCut');
+  // No number without a chosen discard (never guess the throw)
+  {
+    const s = freshCase();
+    const cut = makeCard('emberCut');
+    const fodder = makeCard('stoneGuard');
+    s.player.hand = [cut, fodder];
+    eq(previewCardImpact(s, s.player, cut), null, 'emberCut preview null without fodder');
+    eq(canPlayCard(s, s.player, cut), true, 'emberCut playable with fodder in hand');
+    const solo = freshCase();
+    const soloCut = makeCard('emberCut');
+    solo.player.hand = [soloCut];
+    eq(canPlayCard(solo, solo.player, soloCut), false, 'emberCut not playable solo');
+  }
+  // Play without / with self as discard fails cleanly, nothing spent
+  {
+    const s = freshCase();
+    const cut = makeCard('emberCut');
+    const fodder = makeCard('stoneGuard');
+    s.player.hand = [cut, fodder];
+    const noFodder = playCard(s, s.player, cut.uid);
+    eq(noFodder.ok, false, 'emberCut without discardUid rejected');
+    eq(noFodder.reason, 'needs-discard', 'emberCut reject reason needs-discard');
+    eq(s.player.energy, 6, 'emberCut reject spends no energy');
+    eq(s.player.hand.length, 2, 'emberCut reject keeps hand intact');
+    const selfFodder = playCard(s, s.player, cut.uid, cut.uid);
+    eq(selfFodder.ok, false, 'emberCut discarding itself rejected');
+    eq(s.player.hand.length, 2, 'self-discard reject keeps hand intact');
+  }
+  // State A: plain table (ember-spring), fodder stoneGuard cost 1 -> hit 4
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const cut = makeCard('emberCut');
+    const fodder = makeCard('stoneGuard');
+    s.player.hand = [cut, fodder];
+    eq(previewCardImpact(s, s.player, cut, fodder).amount, 3 + fodder.cost, 'emberCut A preview with chosen fodder');
+    const res = playCard(s, s.player, cut.uid, fodder.uid);
+    eq(res.ok, true, 'emberCut A plays');
+    eq(res.events.find((e) => e.type === 'damage').amount, 4, 'emberCut A actual damage 4');
+    eq(res.events.some((e) => e.type === 'discard-cost' && e.amount === fodder.cost), true, 'emberCut A discard-cost event');
+    eq(s.player.discard.some((c) => c.uid === fodder.uid), true, 'emberCut A fodder in discard pile');
+    eq(s.player.hand.length, 0, 'emberCut A hand spent both cards');
+  }
+  // State B: Cinder Stage flame + upgraded cut, fodder burstbloom cost 2 -> 3+2+1up+1loc = 7
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'cinder-stage');
+    const cut = makeCard('emberCut'); cut.up = true;
+    const fodder = makeCard('burstbloom');
+    s.player.hand = [cut, fodder];
+    eq(previewCardImpact(s, s.player, cut, fodder).amount, 7, 'emberCut B preview up+cinder = 7');
+    const res = playCard(s, s.player, cut.uid, fodder.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 7, 'emberCut B actual damage 7');
+  }
+  // State C: Glass Table mutator, fodder emberSnap cost 1 -> 3+1+1glass = 5
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'glassTable');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const cut = makeCard('emberCut');
+    const fodder = makeCard('emberSnap');
+    s.player.hand = [cut, fodder];
+    eq(previewCardImpact(s, s.player, cut, fodder).amount, 5, 'emberCut C preview glass = 5');
+    const res = playCard(s, s.player, cut.uid, fodder.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 5, 'emberCut C actual damage 5');
+  }
+}
+
+// round 45: Desperate verb (HP <= 10) — Last Ember / Last Tide preview == play
+{
+  eq(typeof CARD_ART.lastEmber, 'string', 'lastEmber sigil exists');
+  eq(typeof CARD_ART.lastTide, 'string', 'lastTide sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'lastEmber'), false, 'lastEmber not in base deck');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'lastTide'), false, 'lastTide not in base deck');
+  eq(buildDeck(Math.random).length, 52, 'base deck still 52 with desperate draft-only cards');
+  eq(isUpgradeableKind('lastEmber'), true, 'lastEmber hit-upgradeable');
+  eq(isUpgradeableKind('lastTide'), true, 'lastTide heal-upgradeable');
+  eq(upgradeSymbolForKind('lastEmber'), '▲', 'lastEmber symbol hit');
+  eq(upgradeSymbolForKind('lastTide'), '✚', 'lastTide symbol heal');
+  const seenDesp = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const duel = createDuel(seed * 13 + 5);
+    for (const kind of draftChoices(duel)) seenDesp.add(kind);
+  }
+  eq(seenDesp.has('lastEmber'), true, 'player draft pool includes lastEmber');
+  eq(seenDesp.has('lastTide'), true, 'player draft pool includes lastTide');
+  // healthy + boundary: no bonus at HP 30 or 11
+  {
+    const s = freshCase();
+    const c = makeCard('lastEmber');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 3, 'lastEmber healthy preview 3');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 3, 'lastEmber healthy actual 3');
+    eq(s.rival.burn, 0, 'lastEmber healthy sets no burn');
+    const b = freshCase();
+    b.player.hp = 11;
+    const bc = makeCard('lastEmber');
+    b.player.hand = [bc];
+    eq(previewCardImpact(b, b.player, bc).amount, 3, 'lastEmber at HP 11 preview still 3');
+  }
+  // desperate: +4 hit and Burn 3 at HP 10; with upgrade + Cinder Stage = 3+4+1+1 = 9
+  {
+    const s = freshCase();
+    s.player.hp = 10;
+    const c = makeCard('lastEmber');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 7, 'lastEmber desperate preview 7');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 7, 'lastEmber desperate actual 7');
+    eq(s.rival.burn, 3, 'lastEmber desperate burns 3');
+    const u = freshCase();
+    u.location = LOCATIONS.find((l) => l.kind === 'cinder-stage');
+    u.player.hp = 10;
+    const uc = makeCard('lastEmber'); uc.up = true;
+    u.player.hand = [uc];
+    eq(previewCardImpact(u, u.player, uc).amount, 9, 'lastEmber desperate+up+cinder preview 9');
+    const ures = playCard(u, u.player, uc.uid);
+    eq(ures.events.find((e) => e.type === 'damage').amount, 9, 'lastEmber desperate+up+cinder actual 9');
+  }
+  // Last Tide healthy: heal 4 + shield 2, no bonus
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 20;
+    const c = makeCard('lastTide');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 4, 'lastTide healthy preview 4');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 24, 'lastTide healthy actual hp 20->24');
+    eq(s.player.shield, 2, 'lastTide secondary shield 2');
+  }
+  // Last Tide desperate + Tide Pool + Pearl: 4+3+3+2 = 12
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'tidePearl');
+    s.location = LOCATIONS.find((l) => l.kind === 'tide-pool');
+    s.player.hp = 10;
+    const c = makeCard('lastTide');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 12, 'lastTide desperate+pool+pearl preview 12');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 22, 'lastTide desperate actual hp 10->22');
+  }
+  // Last Tide desperate under Glass Table: (4+3) halved = 3
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'glassTable');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 10;
+    const c = makeCard('lastTide');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 3, 'lastTide desperate glass preview 3');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 13, 'lastTide desperate glass actual hp 10->13');
+  }
+}
+
+// round 46: delayed gifts — frozen NEXT amounts resolve at next turn start, after upkeep
+{
+  eq(typeof CARD_ART.dawnseed, 'string', 'dawnseed sigil exists');
+  eq(typeof CARD_ART.dawnward, 'string', 'dawnward sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'dawnseed'), false, 'dawnseed not in base deck');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'dawnward'), false, 'dawnward not in base deck');
+  eq(buildDeck(Math.random).length, 52, 'base deck still 52 with delayed draft-only cards');
+  eq(upgradeSymbolForKind('dawnseed'), '✚', 'dawnseed symbol heal');
+  eq(upgradeSymbolForKind('dawnward'), '◆', 'dawnward symbol shield');
+  const seenNext = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const duel = createDuel(seed * 19 + 2);
+    for (const kind of draftChoices(duel)) seenNext.add(kind);
+  }
+  eq(seenNext.has('dawnseed'), true, 'player draft pool includes dawnseed');
+  eq(seenNext.has('dawnward'), true, 'player draft pool includes dawnward');
+  // dawnseed plain: NEXT 5, lands next turn
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 10;
+    const c = makeCard('dawnseed');
+    s.player.hand = [c];
+    const pv = previewCardImpact(s, s.player, c);
+    eq(pv.label, 'NEXT', 'dawnseed preview label NEXT');
+    eq(pv.amount, 5, 'dawnseed plain preview 5');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.ok, true, 'dawnseed plays');
+    eq(s.player.hp, 10, 'dawnseed heals nothing immediately');
+    eq(s.player.pendingNext.length, 1, 'dawnseed schedules one pending gift');
+    eq(s.player.pendingNext[0].amount, 5, 'dawnseed frozen amount 5');
+    const ev = beginTurn(s, s.player);
+    eq(s.player.hp, 15, 'dawnseed heals 5 at next turn start');
+    eq(s.player.pendingNext.length, 0, 'dawnseed pending cleared after resolution');
+    eq(ev.some((e) => e.type === 'delayed-heal' && e.amount === 5), true, 'dawnseed delayed-heal event');
+  }
+  // dawnseed advantage + pearl: 5+2+2 = 9 frozen
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'tidePearl');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.rival.lastPlayedElement = 'stone';
+    s.player.hp = 10;
+    const c = makeCard('dawnseed');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 9, 'dawnseed adv+pearl preview 9');
+    playCard(s, s.player, c.uid);
+    eq(s.player.pendingNext[0].amount, 9, 'dawnseed adv+pearl frozen 9');
+    beginTurn(s, s.player);
+    eq(s.player.hp, 19, 'dawnseed adv+pearl lands 9');
+  }
+  // dawnseed glass+pearl+up: (5+2+1) halved frozen at play, NOT re-halved at resolution
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'tidePearl');
+    applyRelic(s.player, 'glassTable');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 10;
+    const c = makeCard('dawnseed'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 4, 'dawnseed glass+pearl+up preview 4');
+    playCard(s, s.player, c.uid);
+    eq(s.player.pendingNext[0].amount, 4, 'dawnseed glass frozen 4');
+    const ev = beginTurn(s, s.player);
+    eq(s.player.hp, 14, 'dawnseed glass lands frozen 4 (no re-halving)');
+    eq(ev.some((e) => e.type === 'delayed-heal' && e.amount === 4), true, 'dawnseed glass delayed event 4');
+  }
+  // dawnward Rune Circle + Iron Tithe: 5+1-2 = 4, lands after shield fade
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'ironTithe');
+    s.location = LOCATIONS.find((l) => l.kind === 'rune-circle');
+    const c = makeCard('dawnward');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 4, 'dawnward rune+tithe preview 4');
+    playCard(s, s.player, c.uid);
+    eq(s.player.pendingNext[0].amount, 4, 'dawnward frozen 4');
+    s.player.shield = 7;
+    const ev = beginTurn(s, s.player);
+    eq(s.player.shield, 4, 'dawnward shield lands after fade (7 wiped, +4)');
+    eq(ev.some((e) => e.type === 'delayed-shield' && e.amount === 4), true, 'dawnward delayed-shield event');
+  }
+  // dawnward Stone Heart + upgrade: 5+2+1 = 8
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'stoneHeart');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('dawnward'); c.up = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 8, 'dawnward heart+up preview 8');
+    playCard(s, s.player, c.uid);
+    beginTurn(s, s.player);
+    eq(s.player.shield, 8, 'dawnward heart+up lands 8');
+  }
+  // upkeep order: lethal burn tick resolves BEFORE the delayed gift
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('dawnseed');
+    s.player.hand = [c];
+    playCard(s, s.player, c.uid);
+    s.player.hp = 8;
+    s.player.burn = 10;
+    beginTurn(s, s.player);
+    eq(s.over, true, 'lethal burn tick ends duel before delayed gift');
+    eq(s.player.pendingNext.length, 1, 'unresolved gift stays pending when duel ends');
+  }
+  // rival schedules and receives its own delayed shield
+  {
+    const s = freshCase();
+    const c = makeCard('dawnward');
+    s.rival.hand = [c];
+    s.rival.shield = 0;
+    const res = playCard(s, s.rival, c.uid);
+    eq(res.ok, true, 'rival dawnward plays');
+    eq(s.rival.pendingNext.length, 1, 'rival pending scheduled');
+    beginTurn(s, s.rival);
+    eq(s.rival.shield, 5, 'rival dawnward lands 5 shield next turn');
+  }
+}
+
+// round 47: third seats, Mirror Charm, Crown of Embers, Sun Tithe
+{
+  const seatKinds = new Set(LOCATIONS.map((l) => l.kind));
+  for (const k of ['ashen-court', 'ferryman-rest', 'bramble-court', 'thornforge']) eq(seatKinds.has(k), true, 'third seat exists ' + k);
+  // Ashen Court: late Flame +1 (second card onward), preview == play
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ashen-court');
+    const c = makeCard('emberSnap');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 3, 'ashen court first-card preview 3');
+    const r1 = playCard(s, s.player, c.uid);
+    eq(r1.events.find((e) => e.type === 'damage').amount, 3, 'ashen court first-card actual 3');
+    const c2 = makeCard('emberSnap');
+    s.player.hand = [c2];
+    eq(previewCardImpact(s, s.player, c2).amount, 6, 'ashen court late preview 3+chain2+1');
+    const r2 = playCard(s, s.player, c2.uid);
+    eq(r2.events.find((e) => e.type === 'damage').amount, 6, 'ashen court late actual 6');
+  }
+  // Ferryman's Rest: heals +2 at HP <= 15 (Pearl before it)
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'tidePearl');
+    s.location = LOCATIONS.find((l) => l.kind === 'ferryman-rest');
+    s.player.hp = 10;
+    const c = makeCard('tideMend');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 8, 'ferryman preview heal 4+pearl2+ferry2');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 18, 'ferryman actual hp 10->18');
+    const h = freshCase();
+    h.location = LOCATIONS.find((l) => l.kind === 'ferryman-rest');
+    h.player.hp = 20;
+    const hc = makeCard('tideMend');
+    h.player.hand = [hc];
+    eq(previewCardImpact(h, h.player, hc).amount, 4, 'ferryman healthy preview 4');
+    playCard(h, h.player, hc.uid);
+    eq(h.player.hp, 24, 'ferryman healthy actual hp 20->24');
+  }
+  // Bramble Court: Thorns +1 only with shield standing (briarPatch preview)
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'bramble-court');
+    s.player.hand = [makeCard('briarPatch')];
+    eq(previewCardImpact(s, s.player, s.player.hand[0]).amount, 2, 'bramble court no-shield preview thorns 2');
+    const w = freshCase();
+    w.location = LOCATIONS.find((l) => l.kind === 'bramble-court');
+    w.player.shield = 3;
+    const wc = makeCard('briarPatch');
+    w.player.hand = [wc];
+    eq(previewCardImpact(w, w.player, wc).amount, 3, 'bramble court shield preview thorns 3');
+    playCard(w, w.player, wc.uid);
+    eq(w.player.thorns, 3, 'bramble court actual thorns 3');
+  }
+  // Thornforge: Stone shield +1 while Thorns stand
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'thornforge');
+    s.player.thorns = 2;
+    const c = makeCard('stoneGuard');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 7, 'thornforge preview shield 6+1');
+    playCard(s, s.player, c.uid);
+    eq(s.player.shield, 7, 'thornforge actual shield 7');
+    const n = freshCase();
+    n.location = LOCATIONS.find((l) => l.kind === 'thornforge');
+    const nc = makeCard('stoneGuard');
+    n.player.hand = [nc];
+    eq(previewCardImpact(n, n.player, nc).amount, 6, 'thornforge no-thorns preview shield 6');
+    playCard(n, n.player, nc.uid);
+    eq(n.player.shield, 6, 'thornforge no-thorns actual shield 6');
+  }
+  // Mirror Charm: reflections +2 in preview and play
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'mirrorCharm');
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.wasHitByFoe = true;
+    const c = makeCard('counterwave');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 7, 'mirrorCharm reflect preview 7');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 7, 'mirrorCharm reflect actual 7');
+  }
+  // Crown of Embers: first card of the duel costs 0 (even vs Varro tax)
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'crownOfEmbers');
+    const c = makeCard('secondWind');
+    eq(effectiveCost(s, s.player, c), 0, 'crownOfEmbers first card free');
+    eq(canPlayCard(s, s.player, c), true, 'crownOfEmbers first card playable at any energy');
+    s.player.stats.cardsPlayed = 1;
+    eq(effectiveCost(s, s.player, c), 2, 'crownOfEmbers spent after first card');
+    const v = createDuel(5);
+    v.rivalTrait = 'crowned';
+    applyRelic(v.player, 'crownOfEmbers');
+    eq(effectiveCost(v, v.player, makeCard('secondWind')), 0, 'crownOfEmbers beats Varro first-card tax');
+  }
+  // Sun Tithe: +1 energy, Sun Charge fades 1 at turn start
+  {
+    const s = freshCase();
+    applyRelic(s.player, 'sunTithe');
+    s.player.charge = 2;
+    const ev = beginTurn(s, s.player);
+    eq(s.player.charge, 1, 'sunTithe fades charge 2->1');
+    eq(s.player.energy, 4, 'sunTithe grants +1 energy (round 1 base 3)');
+    eq(ev.some((e) => e.type === 'sun-tithe'), true, 'sunTithe event emitted');
+    const n = freshCase();
+    n.player.charge = 2;
+    beginTurn(n, n.player);
+    eq(n.player.charge, 2, 'no sunTithe: charge untouched');
+  }
+  // pools: new ids reachable in their drafts, excluded from normal draft
+  {
+    const seenBoss = new Set();
+    const seenMut = new Set();
+    for (let seed = 1; seed <= 60; seed++) {
+      const duel = createDuel(seed * 7 + 1);
+      for (const id of pickBossRelicChoices(duel, duel.player)) seenBoss.add(id);
+      for (const id of pickMutatorChoices(duel, duel.player)) seenMut.add(id);
+    }
+    eq(seenBoss.has('crownOfEmbers'), true, 'boss draft pool includes crownOfEmbers');
+    eq(seenMut.has('sunTithe'), true, 'mutator draft pool includes sunTithe');
+  }
+}
+
+// round 48: per-component expansions (groveTithe, slowEmber, honours, story, rival taunt, structure)
+{
+  eq(typeof CARD_ART.groveTithe, 'string', 'groveTithe sigil exists');
+  eq(typeof CARD_ART.slowEmber, 'string', 'slowEmber sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'groveTithe'), false, 'groveTithe not in base deck');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'slowEmber'), false, 'slowEmber not in base deck');
+  eq(isUpgradeableKind('groveTithe'), true, 'groveTithe shield-upgradeable');
+  eq(upgradeSymbolForKind('groveTithe'), '◆', 'groveTithe symbol shield');
+  eq(upgradeSymbolForKind('slowEmber'), '▲', 'slowEmber symbol hit');
+  // Grove Tithe: shield 4 +2/self-Burn (max +6), then Burn 2
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('groveTithe');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 4, 'groveTithe burn0 preview 4');
+    playCard(s, s.player, c.uid);
+    eq(s.player.shield, 4, 'groveTithe burn0 actual shield 4');
+    eq(s.player.burn, 2, 'groveTithe re-burns self 2');
+    const b = freshCase();
+    b.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    b.player.burn = 3;
+    const bc = makeCard('groveTithe'); bc.up = true;
+    b.player.hand = [bc];
+    eq(previewCardImpact(b, b.player, bc).amount, 11, 'groveTithe burn3+up preview 4+6+1');
+    playCard(b, b.player, bc.uid);
+    eq(b.player.shield, 11, 'groveTithe burn3+up actual shield 11');
+    eq(b.player.burn, 5, 'groveTithe burn 3+2 after play');
+  }
+  // Slow Ember: frozen NEXT damage lands next turn through shield
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('slowEmber');
+    s.player.hand = [c];
+    const pv = previewCardImpact(s, s.player, c);
+    eq(pv.label, 'NEXT', 'slowEmber preview label NEXT');
+    eq(pv.amount, 6, 'slowEmber plain preview 6');
+    playCard(s, s.player, c.uid);
+    eq(s.rival.hp, 30, 'slowEmber deals nothing immediately');
+    eq(s.player.pendingNext[0].kind, 'damage', 'slowEmber pending kind damage');
+    const ev = beginTurn(s, s.player);
+    eq(s.rival.hp, 24, 'slowEmber lands 6 next turn');
+    eq(ev.some((e) => e.type === 'delayed-damage' && e.amount === 6 && e.hpDamage === 6), true, 'slowEmber delayed-damage event');
+    const sh = freshCase();
+    const sc = makeCard('slowEmber');
+    sh.player.hand = [sc];
+    playCard(sh, sh.player, sc.uid);
+    sh.rival.shield = 4;
+    beginTurn(sh, sh.player);
+    eq(sh.rival.hp, 28, 'slowEmber through shield: 6-4 blocked, 2 through');
+    const f = freshCase();
+    f.location = LOCATIONS.find((l) => l.kind === 'cinder-stage');
+    const fc = makeCard('slowEmber'); fc.up = true;
+    f.player.hand = [fc];
+    eq(previewCardImpact(f, f.player, fc).amount, 8, 'slowEmber cinder+up preview 8');
+    playCard(f, f.player, fc.uid);
+    f.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    beginTurn(f, f.player);
+    eq(f.rival.hp, 22, 'slowEmber frozen 8 lands despite seat change');
+    const wk = freshCase();
+    wk.player.weak = 1;
+    const wc = makeCard('slowEmber');
+    wk.player.hand = [wc];
+    eq(previewCardImpact(wk, wk.player, wc).amount, 3, 'slowEmber weak preview cut to 3');
+    playCard(wk, wk.player, wc.uid);
+    eq(wk.player.weak, 0, 'slowEmber spends weakness at scheduling');
+    eq(wk.player.pendingNext[0].amount, 3, 'slowEmber weak frozen 3');
+  }
+  // honours additions
+  {
+    const w = achievementsForCareer({ wins: 25, bestLadder: 22 });
+    const byId = Object.fromEntries(w.map((a) => [a.id, a.unlocked]));
+    eq(byId['wins-25'], true, 'honour wins-25 at 25 wins');
+    eq(byId['gauntlet-22'], true, 'honour gauntlet-22 at best 22');
+    const n = achievementsForCareer({ wins: 24, bestLadder: 21 });
+    const nBy = Object.fromEntries(n.map((a) => [a.id, a.unlocked]));
+    eq(nBy['wins-25'], false, 'honour wins-25 locked at 24 wins');
+    eq(nBy['gauntlet-22'], false, 'honour gauntlet-22 locked at 21');
+  }
+  // story emberheart line + rival pending taunt
+  eq(emberheartLitLine(7, 7).includes('Emberheart'), true, 'emberheart line when all sparks claimed');
+  eq(emberheartLitLine(6, 7), '', 'emberheart line empty before completion');
+  {
+    const s = freshCase();
+    s.player.pendingNext = [{ kind: 'heal', amount: 5, sourceKind: 'dawnseed' }];
+    eq(rivalTaunt(s).includes('tomorrow'), true, 'rival taunts about pending delayed gift');
+  }
+  // structure: component folders + index wiring + fx/codex hooks present in sources
+  {
+    const idx = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(idx.includes('./app/main.js'), true, 'index loads app/main.js from component folder');
+    eq(idx.includes('data-codex-filter'), true, 'codex filter buttons in help');
+    const fxSrc = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fxSrc.includes('prefers-reduced-motion'), true, 'fx honors prefers-reduced-motion');
+    const mainSrc = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(mainSrc.includes('applyCodexFilter'), true, 'app wires codex filter');
+    eq(mainSrc.includes('emberheartLitLine'), true, 'app shows emberheart line in story progress');
+  }
+}
+console.log(`ALL PASS (${assertions} assertions)`);

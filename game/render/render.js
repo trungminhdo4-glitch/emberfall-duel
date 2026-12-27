@@ -3,9 +3,9 @@
 // end overlay from engine state. Rendering never changes the rules —
 // every number here comes from engine.js state or rival.js intent.
 
-import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from './cards.js';
-import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from './engine.js';
-import { RIVAL_PERSONAS, deploymentHint } from './rival.js';
+import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from '../card/cards.js';
+import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from '../engine/engine.js';
+import { RIVAL_PERSONAS, deploymentHint } from '../rival/rival.js';
 
 // Render caches: rebuilding a hand every refresh replays its deal-in
 // animation and flickers the table. Each zone rebuilds only when the
@@ -217,7 +217,7 @@ function statusChipsHtml(side) {
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
   if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const pending of side.pendingNext || []) {
-    chips += '<span class="chip chip-pending">NEXT +' + pending.amount + (pending.kind === 'heal' ? ' HP' : ' ◆') + '</span>';
+    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : ' ◆') + '</span>';
   }
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];

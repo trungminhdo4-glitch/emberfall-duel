@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse-check all game modules
+        run: node --experimental-vm-modules scripts/parse-check.mjs
+      - name: Run the game suite
+        run: node tests/emberfall-test.mjs
+      - name: Dossier build is deterministic
+        run: |
+          MAKEFUN_OUTPUT_DIR=out-a node main.ts
+          MAKEFUN_OUTPUT_DIR=out-b node main.ts
+          diff -r out-a out-b
+          test "$(sha256sum out-a/dossier.json | cut -d' ' -f1)" = "$(sha256sum out-b/dossier.json | cut -d' ' -f1)"
+      - name: Upload hand-in bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: emberfall-handin
+          path: out-a
