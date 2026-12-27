@@ -42,7 +42,7 @@ import {
 } from '../fx/fx.js';
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
-import { bossChapterForStage, chapterForStage, emberheartLitLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -314,7 +314,7 @@ function describeEvents(actorSide, foeSide, events) {
     switch (event.type) {
       case 'played':
         describePlayedCard(actorSide, event.card);
-        playSound('play');
+        playSound('play', event.card.element);
         break;
       case 'damage':
         if (event.hpDamage > 0) {
@@ -1330,6 +1330,7 @@ function renderPauseStats() {
     ['You', Math.max(0, p.hp) + ' / ' + p.maxHp + ' HP · shield ' + p.shield + (p.burn > 0 ? ' · burning ' + p.burn : '')],
     [rivalName(), Math.max(0, r.hp) + ' / ' + r.maxHp + ' HP · shield ' + r.shield + (r.burn > 0 ? ' · burning ' + r.burn : '')],
     ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length],
+    ['Seed', String(state.seed)],
     ['Cards played', String(p.stats.cardsPlayed)],
     ['Damage dealt', String(p.stats.damageDealt)],
     ['Sparks claimed', ((loadCareer().sparks || []).length) + '/' + RIVAL_PERSONAS.length],
@@ -2075,6 +2076,10 @@ function refreshStoryProgress() {
   const next = nextBossInfo(anchorStage, RIVAL_PERSONAS.length);
   if (next && next.boss) {
     rows.push('<div class="story-row next-boss"><span>Next loop boss · ' + next.boss.name + ', ' + next.boss.title + ' (Loop ' + next.loop + ')</span><small>' + next.boss.blurb + '</small></div>');
+  }
+  const recap = loopRecapLine(career.bestLadder || 0);
+  if (recap) {
+    rows.push('<div class="story-row done"><span>' + recap + '</span><small>' + career.bestLadder + ' rivals beaten</small></div>');
   }
   const lit = emberheartLitLine(owned.size, RIVAL_PERSONAS.length);
   if (lit) {

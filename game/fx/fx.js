@@ -74,12 +74,18 @@ function tone(frequency, duration, type, volume, delaySeconds, slideTo) {
   oscillator.stop(startAt + duration + 0.02);
 }
 
-export function playSound(kind) {
+// Element pitch (round 50): each element plays its cast tone at its
+// own base frequency, so a hand can be read by ear as well as by eye.
+const ELEMENT_PITCH = { flame: 520, tide: 440, grove: 392, stone: 330 };
+
+export function playSound(kind, element) {
   if (muted || typeof window === 'undefined') return;
   switch (kind) {
-    case 'play':
-      tone(520, 0.12, 'triangle', 0.07, 0, 780);
+    case 'play': {
+      const base = ELEMENT_PITCH[element] || 520;
+      tone(base, 0.12, 'triangle', 0.07, 0, base * 1.5);
       break;
+    }
     case 'hit':
       tone(150, 0.18, 'sawtooth', 0.09, 0, 70);
       tone(90, 0.22, 'square', 0.05, 0.02, 55);

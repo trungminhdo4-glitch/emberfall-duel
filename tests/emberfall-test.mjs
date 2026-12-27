@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, emberheartLitLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
 
 import { achievementsForCareer, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
 let assertions = 0;
@@ -1591,7 +1591,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 17, 'ach count 17 (wins-25 + gauntlet-22 R48)');
+  eq(empty.length, 19, 'ach count 19 (boss-3 + daily-14 R50)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1609,8 +1609,8 @@ function previewOf(state, kind) {
   eq(longestDailyStreak(null), 0, 'streak null = 0');
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
-  for (let d = 1; d <= 7; d++) fullDaily['2026-02-0' + d] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 30, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 2, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
+  const full = achievementsForCareer({ duels: 50, wins: 30, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -1631,7 +1631,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
   eq(SHIELD_UPGRADEABLE_KINDS.length, 10, 'shield list has 10 kinds (incl. groveTithe R48)');
-  eq(HEAL_UPGRADEABLE_KINDS.length, 5, 'heal list has 5 kinds (incl. dawnseed R46)');
+  eq(HEAL_UPGRADEABLE_KINDS.length, 6, 'heal list has 6 kinds (incl. tideTithe R50)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
   eq(symOpts.find((o) => o.kind === 'tideMend').symbol, '✚', 'picker option carries heal symbol');
@@ -2292,6 +2292,101 @@ function previewOf(state, kind) {
     const echo = makeCard('echoSigil');
     s.player.hand = [echo];
     eq(previewCardImpact(s, s.player, echo).amount, 0, 'echoSigil of shield card previews 0');
+  }
+}
+
+// round 50: one expansion per component (tideTithe, slowStudy draw, honours, rival reflex, story recap, structure)
+{
+  eq(typeof CARD_ART.tideTithe, 'string', 'tideTithe sigil exists');
+  eq(typeof CARD_ART.slowStudy, 'string', 'slowStudy sigil exists');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'tideTithe'), false, 'tideTithe not in base deck');
+  eq(buildDeck(Math.random).some((c) => c.kind === 'slowStudy'), false, 'slowStudy not in base deck');
+  eq(upgradeSymbolForKind('tideTithe'), '✚', 'tideTithe symbol heal');
+  eq(isUpgradeableKind('slowStudy'), false, 'slowStudy not upgradeable (fixed draw)');
+  // Tide Tithe: heal 3 +2/self-Burn, then Burn 2
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.player.hp = 10;
+    const c = makeCard('tideTithe');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 3, 'tideTithe burn0 preview 3');
+    playCard(s, s.player, c.uid);
+    eq(s.player.hp, 13, 'tideTithe burn0 actual hp 10->13');
+    eq(s.player.burn, 2, 'tideTithe re-burns self 2');
+    const b = freshCase();
+    b.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    b.player.hp = 10;
+    b.player.burn = 3;
+    const bc = makeCard('tideTithe');
+    b.player.hand = [bc];
+    eq(previewCardImpact(b, b.player, bc).amount, 9, 'tideTithe burn3 preview 9');
+    playCard(b, b.player, bc.uid);
+    eq(b.player.hp, 19, 'tideTithe burn3 actual hp 10->19');
+    const f = freshCase();
+    f.location = LOCATIONS.find((l) => l.kind === 'ferryman-rest');
+    f.player.hp = 10;
+    const fc = makeCard('tideTithe');
+    f.player.hand = [fc];
+    eq(previewCardImpact(f, f.player, fc).amount, 5, 'tideTithe ferryman preview 3+2');
+    playCard(f, f.player, fc.uid);
+    eq(f.player.hp, 15, 'tideTithe ferryman actual hp 10->15');
+  }
+  // Slow Study: delayed draw lands 2 cards next turn
+  {
+    const s = freshCase();
+    const c = makeCard('slowStudy');
+    s.player.hand = [c];
+    const pv = previewCardImpact(s, s.player, c);
+    eq(pv.label, 'NEXT', 'slowStudy preview label NEXT');
+    eq(pv.amount, 2, 'slowStudy preview 2');
+    const deckBefore = s.player.deck.length;
+    playCard(s, s.player, c.uid);
+    eq(s.player.hand.length, 0, 'slowStudy draws nothing immediately');
+    eq(s.player.pendingNext[0].kind, 'draw', 'slowStudy pending kind draw');
+    const ev = beginTurn(s, s.player);
+    eq(s.player.hand.length, 6, 'slowStudy lands 2 drawn cards next turn (plus 4 turn draw)');
+    eq(s.player.deck.length, deckBefore - 6, 'slowStudy + turn draw both came from deck');
+    eq(ev.some((e) => e.type === 'delayed-draw' && e.amount === 2), true, 'slowStudy delayed-draw event');
+    eq(s.player.pendingNext.length, 0, 'slowStudy pending cleared');
+  }
+  // Rival defensive reflex vs lethal pending damage
+  {
+    const s = freshCase();
+    s.rival.hp = 5;
+    s.rival.shield = 0;
+    s.rival.hand = [makeCard('emberSnap'), makeCard('stoneGuard')];
+    s.player.pendingNext = [];
+    const calmPick = pickNextRivalCard(s).kind;
+    s.player.pendingNext = [{ kind: 'damage', amount: 8, sourceKind: 'slowEmber' }];
+    eq(pickNextRivalCard(s).kind, 'stoneGuard', 'rival guards vs lethal pending damage');
+    s.player.pendingNext = [{ kind: 'damage', amount: 2, sourceKind: 'slowEmber' }];
+    eq(pickNextRivalCard(s).kind, calmPick, 'rival reflex only when pending damage is lethal');
+  }
+  // Story loop recap thresholds
+  eq(loopRecapLine(7), '', 'loopRecap empty at best 7');
+  eq(loopRecapLine(13), '', 'loopRecap empty at best 13 (boss not beaten)');
+  eq(loopRecapLine(14).includes('Loop 1'), true, 'loopRecap Loop 1 sealed at best 14');
+  eq(loopRecapLine(21).includes('Loop 2'), true, 'loopRecap Loop 2 sealed at best 21');
+  // Honours additions
+  {
+    const on = achievementsForCareer({ bossWins: 3, daily: Object.fromEntries(Array.from({ length: 14 }, (_, i) => ['2026-03-' + String(i + 1).padStart(2, '0'), true])) });
+    const byId = Object.fromEntries(on.map((a) => [a.id, a.unlocked]));
+    eq(byId['boss-3'], true, 'honour boss-3 at 3 boss wins');
+    eq(byId['daily-14'], true, 'honour daily-14 at 14-day streak');
+    const off = Object.fromEntries(achievementsForCareer({ bossWins: 2, daily: {} }).map((a) => [a.id, a.unlocked]));
+    eq(off['boss-3'], false, 'honour boss-3 locked at 2');
+    eq(off['daily-14'], false, 'honour daily-14 locked without streak');
+  }
+  // Structure hooks for fx pitch / input guard / app seed row
+  {
+    const fxSrc = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fxSrc.includes('ELEMENT_PITCH'), true, 'fx pitches play sound per element');
+    const inputSrc = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(inputSrc.includes('isContentEditable'), true, 'input guards game keys in form fields');
+    const mainSrc = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(mainSrc.includes("'Seed'"), true, 'pause stats show duel seed');
+    eq(mainSrc.includes('loopRecapLine'), true, 'app shows loop recap in story progress');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

@@ -31,6 +31,10 @@ export function bindDuelControls(handlers) {
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
+    // Never steal keys from form fields / editable areas (round 50).
+    const target = event.target;
+    const tag = target && target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
     const key = event.key;
     if (key >= '1' && key <= '9') {
       handlers.onCardKey(Number(key) - 1);
@@ -39,7 +43,7 @@ export function bindDuelControls(handlers) {
       handlers.onConfirm();
     } else if (key === 'r' || key === 'R') {
       handlers.onRestartKey();
-    } else if (key === 'h' || key === 'H') {
+    } else if (key === 'h' || key === 'H' || key === '?') {
       handlers.onToggleHelp();
     } else if (key === 'q' || key === 'Q') {
       handlers.onHeroPower();

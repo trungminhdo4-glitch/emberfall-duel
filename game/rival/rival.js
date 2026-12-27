@@ -497,6 +497,26 @@ function scoreRivalCard(state, card) {
 
 export function pickNextRivalCard(state) {
   const rival = state.rival;
+  // Defensive reflex (round 50): a lethal delayed hit is coming at
+  // the player's next turn start (Slow Ember) — and this turn's
+  // shield is still standing then, so guard first with the biggest
+  // playable shield/heal instead of the usual aggression order.
+  const incoming = (state.player.pendingNext || [])
+    .filter((entry) => entry.kind === 'damage')
+    .reduce((sum, entry) => sum + entry.amount, 0);
+  if (incoming > 0 && incoming >= rival.hp + rival.shield) {
+    let guard = null;
+    let guardAmount = -1;
+    for (const card of rival.hand) {
+      if (!canPlayCard(state, rival, card)) continue;
+      const pv = previewCardImpact(state, rival, card);
+      if (pv && (pv.label === '+SHIELD' || pv.label === 'HEALS') && pv.amount > guardAmount) {
+        guardAmount = pv.amount;
+        guard = card;
+      }
+    }
+    if (guard) return guard;
+  }
   let bestCard = null;
   let bestScore = -1;
   for (const card of rival.hand) {

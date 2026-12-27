@@ -465,6 +465,22 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Copy first played card: half damage.',
   },
+  // Round-50 expansions: the tide self-Burn payoff (completes the
+  // Tithe family) and a delayed-draw gift (draws land next turn).
+  tideTithe: {
+    kind: 'tideTithe',
+    name: 'Tide Tithe',
+    element: 'tide',
+    cost: 1,
+    text: 'Heal 3 +2/self-Burn (max +6). Burn 2.',
+  },
+  slowStudy: {
+    kind: 'slowStudy',
+    name: 'Slow Study',
+    element: 'grove',
+    cost: 1,
+    text: 'Start next turn: draw 2.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -521,6 +537,8 @@ export const CARD_ART = {
   groveTithe: '<path d="M24 4l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M24 16v16M16 24h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
   slowEmber: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   echoSigil: '<circle cx="19" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+  tideTithe: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M18 26c2 4 4 5 6 5s4-1 6-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  slowStudy: '<path d="M12 6h24v30l-6-4-6 4-6-4-6 4z"/><path d="M18 16h12M18 23h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -619,7 +637,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe',
 ];
 
 export function upgradeSymbolForKind(kind) {

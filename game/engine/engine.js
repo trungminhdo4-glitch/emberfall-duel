@@ -294,6 +294,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const first = side.ctx.played[0];
       return first ? { label: 'ECHO', amount: Math.floor((first.damageDealt || 0) / 2) } : null;
     }
+    case 'tideTithe':
+      return { label: 'HEALS', amount: 3 + 2 * Math.min(3, side.burn) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'slowStudy':
+      return { label: 'NEXT', amount: 2 };
     default:
       return null;
   }
@@ -878,6 +882,17 @@ export function playCard(state, side, cardUid, discardUid) {
       applyRawDamage(state, side, foe, amount, events, card.kind);
       break;
     }
+    case 'tideTithe': {
+      healSide(side, 3 + 2 * Math.min(3, side.burn) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, card.up ? 1 : 0, state);
+      side.burn += 2;
+      events.push({ type: 'self-burned', sourceKind: card.kind, amount: 2, burnTotal: side.burn });
+      break;
+    }
+    case 'slowStudy': {
+      side.pendingNext.push({ kind: 'draw', amount: 2, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
+      break;
+    }
     default:
       break;
   }
@@ -907,7 +922,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -988,30 +1003,6 @@ export function beginTurn(state, side) {
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
   if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
-  // Delayed gifts (round 46): scheduled last turn, resolved after
-  // the burn tick and shield fade, at their play-time frozen amounts.
-  // If the burn tick ended the duel, nothing resolves.
-  if (!state.over && Array.isArray(side.pendingNext) && side.pendingNext.length > 0) {
-    const pending = side.pendingNext;
-    side.pendingNext = [];
-    for (const entry of pending) {
-      if (entry.kind === 'heal') {
-        const healed = Math.min(entry.amount, side.maxHp - side.hp);
-        side.hp += healed;
-        if (healed > 0) side.stats.healsUsed += 1;
-        events.push({ type: 'delayed-heal', sourceKind: entry.sourceKind, amount: healed, targetHp: side.hp });
-      } else if (entry.kind === 'shield') {
-        side.shield += entry.amount;
-        events.push({ type: 'delayed-shield', sourceKind: entry.sourceKind, amount: entry.amount, shieldTotal: side.shield });
-      } else if (entry.kind === 'damage') {
-        // Slow Ember (rounds 48/49): frozen hit lands through shield
-        // at turn start like upkeep — no Thorns bite (documented).
-        const foe = opponentOf(state, side);
-        applyRawDamage(state, side, foe, entry.amount, events, entry.sourceKind, 'delayed-damage');
-        checkDuelEnd(state, side, foe);
-      }
-    }
-  }
   if (side === state.rival && state.rivalTrait === 'smolder') {
     opponentOf(state, side).burn += 1;
     events.push({ type: 'smolder', sourceKind: 'smolder', amount: 1 });
@@ -1061,6 +1052,36 @@ export function beginTurn(state, side) {
     if (feasting) {
       drawCards(side, 1);
       events.push({ type: 'feast', sourceKind: 'feast', amount: 1 });
+    }
+  }
+  // Delayed gifts (rounds 46-50): scheduled last turn, resolved
+  // after upkeep (burn tick, shield fade, hand discard, turn
+  // draw) at their play-time frozen amounts — delayed draws are
+  // kept, delayed shield stands. If upkeep ended the duel, the
+  // !state.over guard in the block leaves gifts unresolved.
+  // If the burn tick ended the duel, nothing resolves.
+  if (!state.over && Array.isArray(side.pendingNext) && side.pendingNext.length > 0) {
+    const pending = side.pendingNext;
+    side.pendingNext = [];
+    for (const entry of pending) {
+      if (entry.kind === 'heal') {
+        const healed = Math.min(entry.amount, side.maxHp - side.hp);
+        side.hp += healed;
+        if (healed > 0) side.stats.healsUsed += 1;
+        events.push({ type: 'delayed-heal', sourceKind: entry.sourceKind, amount: healed, targetHp: side.hp });
+      } else if (entry.kind === 'shield') {
+        side.shield += entry.amount;
+        events.push({ type: 'delayed-shield', sourceKind: entry.sourceKind, amount: entry.amount, shieldTotal: side.shield });
+      } else if (entry.kind === 'draw') {
+        const drawn = drawCards(side, entry.amount);
+        events.push({ type: 'delayed-draw', sourceKind: entry.sourceKind, amount: drawn.length });
+      } else if (entry.kind === 'damage') {
+        // Slow Ember (rounds 48/49): frozen hit lands through shield
+        // at turn start like upkeep — no Thorns bite (documented).
+        const foe = opponentOf(state, side);
+        applyRawDamage(state, side, foe, entry.amount, events, entry.sourceKind, 'delayed-damage');
+        checkDuelEnd(state, side, foe);
+      }
     }
   }
   return events;

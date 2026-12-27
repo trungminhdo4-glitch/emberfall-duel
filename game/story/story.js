@@ -104,6 +104,14 @@ export function storyVictoryForStage(stage, len) {
   return story ? story.victory : '';
 }
 
+// Sealed-loop recap (round 50): loop L closes when its boss stage
+// (7L+6, 0-based) is beaten, i.e. bestLadder strictly past it.
+export function loopRecapLine(bestLadder) {
+  const best = Number.isFinite(bestLadder) ? Math.floor(bestLadder) : 0;
+  const loops = Math.max(0, Math.floor((best - 7) / 7));
+  return loops > 0 ? '✦ Gauntlet Loop ' + loops + ' sealed — the road loops on.' : '';
+}
+
 // Emberheart complete (round 48): the closing line shown in story
 // progress once every Spark is claimed, empty before that.
 export function emberheartLitLine(sparkCount, len) {

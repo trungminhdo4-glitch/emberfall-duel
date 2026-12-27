@@ -70,6 +70,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'gauntlet-15', glyph: '♞', label: 'Gauntlet · 15', unlocked: career.bestLadder >= 15 },
     { id: 'gauntlet-22', glyph: '♝', label: 'Gauntlet · 22', unlocked: career.bestLadder >= 22 },
     { id: 'boss-win', glyph: '⚑', label: 'Boss win', unlocked: career.bossWins >= 1 },
+    { id: 'boss-3', glyph: '⚑', label: 'Boss ×3', unlocked: career.bossWins >= 3 },
     { id: 'sparks-3', glyph: '✧', label: '3 Sparks', unlocked: sparkCount >= 3 },
     { id: 'sparks-7', glyph: '✦', label: '7 Sparks', unlocked: sparkCount >= 7 },
     { id: 'ascension-1', glyph: '▲', label: 'A1 clear', unlocked: career.bestAscensionClear >= 1 },
@@ -77,5 +78,6 @@ export function achievementsForCareer(careerInput) {
     { id: 'ascension-3', glyph: '▲▲▲', label: 'A3 clear', unlocked: career.bestAscensionClear >= 3 },
     { id: 'daily-3', glyph: '☀', label: 'Daily · 3', unlocked: streak >= 3 },
     { id: 'daily-7', glyph: '☼', label: 'Daily · 7', unlocked: streak >= 7 },
+    { id: 'daily-14', glyph: '☀☀', label: 'Daily · 14', unlocked: streak >= 14 },
   ];
 }

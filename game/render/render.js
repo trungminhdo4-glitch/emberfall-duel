@@ -217,7 +217,7 @@ function statusChipsHtml(side) {
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
   if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const pending of side.pendingNext || []) {
-    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : ' ◆') + '</span>';
+    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : ' ◆') + '</span>';
   }
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];
@@ -274,6 +274,7 @@ export function cardHtml(card, options) {
   // so a hand card never needs more than two badge rows.
   if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
   if (card.up) badges.push('<span class="card-badge badge-up">' + (upgradeSymbolForKind(card.kind) || '▲') + ' +1</span>');
+  if (options.damageDealt > 0) badges.push('<span class="card-badge badge-impact">HIT ' + options.damageDealt + '</span>');
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
   if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady && !impact) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
@@ -303,6 +304,7 @@ function playedRowHtml(playedRecords, flipClass) {
           kindledBonus: !!copy.kindledBonus,
           counterReady: false,
           advantage: !!copy.advantage,
+          damageDealt: copy.damageDealt || 0,
         }) +
         '</div>'
       );
