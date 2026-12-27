@@ -43,7 +43,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { bossChapterForStage, chapterForStage, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
-import { achievementsForCareer, normalizeCareer } from '../career/career.js';
+import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
@@ -1024,10 +1024,15 @@ function pickUpgrade(kind) {
   if (!ui.upgradeChoices || !ui.upgradeChoices.some((option) => option.kind === kind)) return;
   const carry = ui.pendingCarry;
   if (!carry) return;
-  let index = carry.cards.findIndex((card) => card.kind === kind && card.foil && !card.up);
+  // Level priority (round 51): foil level-1 to 2, foil plain to 1,
+  // plain level-1 to 2, then any plain to 1.
+  let index = carry.cards.findIndex((card) => card.kind === kind && card.foil && card.up && !card.up2);
+  if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind && card.foil && !card.up);
+  if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind && card.up && !card.up2);
   if (index === -1) index = carry.cards.findIndex((card) => card.kind === kind && !card.up);
   if (index === -1) return;
-  carry.cards[index].up = true;
+  if (carry.cards[index].up) carry.cards[index].up2 = true;
+  else carry.cards[index].up = true;
   ui.upgradeChoices = null;
   playSound('draw');
   advanceLadder(carry);
@@ -1186,6 +1191,11 @@ function startDuel(seed, options) {
   if (resonance > 0) {
     state.player.shield += resonance;
     stageNotes.push('Spark resonance: +' + resonance + ' starting shield (every 3 Sparks claimed).');
+  }
+  const lvlBonus = levelShieldBonus(loadCareer());
+  if (lvlBonus > 0) {
+    state.player.shield += lvlBonus;
+    stageNotes.push('Level ' + careerLevel(loadCareer()) + ': +' + lvlBonus + ' starting shield.');
   }
   if (ui.mode === 'ladder') {
     ui.runSnapshot = {
@@ -2116,6 +2126,7 @@ function updateCareerStats() {
   const rows = [
     ['Duels fought', String(career.duels)],
     ['Wins', career.wins + ' (' + winRate + ')'],
+    ['Level', careerLevel(career) + ' · +' + levelShieldBonus(career) + ' shield'],
     ['Ladder clears', String(career.ladderClears)],
     ['Best ladder run', career.bestLadder > RIVAL_PERSONAS.length ? 'Gauntlet · ' + career.bestLadder + ' rivals' : career.bestLadder > 0 ? career.bestLadder + ' / ' + RIVAL_PERSONAS.length : '—'],
     ['Best ascension clear', career.bestAscensionClear > 0 ? 'A' + career.bestAscensionClear : '—'],

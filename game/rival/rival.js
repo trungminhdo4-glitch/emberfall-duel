@@ -17,8 +17,8 @@ export const RIVAL_PERSONAS = [
     title: 'the Ember Witch',
     hp: 30,
     aggression: 0,
-    trait: null,
-    blurb: 'balanced · kindles chains',
+    trait: 'emberwitch',
+    blurb: 'Flame hits +1 · kindles chains',
     lines: [
       'Vesper: "Pretty sparks. They will gutter soon."',
       'Vesper: "The table remembers every coward."',
@@ -178,6 +178,21 @@ export const LOOP_BOSSES = [
       'Varro: "Usurpers keep what they take. Including turns."',
     ],
   },
+  {
+    id: 'kettil',
+    name: 'Kettil',
+    title: 'the Ashen Bell',
+    hp: 36,
+    aggression: 4,
+    trait: 'bell',
+    blurb: '36 HP · bell tolls each turn: you discard a card',
+    lines: [
+      'Kettil: "Hear the bell. Something of yours falls."',
+      'Kettil: "I only ring it once per turn. Twice is greed."',
+      'Kettil: "Ashes, ashes. The bell keeps what it takes."',
+      'Kettil: "Ring — and watch your hand grow lighter."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -326,6 +341,12 @@ export function previewIntent(state) {
       text: rivalName + ': your first card +1◆.',
     };
   }
+  if (state.rivalTrait === 'bell' && player.hand.length > 0) {
+    return {
+      kind: 'bell',
+      text: rivalName + ' bell tolls — a card will fall.',
+    };
+  }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {
       kind: 'mend',
@@ -354,6 +375,12 @@ export function previewIntent(state) {
     return {
       kind: 'burning',
       text: rivalName + ' burning — Mend saves?',
+    };
+  }
+  if (state.rivalTrait === 'emberwitch' && rival.hand.some((held) => held.element === 'flame')) {
+    return {
+      kind: 'emberwitch',
+      text: rivalName + ' Flame hits +1!',
     };
   }
   if (rivalStrike > 0) {

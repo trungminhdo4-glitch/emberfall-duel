@@ -273,7 +273,11 @@ export function cardHtml(card, options) {
   // it (its number already includes chain, advantage and counter bonuses),
   // so a hand card never needs more than two badge rows.
   if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
-  if (card.up) badges.push('<span class="card-badge badge-up">' + (upgradeSymbolForKind(card.kind) || '▲') + ' +1</span>');
+  if (card.up) {
+    const upSym = upgradeSymbolForKind(card.kind) || '▲';
+    const upLvl = card.up2 ? 2 : 1;
+    badges.push('<span class="card-badge badge-up">' + upSym.repeat(upLvl) + ' +' + upLvl + '</span>');
+  }
   if (options.damageDealt > 0) badges.push('<span class="card-badge badge-impact">HIT ' + options.damageDealt + '</span>');
   if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
   if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
@@ -608,6 +612,7 @@ export function renderAll(els, state, ui) {
       entry.total += 1;
       if (card.foil) entry.foil += 1;
       if (card.up) entry.up += 1;
+      if (card.up2) entry.up += 1;
       counts.set(card.kind, entry);
     }
     const deckKey = [...counts.entries()].map(([kind, e]) => kind + ':' + e.total + ':' + e.foil + ':' + e.up).sort().join(',');
@@ -799,7 +804,7 @@ export function renderAll(els, state, ui) {
           return (
             '<button type="button" class="relic-choice prune-choice" data-upgrade-kind="' + option.kind + '" aria-label="Upgrade ' + def.name + '">' +
             kindArtSvg(option.kind, def.element) +
-            '<span class="relic-name">' + def.name + ' ×' + option.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · ' + (option.symbol || '▲') + ' +1 ' + (option.symbol === '◆' ? 'shield' : option.symbol === '✚' ? 'heal' : 'hit') + '</span></button>'
+            '<span class="relic-name">' + def.name + ' ×' + option.count + '</span><span class="relic-text">' + elementDef(def.element).name + ' · ' + (option.symbol || '▲').repeat(option.level || 1) + ' +' + (option.level || 1) + ' ' + (option.symbol === '◆' ? 'shield' : option.symbol === '✚' ? 'heal' : 'hit') + '</span></button>'
           );
         })
         .join('');
@@ -810,7 +815,7 @@ export function renderAll(els, state, ui) {
     lastUpgradeKey = '';
   }
 
-  for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro']) {
+  for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro', 'kettil']) {
     els.root.classList.toggle('rival-' + rivalId, state.rivalPersonaId === rivalId);
   }
   if (els.undoBtn) {

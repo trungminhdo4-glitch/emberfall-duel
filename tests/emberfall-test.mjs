@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
 import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
 
-import { achievementsForCareer, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
+import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
 let assertions = 0;
 function eq(actual, expected, label) {
   assertions++;
@@ -640,7 +640,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 6, 'six fusion recipes offered');
+  eq(opts.length, 8, 'eight fusion recipes offered');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -768,20 +768,21 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 3, 'three loop bosses');
+  eq(LOOP_BOSSES.length, 4, 'four loop bosses (Kettil R51)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss is Maela');
   eq(loopBossForStage(20, 7).id, 'mirren', 'loop 2 boss is Mirren');
   eq(loopBossForStage(27, 7).id, 'varro', 'loop 3 boss is Varro');
-  eq(loopBossForStage(34, 7).id, 'maela', 'loop 4 boss rotates back to Maela');
+  eq(loopBossForStage(34, 7).id, 'kettil', 'loop 4 boss is Kettil');
+  eq(loopBossForStage(41, 7).id, 'maela', 'loop 5 boss rotates back to Maela');
   for (const boss of LOOP_BOSSES) {
     eq(RIVAL_PERSONAS.some((persona) => persona.id === boss.id), false, 'boss not a selectable persona ' + boss.id);
     eq(boss.lines.length, 4, 'boss has 4 lines ' + boss.id);
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'crowned,enrage,mirror', 'boss traits are enrage/mirror/crowned');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,mirror', 'boss traits are bell/enrage/mirror/crowned');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -1441,8 +1442,8 @@ function previewOf(state, kind) {
   const opts = upgradeOptionsForDeck([up1, makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')]);
   eq(opts.length, 3, 'options now include hit+shield+heal kinds plain copies');
   eq(opts[0].kind, 'emberSnap', 'options kind is emberSnap');
-  eq(opts[0].count, 1, 'options count excludes the already-upgraded copy');
-  eq(upgradeOptionsForDeck([up1]).length, 0, 'no options when all copies upgraded');
+  eq(opts[0].count, 2, 'options count includes level-1 copy (can reach L2, R51)');
+  eq(upgradeOptionsForDeck([up1]).length, 1, 'level-1-only copy still offers level 2 (R51)');
   eq(upgradeOptionsForDeck([makeCard('stoneGuard')]).length, 1, 'shield-only deck now offers its card (R43)');
 }
 // upgraded preview == actual (+1), plain control unchanged
@@ -1502,7 +1503,7 @@ function previewOf(state, kind) {
   eq(fusedUp.ok, true, 'fuse with upgraded ingredient ok');
   eq(fusedUp.result.up, true, 'fused result inherits upgrade');
   const loaded = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage: 3, personaIdx: 3, hp: 20, maxHp: 30, cards: [Object.assign(makeCard('emberSnap'), { up: true, foil: true })], relics: [], ascension: 0, difficulty: 'adept' }, 4)));
-  eq(loaded !== null && loaded.deck[0].up === true && loaded.deck[0].foil === true, true, 'run-save roundtrips up+foil');
+  eq(loaded !== null && loaded.deck[0].up === 1 && loaded.deck[0].foil === true, true, 'run-save roundtrips up(level1)+foil');
   const carry = runSaveToCarry(loaded);
   eq(carry.cards[0].up, true, 'run-save carry restores up flag');
   const render = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
@@ -2387,6 +2388,119 @@ function previewOf(state, kind) {
     const mainSrc = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
     eq(mainSrc.includes("'Seed'"), true, 'pause stats show duel seed');
     eq(mainSrc.includes('loopRecapLine'), true, 'app shows loop recap in story progress');
+  }
+}
+
+// round 51: player level, fusion expansion, upgrade level 2, Vesper ability, Kettil boss
+{
+  // derived level + shield bonus
+  eq(careerLevel({ wins: 0 }), 1, 'level 1 at 0 wins');
+  eq(careerLevel({ wins: 14 }), 3, 'level 3 at 14 wins');
+  eq(careerLevel({ wins: 35 }), 8, 'level 8 at 35 wins');
+  eq(levelShieldBonus({ wins: 14 }), 0, 'level shield 0 below L4');
+  eq(levelShieldBonus({ wins: 15 }), 1, 'level shield +1 at L4');
+  eq(levelShieldBonus({ wins: 35 }), 2, 'level shield capped +2 at L8');
+  eq(careerLevel(null), 1, 'level defaults on null career');
+  // fusion expansion: recipes, shrink-by-one, preview == play
+  eq(findFusionRecipe('kindling', 'cinderVeil'), 'veiledKindle', 'fusion recipe kindling+cinderVeil');
+  eq(findFusionRecipe('thornwick', 'heartthorn'), 'heartwick', 'fusion recipe thornwick+heartthorn');
+  eq(isFusedKind('veiledKindle'), true, 'veiledKindle flagged fused');
+  eq(isFusedKind('heartwick'), true, 'heartwick flagged fused');
+  {
+    const fused = fuseCardsInDeck([makeCard('kindling'), makeCard('cinderVeil'), makeCard('emberSnap')], 'veiledKindle');
+    eq(fused.ok, true, 'veiledKindle fuse succeeds');
+    eq(fused.cards.length, 2, 'fusion shrinks deck by one');
+    eq(fused.cards.some((c) => c.kind === 'veiledKindle'), true, 'fused result in deck');
+  }
+  {
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('veiledKindle');
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 4, 'veiledKindle preview 4');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 4, 'veiledKindle actual 4');
+    eq(s.player.ctx.kindled, true, 'veiledKindle kindles next flame');
+    eq(s.player.ctx.veil, true, 'veiledKindle veils next flame');
+    const h = freshCase();
+    h.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    h.player.thorns = 2;
+    const hc = makeCard('heartwick');
+    h.player.hand = [hc];
+    eq(previewCardImpact(h, h.player, hc).amount, 8, 'heartwick preview 4+2*thorns2');
+    playCard(h, h.player, hc.uid);
+    eq(h.rival.hp, 22, 'heartwick actual damage 8');
+    eq(h.player.shield, 3, 'heartwick secondary shield 3');
+    eq(h.player.thorns, 4, 'heartwick grows thorns to cap 4');
+  }
+  // upgrade level 2: options, preview == play (+2), run-save roundtrip + old format
+  {
+    const plain = makeCard('emberSnap');
+    const o1 = upgradeOptionsForDeck([plain]);
+    eq(o1[0].level, 1, 'upgrade option level 1 for plain copy');
+    const one = makeCard('emberSnap'); one.up = true;
+    const o2 = upgradeOptionsForDeck([one]);
+    eq(o2.length, 1, 'level-1 copy still offers upgrade');
+    eq(o2[0].level, 2, 'upgrade option level 2 for level-1 copy');
+    const two = makeCard('emberSnap'); two.up = true; two.up2 = true;
+    eq(upgradeOptionsForDeck([two]).length, 0, 'level-2 copy offers no further upgrade');
+    const s = freshCase();
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const c = makeCard('emberSnap'); c.up = true; c.up2 = true;
+    s.player.hand = [c];
+    eq(previewCardImpact(s, s.player, c).amount, 5, 'level-2 emberSnap preview 3+2');
+    const res = playCard(s, s.player, c.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 5, 'level-2 emberSnap actual 5');
+    const g = freshCase();
+    g.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const gc = makeCard('stoneGuard'); gc.up = true; gc.up2 = true;
+    g.player.hand = [gc];
+    eq(previewCardImpact(g, g.player, gc).amount, 8, 'level-2 stoneGuard preview 6+2');
+    playCard(g, g.player, gc.uid);
+    eq(g.player.shield, 8, 'level-2 stoneGuard actual shield 8');
+    const saved = serializeRunSave({ ladderStage: 1, personaIdx: 0, hp: 20, cards: [{ kind: 'emberSnap', up: true, up2: true }], relics: [], ascension: 0, difficulty: 'adept' }, 7);
+    eq(saved.deck[0].up, 2, 'run-save serializes upgrade level 2');
+    const loaded = deserializeRunSave(saved);
+    eq(loaded.deck[0].up, 2, 'run-save roundtrip keeps level 2');
+    const carry = runSaveToCarry(loaded);
+    eq(carry.cards[0].up, true, 'carry restores up flag');
+    eq(carry.cards[0].up2, true, 'carry restores up2 flag');
+    const oldFormat = deserializeRunSave({ v: 1, mode: 'ladder', ladderStage: 1, personaIdx: 0, hp: 20, maxHp: 30, deck: [{ kind: 'emberSnap', foil: false, up: true }], relics: [], ascension: 0, difficulty: 'adept', seed: 3 });
+    eq(oldFormat.deck[0].up, 1, 'old boolean up loads as level 1');
+  }
+  // Vesper emberwitch: her Flame hits +1 (preview and play), player unaffected
+  {
+    const s = createDuel(11, { trait: 'emberwitch' });
+    s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    s.rival.energy = 6;
+    s.rival.shield = 0;
+    const rc = makeCard('emberSnap');
+    s.rival.hand = [rc];
+    eq(previewCardImpact(s, s.rival, rc).amount, 4, 'emberwitch rival emberSnap preview 3+1');
+    const res = playCard(s, s.rival, rc.uid);
+    eq(res.events.find((e) => e.type === 'damage').amount, 4, 'emberwitch rival emberSnap actual 4');
+    const pc = makeCard('emberSnap');
+    s.player.hand = [pc];
+    eq(previewCardImpact(s, s.player, pc).amount, 3, 'emberwitch does not buff player flame');
+  }
+  // Kettil: rotation, intent, bell discard
+  {
+    eq(loopBossForStage(34, 7).id, 'kettil', 'loop 4 boss is Kettil');
+    eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss still Maela');
+    const s = createDuel(11, { trait: 'bell' });
+    eq(previewIntent(s).kind, 'bell', 'kettil intent warns about the bell');
+    const f = freshCase();
+    f.rivalTrait = 'bell';
+    f.player.hand = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')];
+    const ev = beginTurn(f, f.rival);
+    eq(f.player.hand.length, 2, 'bell discards one player card');
+    eq(f.player.discard.length, 1, 'bell card lands in player discard');
+    eq(ev.some((e) => e.type === 'bell' && e.amount === 1), true, 'bell event emitted');
+    const e2 = freshCase();
+    e2.rivalTrait = 'bell';
+    e2.player.hand = [];
+    const ev2 = beginTurn(e2, e2.rival);
+    eq(ev2.some((e) => e.type === 'bell'), false, 'bell silent with empty player hand');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

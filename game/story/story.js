@@ -52,6 +52,10 @@ export const BOSS_STORY = {
     intro: 'Varro stole the crown. His tax: your first card costs +1.',
     victory: 'Crown at your feet. You keep the road.',
   },
+  kettil: {
+    intro: 'Kettil rings the Ashen Bell each turn — a card of yours falls with every toll.',
+    victory: 'The bell cracks. Silence, at last.',
+  },
 };
 
 function rosterLength(rosterLength) {

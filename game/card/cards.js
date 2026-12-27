@@ -481,6 +481,26 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Start next turn: draw 2.',
   },
+  // Fusion expansion (round 51): two further same-element recipes
+  // (shop-only like all fusions; never in draft/recruit pools).
+  veiledKindle: {
+    kind: 'veiledKindle',
+    name: 'Veiled Kindle',
+    element: 'flame',
+    cost: 1,
+    text: 'Hit 4. Kindles next. Veils Flame +2.',
+    fused: true,
+    components: ['kindling', 'cinderVeil'],
+  },
+  heartwick: {
+    kind: 'heartwick',
+    name: 'Heartwick',
+    element: 'grove',
+    cost: 2,
+    text: 'Hit 4 +2/Thorn. Shield 3, Thorns +2.',
+    fused: true,
+    components: ['thornwick', 'heartthorn'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -539,6 +559,8 @@ export const CARD_ART = {
   echoSigil: '<circle cx="19" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/>',
   tideTithe: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M18 26c2 4 4 5 6 5s4-1 6-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   slowStudy: '<path d="M12 6h24v30l-6-4-6 4-6-4-6 4z"/><path d="M18 16h12M18 23h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  veiledKindle: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  heartwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -623,7 +645,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the
@@ -651,17 +673,20 @@ export function isUpgradeableKind(kind) {
   return upgradeSymbolForKind(kind) !== '';
 }
 
-// Upgrade picker rows: eligible kinds holding at least one copy that
-// is not yet upgraded, grouped with that copy count and its symbol
-// (▲ hit / ◆ shield / ✚ heal, round 43).
+// Upgrade picker rows: eligible kinds holding at least one copy not
+// yet at the level the shop would grant — plain copies upgrade to
+// level 1 (up), level-1 copies to level 2 (up2, round 51). `level`
+// is the level a pick would grant (1 when any plain copy exists).
 export function upgradeOptionsForDeck(cards) {
   const byKind = new Map();
   for (const card of cards) {
-    if (!isUpgradeableKind(card.kind) || card.up) continue;
-    const entry = byKind.get(card.kind) || { kind: card.kind, count: 0, symbol: upgradeSymbolForKind(card.kind) };
+    if (!isUpgradeableKind(card.kind) || (card.up && card.up2)) continue;
+    const entry = byKind.get(card.kind) || { kind: card.kind, count: 0, symbol: upgradeSymbolForKind(card.kind), level: 1, hasPlain: false };
     entry.count += 1;
+    if (!card.up) entry.hasPlain = true;
     byKind.set(card.kind, entry);
   }
+  for (const entry of byKind.values()) entry.level = entry.hasPlain ? 1 : 2;
   return [...byKind.values()].sort((a, b) => (CARD_LIBRARY[a.kind].name < CARD_LIBRARY[b.kind].name ? -1 : 1));
 }
 
@@ -845,6 +870,7 @@ export function fuseCardsInDeck(cards, resultKind) {
   const result = makeCard(resultKind);
   if (consumed.some((card) => card.foil)) result.foil = true;
   if (consumed.some((card) => card.up)) result.up = true;
+  if (consumed.some((card) => card.up2)) result.up2 = true;
   remaining.push(result);
   return { ok: true, cards: remaining, consumed, result };
 }

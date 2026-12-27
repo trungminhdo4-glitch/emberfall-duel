@@ -34,6 +34,19 @@ export function normalizeCareer(raw) {
   };
 }
 
+// Player level (round 51): derived from career wins (5 wins per
+// level), purely from the normalized record — no new stored fields.
+// Every 4th level grants +1 opening shield (cap +2), applied by
+// main.js next to Spark Resonance at duel start.
+export function careerLevel(careerInput) {
+  const career = normalizeCareer(careerInput);
+  return 1 + Math.floor(career.wins / 5);
+}
+
+export function levelShieldBonus(careerInput) {
+  return Math.min(2, Math.floor(careerLevel(careerInput) / 4));
+}
+
 // Longest run of consecutive YYYY-MM-DD days marked true in the daily map.
 export function longestDailyStreak(daily) {
   if (!daily || typeof daily !== 'object') return 0;
