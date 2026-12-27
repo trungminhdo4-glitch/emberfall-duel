@@ -68,6 +68,12 @@ export const LOCATIONS = [
   { kind: 'moonlit-tide', name: 'Moonlit Tide', element: 'tide', text: 'Reflections +3.' },
   { kind: 'thorn-garden', name: 'Thorn Garden', element: 'grove', text: 'Thorns grow +1.' },
   { kind: 'rune-circle', name: 'Rune Circle', element: 'stone', text: 'Stone shield +1.' },
+  // Third seats per element (round 47): central effects only, mirrored
+  // in the preview wrapper at documented positions.
+  { kind: 'ashen-court', name: 'Ashen Court', element: 'flame', text: 'Late Flame hits +1.' },
+  { kind: 'ferryman-rest', name: "Ferryman's Rest", element: 'tide', text: 'Heals +2 at HP ≤15.' },
+  { kind: 'bramble-court', name: 'Bramble Court', element: 'grove', text: 'Thorns +1 with shield.' },
+  { kind: 'thornforge', name: 'Thornforge', element: 'stone', text: 'Stone shield +1 with Thorns.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -660,6 +666,12 @@ export const RELIC_LIBRARY = {
     text: 'Playing a card with element advantage grants +1 shield.',
     icon: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 12l9 6v12l-9 6-9-6V18z"/>',
   },
+  mirrorCharm: {
+    id: 'mirrorCharm',
+    name: 'Mirror Charm',
+    text: 'Your reflections deal +2 more.',
+    icon: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M31 8l6 12M17 8L11 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  },
   // Boss relics (round 33): drafted only after beating a loop boss,
   // never from the normal every-second-round relic draft or the shop.
   dawnFlask: {
@@ -680,6 +692,12 @@ export const RELIC_LIBRARY = {
     text: 'Your Thorns bite +2 harder.',
     icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 8l5 5M34 8l-5 5M24 4v6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  crownOfEmbers: {
+    id: 'crownOfEmbers',
+    name: 'Crown of Embers',
+    text: 'Your first card each duel costs 0.',
+    icon: '<path d="M24 6l5 12 12-4-6 12H17l-6-12 12 4z"/><path d="M12 36h24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  },
   glassTable: {
     id: 'glassTable',
     name: 'Glass Table',
@@ -698,15 +716,21 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your shield gains are 2 less.',
     icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M18 30l12-12M30 30L18 18" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>',
   },
+  sunTithe: {
+    id: 'sunTithe',
+    name: 'Sun Tithe',
+    text: 'Loop mutator: +1 energy each turn, but Sun Charge fades 1.',
+    icon: '<circle cx="24" cy="24" r="9"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe'];
 
 let nextCardUid = 1;
 

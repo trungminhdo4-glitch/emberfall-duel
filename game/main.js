@@ -457,6 +457,11 @@ function describeBurnTick(side, events) {
       addLog(state, 'Iron Tithe: +1 energy this turn.', 'player');
       continue;
     }
+    if (event.type === 'sun-tithe') {
+      floatOver(els.playerPortrait, 'SUN TITHE +1 ENERGY · SUN −1', 'shield');
+      addLog(state, 'Sun Tithe: +1 energy, but your Sun Charge fades.', 'player');
+      continue;
+    }
     if (event.type === 'enrage') {
       floatOver(els.rivalPortrait, 'ENRAGED +1 ENERGY', 'bad');
       addLog(state, rivalName() + ' is ENRAGED below half HP — +1 energy this turn.', 'rival');
