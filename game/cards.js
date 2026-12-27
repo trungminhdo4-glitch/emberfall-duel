@@ -398,6 +398,23 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Discard 1: hit 3 + its cost.',
   },
+  // Desperate verb (round 45): draft-only kinds that empower at
+  // HP ≤ 10 (isDesperate in engine.js, mirrored in preview). Rival
+  // may draft and play them — preview carries the bonus openly.
+  lastEmber: {
+    kind: 'lastEmber',
+    name: 'Last Ember',
+    element: 'flame',
+    cost: 1,
+    text: 'Hit 3. Desperate: +4, Burn 3.',
+  },
+  lastTide: {
+    kind: 'lastTide',
+    name: 'Last Tide',
+    element: 'tide',
+    cost: 1,
+    text: 'Heal 4, shield 2. Desperate: +3.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -447,6 +464,8 @@ export const CARD_ART = {
   emberTithe: '<circle cx="24" cy="24" r="15"/><path d="M24 15c2 5 7 7 7 12a7 7 0 1 1-14 0c0-3 2-5 3-6 0 2 1 3 2 4-1-3 0-7 2-10z"/>',
   rainbowPrism: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 20l14 6M17 28l16 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
   emberCut: '<path d="M14 10l26 26M40 10L14 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/>',
+  lastEmber: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M10 38c4 5 24 5 28 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  lastTide: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M18 20h12M17 28h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -531,7 +550,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the
@@ -545,7 +564,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide',
 ];
 
 export function upgradeSymbolForKind(kind) {

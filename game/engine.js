@@ -152,6 +152,12 @@ function shieldRelicBonus(side) {
   return hasRelic(side, 'stoneHeart') ? 2 : 0;
 }
 
+// Desperate (round 45): a side at HP ≤ 10 empowers its Last cards.
+// Read from live HP in both preview and play, so the badge is exact.
+function isDesperate(side) {
+  return side.hp <= 10;
+}
+
 export function elementChainCount(side, elementKey) {
   return side.ctx.played.filter((played) => played.element === elementKey).length;
 }
@@ -263,6 +269,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       // discard — the preview never guesses the player's throw. With
       // a specific discardCard it is exact (wrapper mods still apply).
       return discardCard ? { label: 'HITS', amount: 3 + discardCard.cost } : null;
+    case 'lastEmber':
+      return { label: 'HITS', amount: 3 + (isDesperate(side) ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'lastTide':
+      return { label: 'HEALS', amount: 4 + (isDesperate(side) ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     default:
       return null;
   }
@@ -734,6 +744,21 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, 3 + fodder.cost, events, card.kind, state, card.up ? 1 : 0);
       break;
     }
+    case 'lastEmber': {
+      const desperate = isDesperate(side);
+      dealDamage(side, foe, 3 + (desperate ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind, state, card.up ? 1 : 0);
+      if (desperate) {
+        foe.burn += 3;
+        events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
+      }
+      break;
+    }
+    case 'lastTide': {
+      const desperate = isDesperate(side);
+      healSide(side, 4 + (desperate ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, card.up ? 1 : 0);
+      gainShield(side, 2, events, card.kind, state);
+      break;
+    }
     default:
       break;
   }
@@ -760,7 +785,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

@@ -571,7 +571,7 @@ export function stageRivalBonus(stage, rosterLength) {
 // hand card — its live preview and cost, or the sequencing catch that
 // matters before committing it (kindle first, openers, thorn setups,
 // the Crown tax). Pure: reads state, never mutates.
-const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil'];
+const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil', 'lastEmber'];
 
 export function deploymentHint(state, side, card) {
   if (!state || !side || !card) return '';
@@ -611,6 +611,12 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'emberCut') {
     return card.name + ' - discard 1 first: hit 3 + its cost.';
+  }
+  if (card.kind === 'lastEmber' && side.hp > 10) {
+    return card.name + ' - desperate at HP ≤10 (+4, Burn 3).';
+  }
+  if (card.kind === 'lastTide' && side.hp > 10) {
+    return card.name + ' - desperate at HP ≤10 (heal +3).';
   }
   if (card.kind === 'rainbowPrism' && side.ctx.played.length === 0) {
     return card.name + ' - play it late (variety feeds it).';
