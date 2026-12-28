@@ -508,6 +508,16 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Next turn: Thorns +2.',
   },
+  // Frost-synergy mend (round 56): the tide heal whose shield half
+  // only fires against a Weakened foe (secondary, unbadged — the
+  // Tide Mend pattern). Not upgradeable (conditional secondary).
+  chillMend: {
+    kind: 'chillMend',
+    name: 'Chill Mend',
+    element: 'tide',
+    cost: 1,
+    text: 'Heal 4. Foe Weakened? Shield 2.',
+  },
   // Fusion expansion (round 51): two further same-element recipes
   // (shop-only like all fusions; never in draft/recruit pools).
   veiledKindle: {
@@ -604,6 +614,7 @@ export const CARD_ART = {
   emberWaltz: '<path d="M24 42c-10-2-16-9-16-18 0-7 4-13 10-16-1 5 1 8 4 10 2-4 6-6 10-6-1 5 3 7 6 11 2 4 1 8-1 12-3 5-8 7-13 7z"/>',
   slowChill: '<path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M38 10l-6 6M10 38l6-6M38 38l-6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="5"/>',
   slowThorns: '<path d="M8 38C18 28 30 19 42 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 29l-2-9 9 4zM28 20l-1-9 9 4z"/><circle cx="36" cy="34" r="6" fill="none" stroke="currentColor" stroke-width="3"/>',
+  chillMend: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 14l4 4M34 14l-4 4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {

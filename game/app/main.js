@@ -594,6 +594,12 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
       continue;
     }
+    if (event.type === 'frostbite') {
+      floatOver(els.playerPortrait, 'FROSTBITE −1 ENERGY', 'bad');
+      playSound('frostbite');
+      addLog(state, rivalName() + ' frostbites — your turn starts 1 energy colder.', 'rival');
+      continue;
+    }
     if (event.type === 'hush') {
       floatOver(els.playerPortrait, 'HUSH −' + event.amount + ' SHIELD', 'bad');
       playSound('hush');

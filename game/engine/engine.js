@@ -347,6 +347,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 1 };
     case 'slowThorns':
       return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) };
+    case 'chillMend':
+      return { label: 'HEALS', amount: 4 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     default:
       return null;
   }
@@ -994,6 +996,11 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
       break;
     }
+    case 'chillMend': {
+      healSide(side, 4 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, 0, state);
+      if (foe.weak > 0) gainShield(side, 2, events, card.kind, state);
+      break;
+    }
     default:
       break;
   }
@@ -1023,7 +1030,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1155,6 +1162,14 @@ export function beginTurn(state, side) {
     side.energy += 1;
     if (side.charge > 0) side.charge -= 1;
     events.push({ type: 'sun-tithe', sourceKind: 'sunTithe', amount: 1 });
+  }
+  // Fenna's Frostbite (round 56): the player's turn starts 1 energy
+  // colder (floor 1). Applied before delayed gifts resolve, so a
+  // Banked Spark can earn the lost energy back the same turn.
+  if (side === state.player && state.rivalTrait === 'frostbite') {
+    const before = side.energy;
+    side.energy = Math.max(1, side.energy - 1);
+    events.push({ type: 'frostbite', sourceKind: 'frostbite', amount: before - side.energy });
   }
   if (side === state.rival && state.rivalTrait === 'enrage' && side.maxHp > 0 && side.hp * 2 <= side.maxHp) {
     side.energy += 1;

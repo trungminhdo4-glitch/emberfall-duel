@@ -772,11 +772,11 @@ function previewOf(state, kind) {
   eq(LOOP_BOSSES.length, 5, 'five loop bosses (Ysolt R53)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
-  eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss is Maela');
-  eq(loopBossForStage(20, 7).id, 'mirren', 'loop 2 boss is Mirren');
-  eq(loopBossForStage(27, 7).id, 'varro', 'loop 3 boss is Varro');
-  eq(loopBossForStage(34, 7).id, 'kettil', 'loop 4 boss is Kettil');
-  eq(loopBossForStage(41, 7).id, 'ysolt', 'loop 5 boss is Ysolt (R53)');
+  eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss is Maela (roster 8, R56)');
+  eq(loopBossForStage(23, 8).id, 'mirren', 'loop 2 boss is Mirren');
+  eq(loopBossForStage(31, 8).id, 'varro', 'loop 3 boss is Varro');
+  eq(loopBossForStage(39, 8).id, 'kettil', 'loop 4 boss is Kettil');
+  eq(loopBossForStage(47, 8).id, 'ysolt', 'loop 5 boss is Ysolt (R53)');
   for (const boss of LOOP_BOSSES) {
     eq(RIVAL_PERSONAS.some((persona) => persona.id === boss.id), false, 'boss not a selectable persona ' + boss.id);
     eq(boss.lines.length, 4, 'boss has 4 lines ' + boss.id);
@@ -2486,8 +2486,8 @@ function previewOf(state, kind) {
   }
   // Kettil: rotation, intent, bell discard
   {
-    eq(loopBossForStage(34, 7).id, 'kettil', 'loop 4 boss is Kettil');
-    eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss still Maela');
+    eq(loopBossForStage(39, 8).id, 'kettil', 'loop 4 boss is Kettil');
+    eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss still Maela');
     const s = createDuel(11, { trait: 'bell' });
     eq(previewIntent(s).kind, 'bell', 'kettil intent warns about the bell');
     const f = freshCase();
@@ -2573,8 +2573,8 @@ function previewOf(state, kind) {
   }
   // round 53: Ysolt hush boss, Banked Spark delayed energy, Briar Lens, Pale Tithe
   {
-    eq(loopBossForStage(41, 7).id, 'ysolt', 'loop 5 boss is Ysolt');
-    eq(loopBossForStage(48, 7).id, 'maela', 'loop 6 boss rotates back to Maela');
+    eq(loopBossForStage(47, 8).id, 'ysolt', 'loop 5 boss is Ysolt');
+    eq(loopBossForStage(55, 8).id, 'maela', 'loop 6 boss rotates back to Maela');
     eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
     eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
     const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
@@ -2772,6 +2772,63 @@ function previewOf(state, kind) {
     const render55 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render55.includes("'weak' ? ' WEAK'"), true, 'pending chip labels delayed weak');
     eq(render55.includes("'thorns' ? ' THORNS'"), true, 'pending chip labels delayed thorns');
+  }
+  // round 56: eighth Warden Fenna (frostbite), Chill Mend
+  {
+    eq(RIVAL_PERSONAS.length, 8, 'eight wardens after Fenna (R56)');
+    eq(RIVAL_PERSONAS[7].id, 'fenna', 'Fenna is the eighth warden');
+    eq(RIVAL_PERSONAS[7].trait, 'frostbite', 'Fenna trait frostbite');
+    eq(sparkForPersona('fenna'), 'Frost Spark', 'Fenna guards the Frost Spark');
+    eq(WARDEN_STORY.fenna.intro.length > 20, true, 'fenna story intro substantive');
+    eq(WARDEN_STORY.fenna.victory.length > 20, true, 'fenna story victory substantive');
+    eq(chapterForStage(7, 8).title.startsWith('Chapter VIII'), true, 'Fenna opens Chapter VIII');
+    const fs = createDuel(11, { trait: 'frostbite', personaId: 'fenna', rivalName: 'Fenna' });
+    eq(previewIntent(fs).kind, 'frostbite', 'fenna intent warns about frostbite');
+    eq(previewIntent(fs).text.length <= 44, true, 'frostbite intent text short');
+    const ff = freshCase();
+    ff.rivalTrait = 'frostbite';
+    ff.round = 1;
+    ff.player.energy = 3;
+    const fev = beginTurn(ff, ff.player);
+    eq(ff.player.energy, 2, 'frostbite chills the player turn by 1 energy');
+    eq(fev.some((e) => e.type === 'frostbite' && e.amount === 1), true, 'frostbite event reports the lost energy');
+    const ff2 = freshCase();
+    ff2.rivalTrait = 'frostbite';
+    ff2.round = 1;
+    const ff2ev = beginTurn(ff2, ff2.rival);
+    eq(ff2ev.some((e) => e.type === 'frostbite'), false, 'frostbite only chills the player turn, not the rival turn');
+    const ff3 = freshCase();
+    ff3.rivalTrait = 'frostbite';
+    ff3.round = 1;
+    ff3.player.energy = 3;
+    ff3.player.pendingNext = [{ kind: 'energy', amount: 1, sourceKind: 'bankedSpark' }];
+    beginTurn(ff3, ff3.player);
+    eq(ff3.player.energy, 3, 'banked spark earns the frostbitten energy back');
+    const cm = freshCase();
+    cm.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    cm.player.hp = 10;
+    cm.rival.weak = 0;
+    const cmCard = makeCard('chillMend');
+    cm.player.hand = [cmCard];
+    eq(previewCardImpact(cm, cm.player, cmCard).amount, 4, 'chillMend preview heal 4');
+    playCard(cm, cm.player, cmCard.uid);
+    eq(cm.player.hp, 14, 'chillMend heals 4 without a weakened foe');
+    eq(cm.player.shield, 0, 'chillMend grants no shield without a weakened foe');
+    const cm2 = freshCase();
+    cm2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    cm2.player.hp = 10;
+    cm2.rival.weak = 2;
+    const cm2Card = makeCard('chillMend');
+    cm2.player.hand = [cm2Card];
+    eq(previewCardImpact(cm2, cm2.player, cm2Card).amount, 4, 'chillMend preview stays heal 4 (shield is the unbadged secondary)');
+    playCard(cm2, cm2.player, cm2Card.uid);
+    eq(cm2.player.hp, 14, 'chillMend heals 4 against a weakened foe');
+    eq(cm2.player.shield, 2, 'chillMend shields 2 against a weakened foe');
+    const html56 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html56.includes('data-persona="7"'), true, 'title screen offers Fenna as rival 8');
+    eq(html56.includes('id="pv-fenna"'), true, 'fenna portrait variant exists');
+    const render56 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render56.includes("'fenna'"), true, 'render toggles the fenna rival class');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

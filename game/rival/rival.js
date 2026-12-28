@@ -116,6 +116,21 @@ export const RIVAL_PERSONAS = [
       'Mira: "Every spark you spend feeds the hollow."',
     ],
   },
+  {
+    id: 'fenna',
+    name: 'Fenna',
+    title: 'the Frost Warden',
+    hp: 28,
+    aggression: 3,
+    trait: 'frostbite',
+    blurb: '28 HP · your turns start -1 energy',
+    lines: [
+      'Fenna: "Cold hands play slow cards. Begin again."',
+      'Fenna: "I froze the seventh gate. The eighth is mine."',
+      'Fenna: "Feel that? One spark less than you brought."',
+      'Fenna: "Winter keeps what little warmth you spare."',
+    ],
+  },
 ];
 
 // Fused cards (round 32) never enter a rival hand in v1: they exist only
@@ -368,6 +383,12 @@ export function previewIntent(state) {
       text: rivalName + ' hushes — your ' + player.shield + ' shield falls!',
     };
   }
+  if (state.rivalTrait === 'frostbite') {
+    return {
+      kind: 'frostbite',
+      text: rivalName + ' frostbites — your turn -1 energy!',
+    };
+  }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {
       kind: 'mend',
@@ -541,6 +562,8 @@ function scoreRivalCard(state, card) {
       return player.weak >= 2 ? 4 : 11;
     case 'slowThorns':
       return rival.thorns > 0 ? 12 : 9;
+    case 'chillMend':
+      return rival.hp <= 16 ? 22 : 9;
     // dullmist/emberCut have no rival branch: the rival draft
     // excludes both (player-only weakening / needs a chosen discard
     // in v1, like fusion).
@@ -594,6 +617,7 @@ export const PERSONA_SPARKS = {
   ivo: 'Gear Spark',
   kael: 'Storm Spark',
   mira: 'Hollow Spark',
+  fenna: 'Frost Spark',
 };
 
 export function sparkForPersona(personaId) {
@@ -704,6 +728,10 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'slowThorns') {
     return card.name + ' - grows Thorns at your next turn start.';
+  }
+  if (card.kind === 'chillMend') {
+    const foe = opponentOf(state, side);
+    return card.name + ' - heals 4' + (foe && foe.weak > 0 ? '; shield 2.' : '.');
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

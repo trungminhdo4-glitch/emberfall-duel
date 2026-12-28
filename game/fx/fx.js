@@ -118,6 +118,10 @@ export function playSound(kind, element) {
       // Round 54: a soft tick as ArrowLeft/Right cycles the hand read.
       tone(880, 0.05, 'sine', 0.03, 0);
       break;
+    case 'frostbite':
+      // Fenna (round 56): a thin falling tone as energy chills away.
+      tone(1180, 0.22, 'sine', 0.05, 0, 420);
+      break;
     case 'hush':
       // Ysolt (round 53): a falling tone as the player's shield drops.
       tone(392, 0.3, 'sine', 0.07, 0, 130);

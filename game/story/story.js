@@ -37,6 +37,10 @@ export const WARDEN_STORY = {
     intro: 'Mira feasts on turns themselves. Bring your brightest.',
     victory: 'Hollow Spark fills with light. Emberheart blazes!',
   },
+  fenna: {
+    intro: 'Fenna froze the seventh gate — and kept the key.',
+    victory: 'The gate thawed. Frost Spark melts into your palm.',
+  },
 };
 
 export const BOSS_STORY = {
