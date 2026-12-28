@@ -238,6 +238,21 @@ export const LOOP_BOSSES = [
       'Maren: "Every turn pays its little tax."',
     ],
   },
+  {
+    id: 'rhea',
+    name: 'Rhea',
+    title: 'the Echo Duelist',
+    hp: 34,
+    aggression: 4,
+    trait: 'echo',
+    blurb: '34 HP · echo: half your last turn damage, returned',
+    lines: [
+      'Rhea: "Your last turn was lovely. Listen again, halved."',
+      'Rhea: "I only repeat what hurts you most."',
+      'Rhea: "Sing softer this turn, or hear it twice."',
+      'Rhea: "Echoes keep great time. Yours, especially."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -409,6 +424,15 @@ export function previewIntent(state) {
       kind: 'tithe',
       text: rivalName + ' tithe — you lose 2 HP!',
     };
+  }
+  if (state.rivalTrait === 'echo') {
+    const echoAmount = Math.floor((player.lastTurnDamage || 0) / 2);
+    if (echoAmount > 0) {
+      return {
+        kind: 'echo',
+        text: rivalName + ' echo ≈' + echoAmount + ' coming!',
+      };
+    }
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {

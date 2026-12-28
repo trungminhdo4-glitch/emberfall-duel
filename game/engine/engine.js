@@ -57,6 +57,9 @@ function freshSide(name) {
     wasHitByFoe: false,
     lastPlayedElement: null,
     stats: { damageDealt: 0, cardsPlayed: 0, bestTurnCards: 0, healsUsed: 0, advantages: 0 },
+    // Round 63: damage this side dealt on its last completed turn
+    // (summed in endTurn) — Rhea's echo reads the player's value.
+    lastTurnDamage: 0,
   };
 }
 
@@ -1212,6 +1215,16 @@ export function beginTurn(state, side) {
     events.push({ type: 'tithe', sourceKind: 'tithe', amount: 2 });
     checkDuelEnd(state, side, foe);
   }
+  // Rhea's Echo (round 63): half the damage the player dealt on
+  // their last turn comes back raw through shield at her turn start.
+  if (side === state.rival && state.rivalTrait === 'echo') {
+    const foe = opponentOf(state, side);
+    const echoAmount = Math.floor((foe.lastTurnDamage || 0) / 2);
+    if (echoAmount > 0) {
+      applyRawDamage(state, side, foe, echoAmount, events, 'rhea', 'boss-echo');
+      checkDuelEnd(state, side, foe);
+    }
+  }
   side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
@@ -1329,6 +1342,9 @@ export function endTurn(side) {
   if (side.ctx.played.length > 0) {
     side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
   }
+  // Round 63: bank this turn's dealt damage for Rhea's echo (and
+  // any future last-turn reads) before the played row resets.
+  side.lastTurnDamage = side.ctx.played.reduce((sum, played) => sum + (played.damageDealt || 0), 0);
   side.ctx = { played: [], kindled: false, veil: false };
   side.wasHitByFoe = false;
   // The unplayed hand stays on the table: it is discarded at the start

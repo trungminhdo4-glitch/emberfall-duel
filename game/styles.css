@@ -686,7 +686,8 @@ body {
 #game-root.rival-kettil #pv-kettil,
 #game-root.rival-ysolt #pv-ysolt,
 #game-root.rival-fenna #pv-fenna,
-#game-root.rival-maren #pv-maren { display: block; }
+#game-root.rival-maren #pv-maren,
+#game-root.rival-rhea #pv-rhea { display: block; }
 .pause-history-title { margin: 10px 0 4px; font-size: 13px; letter-spacing: 0.06em; }
 .pause-history { text-align: left; margin: 0 0 6px; padding-left: 18px; max-height: 22vh; overflow-y: auto; font-size: 12.5px; }
 .codex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }

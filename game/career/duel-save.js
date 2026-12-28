@@ -75,6 +75,7 @@ function sideToSave(side) {
       healsUsed: (side.stats && side.stats.healsUsed) || 0,
       advantages: (side.stats && side.stats.advantages) || 0,
     },
+    lastTurnDamage: side.lastTurnDamage || 0,
   };
 }
 
@@ -198,6 +199,8 @@ function normalizeSide(raw) {
     if (typeof entry.sourceKind !== 'string' || !CARD_LIBRARY[entry.sourceKind]) return null;
     pendingNext.push({ kind: entry.kind, amount: entry.amount, sourceKind: entry.sourceKind });
   }
+  const lastTurnDamage = raw.lastTurnDamage === undefined ? 0 : raw.lastTurnDamage;
+  if (!intIn(lastTurnDamage, 0, 1000000000)) return null;
   const statsRaw = raw.stats && typeof raw.stats === 'object' && !Array.isArray(raw.stats) ? raw.stats : null;
   if (!statsRaw) return null;
   const stats = {};
@@ -226,6 +229,7 @@ function normalizeSide(raw) {
     ctx: { played, kindled: raw.ctx.kindled === true, veil: raw.ctx.veil === true },
     pendingNext,
     stats,
+    lastTurnDamage,
   };
 }
 
@@ -327,6 +331,7 @@ function materializeSide(savedSide, rng) {
     wasHitByFoe: savedSide.wasHitByFoe,
     lastPlayedElement: savedSide.lastPlayedElement,
     stats: { ...savedSide.stats },
+    lastTurnDamage: savedSide.lastTurnDamage || 0,
     rng,
   };
 }

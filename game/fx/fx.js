@@ -118,6 +118,11 @@ export function playSound(kind, element) {
       // Round 54: a soft tick as ArrowLeft/Right cycles the hand read.
       tone(880, 0.05, 'sine', 0.03, 0);
       break;
+    case 'echo':
+      // Rhea (round 63): the last turn repeats, quieter and lower.
+      tone(659, 0.14, 'sine', 0.06, 0);
+      tone(440, 0.22, 'sine', 0.06, 0.11);
+      break;
     case 'tithe':
       // Maren (round 60): a low toll as the tithe is collected.
       tone(196, 0.35, 'triangle', 0.08, 0, 98);

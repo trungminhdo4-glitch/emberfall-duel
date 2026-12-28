@@ -67,6 +67,10 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
     } else if (key === 'o' || key === 'O') {
       if (handlers.onToggleSort) handlers.onToggleSort();
+    } else if (key === 'e' || key === 'E') {
+      // Round 63: E ends the turn like Space/the End-turn button
+      // (main guards it to the player's idle turn).
+      if (handlers.onEndTurn) handlers.onEndTurn();
     } else if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
       // Keyboard-only hand reading (round 54, vertical aliases R58):
       // cycle the deployment bar through the displayed hand.

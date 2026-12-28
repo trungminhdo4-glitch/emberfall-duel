@@ -769,7 +769,7 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 6, 'six loop bosses (Maren R60)');
+  eq(LOOP_BOSSES.length, 7, 'seven loop bosses (Rhea R63)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss is Maela (roster 8, R56)');
@@ -783,7 +783,7 @@ function previewOf(state, kind) {
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,hush,mirror,tithe', 'boss traits are bell/crowned/enrage/hush/mirror/tithe');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,echo,enrage,hush,mirror,tithe', 'boss traits are bell/crowned/echo/enrage/hush/mirror/tithe');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -2575,7 +2575,8 @@ function previewOf(state, kind) {
   {
     eq(loopBossForStage(47, 8).id, 'ysolt', 'loop 5 boss is Ysolt');
     eq(loopBossForStage(55, 8).id, 'maren', 'loop 6 boss is Maren (R60)');
-    eq(loopBossForStage(63, 8).id, 'maela', 'loop 7 boss rotates back to Maela');
+    eq(loopBossForStage(63, 8).id, 'rhea', 'loop 7 boss is Rhea (R63)');
+    eq(loopBossForStage(71, 8).id, 'maela', 'loop 8 boss rotates back to Maela');
     eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
     eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
     const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
@@ -3105,6 +3106,59 @@ function previewOf(state, kind) {
     eq(main62.includes("'titheCut'"), true, 'app arms Tithe Cut and excludes it from the rival draft');
     const render62 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render62.includes("cutCard.kind === 'titheCut' ? 'HEALS' : 'CUT'"), true, 'render labels Tithe Cut candidates HEALS');
+  }
+  // round 63: Rhea echo boss, lastTurnDamage tracking, E end-turn alias
+  {
+    eq(loopBossForStage(63, 8).id, 'rhea', 'loop 7 boss is Rhea');
+    eq(BOSS_STORY.rhea.intro.length > 20, true, 'rhea story intro substantive');
+    eq(BOSS_STORY.rhea.victory.length > 20, true, 'rhea story victory substantive');
+    const et = freshCase();
+    const played1 = { ...makeCard('emberSnap'), damageDealt: 7 };
+    const played2 = { ...makeCard('stoneGuard'), damageDealt: 0 };
+    et.player.ctx.played = [played1, played2];
+    endTurn(et.player);
+    eq(et.player.lastTurnDamage, 7, 'endTurn banks the turn damage for the echo');
+    const ef = freshCase();
+    ef.rivalTrait = 'echo';
+    ef.player.lastTurnDamage = 10;
+    ef.player.shield = 0;
+    eq(previewIntent(ef).kind, 'echo', 'rhea intent warns about the echo');
+    eq(previewIntent(ef).text.includes('≈5'), true, 'rhea intent states the exact echo amount');
+    const eev = beginTurn(ef, ef.rival);
+    eq(ef.player.hp, 25, 'echo returns half the last turn damage');
+    eq(eev.some((e) => e.type === 'boss-echo' && e.amount === 5), true, 'boss-echo event carries the amount');
+    const ef2 = freshCase();
+    ef2.rivalTrait = 'echo';
+    ef2.player.lastTurnDamage = 10;
+    ef2.player.shield = 4;
+    beginTurn(ef2, ef2.rival);
+    eq(ef2.player.hp, 29, 'echo is absorbed by shield like a raw hit');
+    const ef3 = freshCase();
+    ef3.rivalTrait = 'echo';
+    ef3.player.lastTurnDamage = 0;
+    eq(previewIntent(ef3).kind === 'echo', false, 'no echo warning after a silent turn');
+    const ef4 = freshCase();
+    ef4.rivalTrait = 'echo';
+    ef4.player.lastTurnDamage = 10;
+    ef4.player.hp = 3;
+    ef4.player.shield = 0;
+    beginTurn(ef4, ef4.rival);
+    eq(ef4.over, true, 'echo can end the duel');
+    eq(ef4.winner === ef4.rival, true, 'echo kill credits Rhea');
+    const ds63 = createDuel(11);
+    ds63.player.lastTurnDamage = 9;
+    const save63 = serializeDuelSave(ds63, {});
+    eq(save63.player.lastTurnDamage, 9, 'duel save keeps lastTurnDamage');
+    eq(duelSaveToState(save63).player.lastTurnDamage, 9, 'duel save restores lastTurnDamage');
+    const noField = JSON.parse(JSON.stringify(save63));
+    delete noField.player.lastTurnDamage;
+    eq(deserializeDuelSave(noField).player.lastTurnDamage, 0, 'duel save without the field defaults lastTurnDamage to 0');
+    const input63 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input63.includes("key === 'e'"), true, 'input binds E as an end-turn alias');
+    const html63 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html63.includes('id="pv-rhea"'), true, 'rhea portrait variant exists');
+    const render63 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render63.includes("'rhea'"), true, 'render toggles the rhea rival class');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

@@ -68,6 +68,10 @@ export const BOSS_STORY = {
     intro: 'Maren collects a tithe each turn — 2 HP, paid in hearts.',
     victory: 'The ledger closes. Maren bows, unpaid at last.',
   },
+  rhea: {
+    intro: 'Rhea echoes your last turn — half its damage, returned.',
+    victory: 'The echo fades. Rhea bows to silence.',
+  },
 };
 
 function rosterLength(rosterLength) {

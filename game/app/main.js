@@ -594,6 +594,12 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
       continue;
     }
+    if (event.type === 'boss-echo') {
+      if (event.hpDamage > 0) floatOver(els.playerPortrait, '-' + event.hpDamage + ' ECHO', 'bad');
+      playSound('echo');
+      addLog(state, rivalName() + ' echoes your last turn for ' + event.amount + (event.blocked > 0 ? ' (' + event.blocked + ' blocked)' : '') + '.', 'rival');
+      continue;
+    }
     if (event.type === 'tithe') {
       floatOver(els.playerPortrait, '-2 TITHE', 'bad');
       playSound('tithe');
