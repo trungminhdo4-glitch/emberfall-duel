@@ -589,9 +589,9 @@ function scoreRivalCard(state, card) {
       return 10;
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
-    // dullmist/emberCut have no rival branch: the rival draft
-    // excludes both (player-only weakening / needs a chosen discard
-    // in v1, like fusion).
+    // dullmist/emberCut/titheCut have no rival branch: the rival
+    // draft excludes all three (player-only weakening / discard-cost
+    // cards needing a chosen discard in v1, like fusion).
     default:
       return 5;
   }
@@ -747,6 +747,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'emberCut') {
     return card.name + ' - discard 1 first: hit 3 + its cost.';
+  }
+  if (card.kind === 'titheCut') {
+    return card.name + ' - discard 1 first: heal 3 + its cost.';
   }
   if (card.kind === 'lastEmber' && side.hp > 10) {
     return card.name + ' - desperate at HP ≤10 (+4, Burn 3).';

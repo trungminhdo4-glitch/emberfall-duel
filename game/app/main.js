@@ -25,7 +25,7 @@ import {
   rollLocation,
   useHeroPower,
 } from '../engine/engine.js';
-import { RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
+import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
 import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
@@ -684,6 +684,11 @@ async function finishDuel() {
     }
     if (ui.mode === 'ladder' && loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length)) {
       career.bossWins = (career.bossWins || 0) + 1;
+      const bossWonDef = loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length);
+      if (bossWonDef) {
+        if (!career.bossWinsById || typeof career.bossWinsById !== 'object') career.bossWinsById = {};
+        career.bossWinsById[bossWonDef.id] = (career.bossWinsById[bossWonDef.id] || 0) + 1;
+      }
     }
     if (ui.mode === 'ladder') {
       career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
@@ -1009,10 +1014,10 @@ async function playPlayerCard(cardUid) {
     ui.discardCostUid = null;
   } else {
     const held = state.player.hand.find((heldCard) => heldCard.uid === cardUid);
-    if (held && held.kind === 'emberCut') {
+    if (held && (held.kind === 'emberCut' || held.kind === 'titheCut')) {
       if (!state.player.hand.some((other) => other.uid !== cardUid)) {
         shakeElement(els.playerHand);
-        addLog(state, 'Ember Cut needs another card to discard.', 'bad');
+        addLog(state, held.name + ' needs another card to discard.', 'bad');
         refresh();
         return;
       }
@@ -1023,7 +1028,7 @@ async function playPlayerCard(cardUid) {
         return;
       }
       ui.discardCostUid = cardUid;
-      addLog(state, 'Ember Cut: pick a card to discard (click it again to cancel).', 'info');
+      addLog(state, held.name + ': pick a card to discard (click it again to cancel).', 'info');
       refresh();
       return;
     }
@@ -1033,7 +1038,7 @@ async function playPlayerCard(cardUid) {
   const result = playCard(state, state.player, cardUid, discardUid);
   if (!result.ok) {
     shakeElement(els.playerHand);
-    addLog(state, result.reason === 'needs-discard' ? 'Ember Cut needs another card to discard.' : 'Not enough energy for that card.', 'bad');
+    addLog(state, result.reason === 'needs-discard' ? 'That cut needs another card to discard.' : 'Not enough energy for that card.', 'bad');
     refresh();
     return;
   }
@@ -1098,7 +1103,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
@@ -2327,6 +2332,11 @@ function refreshStoryProgress() {
     const stateText = claimed ? 'Spark claimed' + (wardenWinCount > 1 ? ' · ×' + wardenWinCount + ' wins' : '') : current ? 'you are here' : 'still guarded';
     return '<div class="story-row' + (claimed ? ' done' : '') + '"><span>' + (chapter ? chapter.title : persona.name) + '</span><small>' + stateText + '</small></div>';
   });
+  // Per-boss win counts (round 62): one story row per loop boss.
+  for (const boss of LOOP_BOSSES) {
+    const bossWinCount = (career.bossWinsById || {})[boss.id] || 0;
+    rows.push('<div class="story-row' + (bossWinCount > 0 ? ' done' : '') + '"><span>⚑ ' + boss.name + ' · ' + boss.title + '</span><small>' + (bossWinCount > 0 ? '×' + bossWinCount + ' boss wins' : 'undefeated yet') + '</small></div>');
+  }
   const anchorStage = liveStage >= 0 ? liveStage : Math.max(0, career.bestLadder || 0);
   const next = nextBossInfo(anchorStage, RIVAL_PERSONAS.length);
   if (next && next.boss) {

@@ -156,7 +156,7 @@ export function canPlayCard(state, side, card) {
   if (card.kind === 'sunfallSigil' && side.charge < 3) return false;
   if (card.kind === 'ashenPact' && side.hp <= 3) return false;
   // Ember Cut (round 44) always needs another hand card to discard.
-  if (card.kind === 'emberCut' && !side.hand.some((held) => held.uid !== card.uid)) return false;
+  if ((card.kind === 'emberCut' || card.kind === 'titheCut') && !side.hand.some((held) => held.uid !== card.uid)) return false;
   // Echo Sigil (round 49) needs a first card played this turn to copy.
   if (card.kind === 'echoSigil' && side.ctx.played.length === 0) return false;
   return side.energy >= effectiveCost(state, side, card);
@@ -314,6 +314,11 @@ function previewCardImpactBase(state, side, card, discardCard) {
       // discard — the preview never guesses the player's throw. With
       // a specific discardCard it is exact (wrapper mods still apply).
       return discardCard ? { label: 'HITS', amount: 3 + discardCard.cost } : null;
+    case 'titheCut':
+      // Round 62 heal-axis mirror: same never-guess rule; with a
+      // chosen discard the HEALS number is exact (wrapper applies
+      // Ferryman/upgrade/Glass after the base here, Pearl included).
+      return discardCard ? { label: 'HEALS', amount: 3 + discardCard.cost + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) } : null;
     case 'lastEmber':
       return { label: 'HITS', amount: 3 + (isDesperate(side) ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'lastTide':
@@ -552,7 +557,7 @@ export function playCard(state, side, cardUid, discardUid) {
   if (card.kind === 'ashenPact' && side.hp <= 3) return { ok: false, reason: 'too-weak', events };
   // Ember Cut (round 44): a distinct other hand card must be named
   // as the discard cost before any energy is spent or card moved.
-  if (card.kind === 'emberCut' && (!discardUid || discardUid === cardUid || !side.hand.some((held) => held.uid === discardUid))) {
+  if ((card.kind === 'emberCut' || card.kind === 'titheCut') && (!discardUid || discardUid === cardUid || !side.hand.some((held) => held.uid === discardUid))) {
     return { ok: false, reason: 'needs-discard', events };
   }
 
@@ -913,6 +918,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, 3 + fodder.cost, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'titheCut': {
+      const fodderIndex = side.hand.findIndex((held) => held.uid === discardUid);
+      const [fodder] = side.hand.splice(fodderIndex, 1);
+      side.discard.push(fodder);
+      events.push({ type: 'discard-cost', sourceKind: card.kind, amount: fodder.cost, cardName: fodder.name });
+      healSide(side, 3 + fodder.cost + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, upBonusOf(card), state);
+      break;
+    }
     case 'lastEmber': {
       const desperate = isDesperate(side);
       dealDamage(side, foe, 3 + (desperate ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
@@ -1085,7 +1098,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

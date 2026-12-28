@@ -32,6 +32,15 @@ export function normalizeCareer(raw) {
       if (typeof id === 'string' && id && id.length <= 40 && wins > 0) wardenWins[id] = wins;
     }
   }
+  // Per-boss wins (round 62): same additive-map pattern as
+  // wardenWins, keyed by loop-boss id, old saves normalize to {}.
+  const bossWinsById = {};
+  if (src.bossWinsById && typeof src.bossWinsById === 'object' && !Array.isArray(src.bossWinsById)) {
+    for (const [id, count] of Object.entries(src.bossWinsById)) {
+      const wins = nonNegInt(count);
+      if (typeof id === 'string' && id && id.length <= 40 && wins > 0) bossWinsById[id] = wins;
+    }
+  }
   return {
     duels: nonNegInt(src.duels),
     wins: nonNegInt(src.wins),
@@ -42,6 +51,7 @@ export function normalizeCareer(raw) {
     sparks,
     daily,
     wardenWins,
+    bossWinsById,
   };
 }
 

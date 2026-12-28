@@ -1633,7 +1633,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
   eq(SHIELD_UPGRADEABLE_KINDS.length, 11, 'shield list has 11 kinds (incl. moltenWall R61)');
-  eq(HEAL_UPGRADEABLE_KINDS.length, 7, 'heal list has 7 kinds (incl. ashenMend R58)');
+  eq(HEAL_UPGRADEABLE_KINDS.length, 8, 'heal list has 8 kinds (incl. titheCut R62)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
   eq(symOpts.find((o) => o.kind === 'tideMend').symbol, '✚', 'picker option carries heal symbol');
@@ -3066,6 +3066,45 @@ function previewOf(state, kind) {
     applyRelic(al2.player, 'ashLens');
     eq(previewOf(al2, 'ashPhoenix').amount, 8, 'ashLens ashPhoenix preview 4+2discard+2lens');
     eq(actualDamage(al2, 'ashPhoenix'), 8, 'ashLens ashPhoenix actual matches preview');
+  }
+  // round 62: Tithe Cut discard-cost heal, per-boss career wins
+  {
+    const tc = freshCase();
+    tc.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    tc.player.hp = 10;
+    tc.player.energy = 6;
+    const tcCard = makeCard('titheCut');
+    tc.player.hand = [tcCard];
+    eq(canPlayCard(tc, tc.player, tcCard), false, 'titheCut unplayable alone in hand');
+    eq(previewCardImpact(tc, tc.player, tcCard), null, 'titheCut shows no number without a chosen discard');
+    const fodder = makeCard('emberSnap');
+    tc.player.hand = [tcCard, fodder];
+    eq(canPlayCard(tc, tc.player, tcCard), true, 'titheCut playable with a discard candidate');
+    eq(previewCardImpact(tc, tc.player, tcCard, fodder).amount, 4, 'titheCut preview 3 + fodder cost 1');
+    const tcRes = playCard(tc, tc.player, tcCard.uid, fodder.uid);
+    eq(tcRes.ok, true, 'titheCut plays with a named discard');
+    eq(tc.player.hp, 14, 'titheCut heals 3 + fodder cost');
+    eq(tc.player.discard.some((c) => c.uid === fodder.uid), true, 'titheCut fodder lands in discard');
+    const tc2 = freshCase();
+    tc2.location = LOCATIONS.find((l) => l.kind === 'tide-pool');
+    tc2.player.hp = 10;
+    tc2.player.energy = 6;
+    const tc2Card = makeCard('titheCut');
+    tc2Card.up = true;
+    const fodder2 = makeCard('phoenixSigil');
+    tc2.player.hand = [tc2Card, fodder2];
+    eq(previewCardImpact(tc2, tc2.player, tc2Card, fodder2).amount, 9, 'titheCut preview at Tide Pool upgraded: 3+2+3pool+1up');
+    playCard(tc2, tc2.player, tc2Card.uid, fodder2.uid);
+    eq(tc2.player.hp, 19, 'titheCut actual heal matches preview');
+    eq(playCard(tc2, tc2.player, tc2Card.uid, fodder2.uid).ok, false, 'titheCut replay without a discard fails');
+    eq(JSON.stringify(normalizeCareer({}).bossWinsById), '{}', 'old career saves normalize bossWinsById to empty map');
+    eq(normalizeCareer({ bossWinsById: { maren: 2, kettil: 1 } }).bossWinsById.maren, 2, 'bossWinsById roundtrips valid counts');
+    eq(JSON.stringify(normalizeCareer({ bossWinsById: { maren: 'x', ysolt: 4 } }).bossWinsById), '{"ysolt":4}', 'bossWinsById drops malformed entries');
+    const main62 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main62.includes('bossWinsById'), true, 'app records per-boss wins');
+    eq(main62.includes("'titheCut'"), true, 'app arms Tithe Cut and excludes it from the rival draft');
+    const render62 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render62.includes("cutCard.kind === 'titheCut' ? 'HEALS' : 'CUT'"), true, 'render labels Tithe Cut candidates HEALS');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

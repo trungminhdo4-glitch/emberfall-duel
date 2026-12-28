@@ -433,10 +433,11 @@ export function renderAll(els, state, ui) {
           effectiveCost: effCost,
           impact: !ui.started || state.over ? null
             : cutCard && card.uid !== cutCard.uid
-              // Round 44: while Ember Cut is armed, each candidate shows
-              // the exact CUT number for discarding THAT card — the
-              // only place its damage is previewed (never guessed).
-              ? { label: 'CUT', amount: (previewCardImpact(state, player, cutCard, card) || { amount: 0 }).amount }
+              // Round 44/62: while a discard-cost cut is armed, each
+              // candidate shows its exact number for discarding THAT
+              // card — the only place it is previewed (never guessed).
+              // Ember Cut labels CUT (damage), Tithe Cut labels HEALS.
+              ? { label: cutCard.kind === 'titheCut' ? 'HEALS' : 'CUT', amount: (previewCardImpact(state, player, cutCard, card) || { amount: 0 }).amount }
               : previewCardImpact(state, player, card),
           chainCount: ui.started && card.kind !== 'sunfallSigil' ? player.ctx.played.filter((p) => p.element === card.element).length : 0,
           kindledBonus: card.element === 'flame' && card.kind !== 'kindling' && player.ctx.kindled,
@@ -541,7 +542,7 @@ export function renderAll(els, state, ui) {
     if (deployText && ui.discardCostUid && hovered && hovered.uid !== ui.discardCostUid) {
       const armedCut = player.hand.find((card) => card.uid === ui.discardCostUid);
       const projected = armedCut ? previewCardImpact(state, player, armedCut, hovered) : null;
-      if (projected) deployText = 'Ember Cut · discard ' + hovered.name + ' → ' + projected.label + ' ' + projected.amount + '.';
+      if (projected) deployText = armedCut.name + ' · discard ' + hovered.name + ' → ' + projected.label + ' ' + projected.amount + '.';
     }
     if (deployText !== lastDeployText) {
       els.deployBar.hidden = !deployText;

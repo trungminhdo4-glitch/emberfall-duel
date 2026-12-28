@@ -411,6 +411,16 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Discard 1: hit 3 + its cost.',
   },
+  // Discard-as-cost heal (round 62): the heal-axis mirror of Ember
+  // Cut — armed like it, previewed per candidate as HEALS, never
+  // guessed. Rival draft excludes it like Ember Cut (main.js).
+  titheCut: {
+    kind: 'titheCut',
+    name: 'Tithe Cut',
+    element: 'stone',
+    cost: 1,
+    text: 'Discard 1: heal 3 + its cost.',
+  },
   // Desperate verb (round 45): draft-only kinds that empower at
   // HP ≤ 10 (isDesperate in engine.js, mirrored in preview). Rival
   // may draft and play them — preview carries the bonus openly.
@@ -656,6 +666,7 @@ export const CARD_ART = {
   emberTithe: '<circle cx="24" cy="24" r="15"/><path d="M24 15c2 5 7 7 7 12a7 7 0 1 1-14 0c0-3 2-5 3-6 0 2 1 3 2 4-1-3 0-7 2-10z"/>',
   rainbowPrism: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M20 20l14 6M17 28l16 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
   emberCut: '<path d="M14 10l26 26M40 10L14 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="34" r="4" fill="none" stroke="currentColor" stroke-width="3"/>',
+  titheCut: '<path d="M24 42C14 35 11 27 16 21c3-4 6-3 8 0 2-3 5-4 8 0 5 6 2 14-8 21z"/><path d="M8 8l8 8M40 8l-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   lastEmber: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M10 38c4 5 24 5 28 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   lastTide: '<path d="M24 4c6 10 15 16 15 26a15 15 0 1 1-30 0c0-10 9-16 15-26z"/><path d="M18 20h12M17 28h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   dawnseed: '<path d="M24 42V24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 26c-8 0-13-5-13-13 8 0 13 5 13 13zM24 20c0-8 5-13 13-13 0 8-5 13-13 13z"/><circle cx="24" cy="10" r="3"/>',
@@ -775,7 +786,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut',
 ];
 
 export function upgradeSymbolForKind(kind) {
