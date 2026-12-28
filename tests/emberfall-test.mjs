@@ -1,10 +1,10 @@
 import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, useHeroPower } from '../game/engine/engine.js';
 import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
-import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
+import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -2829,6 +2829,47 @@ function previewOf(state, kind) {
     eq(html56.includes('id="pv-fenna"'), true, 'fenna portrait variant exists');
     const render56 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render56.includes("'fenna'"), true, 'render toggles the fenna rival class');
+  }
+  // round 57: elite falls + spoils wiring, Slow Burn delayed burn
+  {
+    eq(isEliteStage(5, 8), true, 'stage 5 is the first-loop elite (roster 8)');
+    eq(isEliteStage(13, 8), true, 'stage 13 is the gauntlet elite');
+    eq(isEliteStage(15, 8), false, 'boss stage 15 is not elite');
+    eq(isEliteStage(0, 8), false, 'opening stage is not elite');
+    eq(isEliteStage(-1, 8), false, 'negative stage is not elite');
+    eq(isEliteStage(7, 8), false, 'ladder finale is not elite');
+    const bonus5 = stageRivalBonus(5, 8);
+    eq(bonus5.isElite, true, 'elite bonus flag set at stage 5');
+    eq(bonus5.isBoss, false, 'elite stage is not a boss stage');
+    eq(bonus5.hpBonus, 28, 'elite stage bonus is stage*4 + 8');
+    eq(stageRivalBonus(15, 8).isElite, false, 'boss stage carries no elite bonus');
+    eq(eliteStageLine(5, 8).includes('Elite fall'), true, 'elite story line on elite stages');
+    eq(eliteStageLine(7, 8), '', 'no elite story line off elite stages');
+    const sbState = freshCase();
+    sbState.player.energy = 6;
+    const sbCard = makeCard('slowBurn');
+    sbState.player.hand = [sbCard];
+    eq(previewCardImpact(sbState, sbState.player, sbCard).label, 'NEXT', 'slowBurn preview label NEXT');
+    eq(previewCardImpact(sbState, sbState.player, sbCard).amount, 2, 'slowBurn preview amount 2');
+    const sbRes = playCard(sbState, sbState.player, sbCard.uid);
+    eq(sbRes.ok, true, 'slowBurn playable');
+    eq(sbState.player.pendingNext[0].kind, 'burn', 'slowBurn schedules a burn gift');
+    eq(sbState.rival.burn, 0, 'slowBurn does not burn immediately');
+    const sbEv = beginTurn(sbState, sbState.player);
+    eq(sbState.rival.burn, 2, 'slowBurn applies Burning 2 at turn start');
+    eq(sbEv.some((e) => e.type === 'delayed-burn' && e.burnTotal === 2), true, 'slowBurn delayed-burn event');
+    eq(delayedGiftLine('burn', 2).includes('+2'), true, 'delayed burn story line amount');
+    const ds57 = createDuel(11);
+    ds57.player.pendingNext = [{ kind: 'burn', amount: 2, sourceKind: 'slowBurn' }];
+    const save57 = serializeDuelSave(ds57, {});
+    eq(save57.player.pendingNext[0].kind, 'burn', 'duel save keeps the burn pending kind');
+    eq(deploymentHint(sbState, sbState.player, makeCard('slowBurn')).includes('next turn'), true, 'slowBurn deployment hint');
+    const main57 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main57.includes('Elite spoils'), true, 'app spoils a relic draft on elite victories');
+    eq(main57.includes('eliteStageLine'), true, 'app narrates elite falls at duel start');
+    const render57 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render57.includes('ELITE'), true, 'render ladder label marks elite falls');
+    eq(render57.includes("'burn' ? ' BURN'"), true, 'pending chip labels delayed burn');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

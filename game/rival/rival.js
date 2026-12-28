@@ -564,6 +564,8 @@ function scoreRivalCard(state, card) {
       return rival.thorns > 0 ? 12 : 9;
     case 'chillMend':
       return rival.hp <= 16 ? 22 : 9;
+    case 'slowBurn':
+      return 10;
     // dullmist/emberCut have no rival branch: the rival draft
     // excludes both (player-only weakening / needs a chosen discard
     // in v1, like fusion).
@@ -657,12 +659,24 @@ export function pickTip(state) {
   return null;
 }
 
+// Elite falls (round 57): every roster loop has one hardened fall a
+// few seats before its boss — stage % len === len-3 (roster 8: stages
+// 5, 13, 21, …). Elite rivals fight +8 HP harder and their victory
+// spoils a relic (main.js finishDuel), preview-safe: a pure HP/reward
+// modifier, no trait or badge formula changes.
+export function isEliteStage(stage, rosterLength) {
+  const len = Math.max(1, rosterLength || RIVAL_PERSONAS.length);
+  if (!Number.isInteger(stage) || stage < 0) return false;
+  return stage % len === len - 3;
+}
+
 // Ladder/gauntlet stage scaling: +4 HP per stage, and the last rival of
 // every gauntlet loop (stages 9, 14, …) fights as a loop boss with +8 HP.
 export function stageRivalBonus(stage, rosterLength) {
   const len = Math.max(1, rosterLength || RIVAL_PERSONAS.length);
   const isBoss = stage >= len && stage % len === len - 1;
-  return { hpBonus: stage * 4 + (isBoss ? 8 : 0), isBoss };
+  const isElite = isEliteStage(stage, len);
+  return { hpBonus: stage * 4 + (isBoss ? 8 : 0) + (isElite ? 8 : 0), isBoss, isElite };
 }
 
 // Deployment read for the hover/focus bar (round 35): one line per
@@ -732,6 +746,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'chillMend') {
     const foe = opponentOf(state, side);
     return card.name + ' - heals 4' + (foe && foe.weak > 0 ? '; shield 2.' : '.');
+  }
+  if (card.kind === 'slowBurn') {
+    return card.name + ' - burns the foe at your next turn start.';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

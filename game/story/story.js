@@ -4,7 +4,7 @@
 // the chapters with the loop number, and each loop boss has an intro of
 // their own. Pure data + lookups: main.js narrates logs and overlays.
 
-import { LOOP_BOSSES, RIVAL_PERSONAS } from '../rival/rival.js';
+import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage } from '../rival/rival.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -136,7 +136,14 @@ export function emberheartLitLine(sparkCount, len) {
 export function delayedGiftLine(kind, amount) {
   if (kind === 'weak') return 'The chill lands — the next hit is weakened.';
   if (kind === 'thorns') return 'Thorns sprout at dawn (+' + (amount || 0) + ').';
+  if (kind === 'burn') return 'Slow burn catches — the foe smoulders (+' + (amount || 0) + ').';
   return '';
+}
+
+// Elite fall line (round 57): the stage note for a hardened fall.
+export function eliteStageLine(stage, len) {
+  if (!isEliteStage(stage, len)) return '';
+  return 'Elite fall — hardened (+8 HP). Victory spoils a relic.';
 }
 
 // Player level title (round 54): a name for the derived career level

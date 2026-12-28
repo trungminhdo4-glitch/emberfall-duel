@@ -5,7 +5,7 @@
 
 import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from '../card/cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from '../engine/engine.js';
-import { RIVAL_PERSONAS, deploymentHint } from '../rival/rival.js';
+import { RIVAL_PERSONAS, deploymentHint, isEliteStage } from '../rival/rival.js';
 
 // Render caches: rebuilding a hand every refresh replays its deal-in
 // animation and flickers the table. Each zone rebuilds only when the
@@ -219,7 +219,7 @@ function statusChipsHtml(side) {
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
   if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const pending of side.pendingNext || []) {
-    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : pending.kind === 'weak' ? ' WEAK' : pending.kind === 'thorns' ? ' THORNS' : ' ◆') + '</span>';
+    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : pending.kind === 'weak' ? ' WEAK' : pending.kind === 'thorns' ? ' THORNS' : pending.kind === 'burn' ? ' BURN' : ' ◆') + '</span>';
   }
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];
@@ -499,10 +499,11 @@ export function renderAll(els, state, ui) {
     const stageIdx = ui.ladderStage || 0;
     const len = RIVAL_PERSONAS.length;
     const isBoss = stageIdx >= len && stageIdx % len === len - 1;
+    const isElite = isEliteStage(stageIdx, len) && !isBoss;
     els.ladderLabel.textContent = ui.mode === 'ladder' && ui.started
       ? (stageIdx < len
-          ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + len
-          : (isBoss ? 'Gauntlet · BOSS ' + (state.rivalName || 'boss') + ' · rival ' + (stageIdx + 1) : 'Gauntlet · loop rival ' + (stageIdx + 1)))
+          ? 'Ladder · Rival ' + (stageIdx + 1) + '/' + len + (isElite ? ' · ELITE' : '')
+          : (isBoss ? 'Gauntlet · BOSS ' + (state.rivalName || 'boss') + ' · rival ' + (stageIdx + 1) : 'Gauntlet · ' + (isElite ? 'ELITE · ' : '') + 'loop rival ' + (stageIdx + 1)))
         + ((ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : '')
       : ((ui.ascension || 0) > 0 && ui.started ? 'Ascension ' + ui.ascension : '');
   }

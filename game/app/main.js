@@ -25,7 +25,7 @@ import {
   rollLocation,
   useHeroPower,
 } from '../engine/engine.js';
-import { RIVAL_PERSONAS, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
+import { RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
 import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
@@ -45,7 +45,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -617,6 +617,13 @@ function describeBurnTick(side, events) {
       addLog(state, delayedGiftLine('weak', event.amount), 'info');
       continue;
     }
+    if (event.type === 'delayed-burn') {
+      const foePortrait = isPlayerSide(side) ? els.rivalPortrait : els.playerPortrait;
+      floatOver(foePortrait, 'BURNING +' + event.amount, 'bad');
+      playSound('burn');
+      addLog(state, delayedGiftLine('burn', event.amount), 'bad');
+      continue;
+    }
     if (event.type === 'delayed-thorns') {
       floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount + ' THORNS', 'shield');
       addLog(state, delayedGiftLine('thorns', event.amount), 'good');
@@ -739,9 +746,25 @@ async function finishDuel() {
             if (els.relicSub) els.relicSub.textContent = 'The Gauntlet shifts — choose a loop mutator for the rest of the run.';
           }
         }
-      } else {
+      } else if (ui.ladderStage === RIVAL_PERSONAS.length - 1) {
         els.againBtn.textContent = 'Endless gauntlet…';
         els.endSub.textContent = 'Emberheart blazes! Gauntlet loops — stronger each time.';
+      } else {
+        // Gauntlet loop rival (round 57 fix): name the next fall like
+        // the ladder branch, instead of the ladder-clear text.
+        const next = RIVAL_PERSONAS[(ui.ladderStage + 1) % RIVAL_PERSONAS.length];
+        els.againBtn.textContent = 'Face ' + next.name;
+        els.endSub.textContent = rivalName() + ' falls! ' + storyVictoryForStage(ui.ladderStage, RIVAL_PERSONAS.length) + ' Next: ' + next.name + '.';
+      }
+    }
+    // Elite spoils (round 57): a beaten elite fall drafts a normal
+    // relic on the end screen (pickRelic appends it to the run save).
+    if (isEliteStage(ui.ladderStage, RIVAL_PERSONAS.length) && !ui.relicChoices) {
+      const spoils = pickRelicChoices(state, state.player);
+      if (spoils.length > 0) {
+        ui.relicChoices = spoils;
+        if (els.relicSub) els.relicSub.textContent = 'Elite spoils — take a relic with you.';
+        els.endSub.textContent += ' Elite spoils: take a relic.';
       }
     }
   } else if (ui.mode === 'ladder') {
@@ -1311,6 +1334,7 @@ function startDuel(seed, options) {
     }
   }
   if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP): ' + persona.blurb + '. Victory drafts a boss relic.');
+  if (bonus.isElite && !bossDef) stageNotes.push(state.rivalName + ': ' + eliteStageLine(stage, RIVAL_PERSONAS.length));
   if (ui.mode === 'ladder') {
     const chapter = bossDef ? bossChapterForStage(stage, RIVAL_PERSONAS.length) : chapterForStage(stage, RIVAL_PERSONAS.length);
     if (chapter) stageNotes.push(chapter.title + ' — ' + chapter.text);

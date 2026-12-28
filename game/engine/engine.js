@@ -349,6 +349,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) };
     case 'chillMend':
       return { label: 'HEALS', amount: 4 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'slowBurn':
+      return { label: 'NEXT', amount: 2 };
     default:
       return null;
   }
@@ -1001,6 +1003,11 @@ export function playCard(state, side, cardUid, discardUid) {
       if (foe.weak > 0) gainShield(side, 2, events, card.kind, state);
       break;
     }
+    case 'slowBurn': {
+      side.pendingNext.push({ kind: 'burn', amount: 2, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
+      break;
+    }
     default:
       break;
   }
@@ -1030,7 +1037,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1229,6 +1236,12 @@ export function beginTurn(state, side) {
         // included at play), capped like every thorn gain.
         side.thorns = Math.min(4, side.thorns + entry.amount);
         events.push({ type: 'delayed-thorns', sourceKind: entry.sourceKind, amount: entry.amount, thornsTotal: side.thorns });
+      } else if (entry.kind === 'burn') {
+        // Slow Burn (round 57): the foe catches fire at turn start;
+        // the tick itself resolves on the foe's own beginTurn.
+        const foe = opponentOf(state, side);
+        foe.burn += entry.amount;
+        events.push({ type: 'delayed-burn', sourceKind: entry.sourceKind, amount: entry.amount, burnTotal: foe.burn });
       } else if (entry.kind === 'damage') {
         // Slow Ember (rounds 48/49): frozen hit lands through shield
         // at turn start like upkeep — no Thorns bite (documented).
