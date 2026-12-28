@@ -617,6 +617,32 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['tideMend', 'frostSnare'],
   },
+  // Grove-balance fusions (round 64): grove had two recipes while flame
+  // had five. Dawnbriar freezes Dawnseed's heal exactly (NEXT badge,
+  // ✚-upgradeable like it) and draws 1 now as the unbadged secondary
+  // (Slowfire pattern reversed); Thornwake mirrors Slow Thorns'
+  // frozen NEXT thorns and grows Thorns now. Fusion tax (a consumed
+  // ingredient + the shop slot) is the established bargain — neither
+  // strictly dominates an ingredient: Dawnbriar draws 1 where Grove
+  // Bloom drew 2, Thornwake never draws where Briar Patch could.
+  dawnbriar: {
+    kind: 'dawnbriar',
+    name: 'Dawnbriar',
+    element: 'grove',
+    cost: 1,
+    text: 'Draw 1. Next turn: heal 5.',
+    fused: true,
+    components: ['groveBloom', 'dawnseed'],
+  },
+  thornwake: {
+    kind: 'thornwake',
+    name: 'Thornwake',
+    element: 'grove',
+    cost: 1,
+    text: 'Thorns +2. Next turn: Thorns +2.',
+    fused: true,
+    components: ['briarPatch', 'slowThorns'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -688,6 +714,8 @@ export const CARD_ART = {
   slowfireSigil: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 12l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>',
   moltenWall: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M19 31c3-5 4-10 2-15 5 3 7 7 6 12-1 4-4 6-8 3z" fill="#ffffff" opacity="0.7"/>',
   tidalSyphon: '<path d="M24 44C9 34 7 21 15 14c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M10 10h28M14 4h20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  dawnbriar: '<path d="M24 42V24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 26C16 26 11 21 11 13c8 0 13 5 13 13zM24 20c0-8 5-13 13-13 0 8-5 13-13 13z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  thornwake: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><circle cx="24" cy="14" r="5" fill="#ffffff" opacity="0.85"/>',
 };
 
 const DECK_COUNTS = {
@@ -786,7 +814,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut', 'dawnbriar',
 ];
 
 export function upgradeSymbolForKind(kind) {

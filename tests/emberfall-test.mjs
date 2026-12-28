@@ -1,10 +1,10 @@
-import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, useHeroPower } from '../game/engine/engine.js';
+import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, seedForFall, useHeroPower } from '../game/engine/engine.js';
 import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -641,7 +641,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 12, 'twelve fusion recipes offered (Molten Wall/Tidal Syphon R61)');
+  eq(opts.length, 14, 'fourteen fusion recipes offered (Grove pair R64)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 23, 'ach count 23 (ascension honours R59)');
+  eq(empty.length, 24, 'ach count 24 (seeded-win honour R64)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, seededWins: 1, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -1633,7 +1633,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
   eq(SHIELD_UPGRADEABLE_KINDS.length, 11, 'shield list has 11 kinds (incl. moltenWall R61)');
-  eq(HEAL_UPGRADEABLE_KINDS.length, 8, 'heal list has 8 kinds (incl. titheCut R62)');
+  eq(HEAL_UPGRADEABLE_KINDS.length, 9, 'heal list has 9 kinds (incl. dawnbriar R64)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
   eq(symOpts.find((o) => o.kind === 'tideMend').symbol, '✚', 'picker option carries heal symbol');
@@ -2704,7 +2704,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 23, 'twenty-three honours after ascension honours');
+    eq(achievementsForCareer({}).length, 24, 'twenty-four honours after seeded-win (R64)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3161,4 +3161,100 @@ function previewOf(state, kind) {
     eq(render63.includes("'rhea'"), true, 'render toggles the rhea rival class');
   }
 }
+  // round 64: Grove fusions (Dawnbriar/Thornwake), challenge seed chain,
+  // seededWins career counter + honour, copy-link wiring
+  {
+    eq(findFusionRecipe('groveBloom', 'dawnseed'), 'dawnbriar', 'fusion recipe groveBloom+dawnseed');
+    eq(findFusionRecipe('dawnseed', 'groveBloom'), 'dawnbriar', 'dawnbriar recipe order-insensitive');
+    eq(findFusionRecipe('briarPatch', 'slowThorns'), 'thornwake', 'fusion recipe briarPatch+slowThorns');
+    eq(CARD_LIBRARY.dawnbriar.element, 'grove', 'dawnbriar is grove');
+    eq(CARD_LIBRARY.thornwake.element, 'grove', 'thornwake is grove');
+    eq(recruitableKinds().includes('dawnbriar'), false, 'dawnbriar shop-only (not recruitable)');
+    eq(recruitableKinds().includes('thornwake'), false, 'thornwake shop-only (not recruitable)');
+    const groveFused = fuseCardsInDeck([makeCard('groveBloom'), makeCard('dawnseed'), makeCard('emberSnap')], 'dawnbriar');
+    eq(groveFused.ok, true, 'dawnbriar fusion cooks');
+    eq(groveFused.cards.length, 2, 'dawnbriar fusion shrinks deck by one');
+    eq(isUpgradeableKind('dawnbriar'), true, 'dawnbriar heal-upgradeable (NEXT heal axis)');
+    eq(isUpgradeableKind('thornwake'), false, 'thornwake not upgradeable (no thorn axis)');
+    // Dawnbriar preview == frozen play amount: base 5, +2 advantage
+    // (grove vs stone), +2 Pearl, +1 upgrade, Glass halves.
+    const d1 = freshCase();
+    eq(previewOf(d1, 'dawnbriar').amount, 5, 'dawnbriar preview base NEXT 5');
+    const dbCard = makeCard('dawnbriar');
+    d1.player.hand = [dbCard];
+    const dbRes = playCard(d1, d1.player, dbCard.uid);
+    eq(dbRes.ok, true, 'dawnbriar plays');
+    eq(d1.player.pendingNext.length, 1, 'dawnbriar schedules one gift');
+    eq(d1.player.pendingNext[0].kind, 'heal', 'dawnbriar gift is heal');
+    eq(d1.player.pendingNext[0].amount, 5, 'dawnbriar frozen heal 5 == preview');
+    eq(d1.player.hand.length, 1, 'dawnbriar drew 1 immediately (secondary)');
+    const d2 = freshCase();
+    d2.rival.lastPlayedElement = 'stone';
+    d2.player.relics = ['tidePearl'];
+    eq(previewOf(d2, 'dawnbriar').amount, 9, 'dawnbriar preview buffed 9 (adv+pearl)');
+    const d2Card = makeCard('dawnbriar');
+    d2.player.hand = [d2Card];
+    playCard(d2, d2.player, d2Card.uid);
+    eq(d2.player.pendingNext[0].amount, 9, 'dawnbriar frozen heal matches buffed preview');
+    const d3 = freshCase();
+    d3.player.relics = ['glassTable'];
+    const d3Card = makeCard('dawnbriar');
+    d3Card.up = true;
+    const d3Preview = previewCardImpact(d3, d3.player, d3Card);
+    eq(d3Preview.amount, 3, 'dawnbriar preview glass+up: floor((5+1)/2)=3');
+    d3.player.hand = [d3Card];
+    playCard(d3, d3.player, d3Card.uid);
+    eq(d3.player.pendingNext[0].amount, 3, 'dawnbriar frozen heal matches glass+up preview');
+    // Thornwake: NEXT thorns preview == frozen gain; immediate +2 now.
+    const t1 = freshCase();
+    eq(previewOf(t1, 'thornwake').amount, 2, 'thornwake preview NEXT thorns 2');
+    const twCard = makeCard('thornwake');
+    t1.player.hand = [twCard];
+    const twRes = playCard(t1, t1.player, twCard.uid);
+    eq(twRes.ok, true, 'thornwake plays');
+    eq(t1.player.thorns, 2, 'thornwake grows Thorns now (+2)');
+    eq(t1.player.pendingNext[0].kind, 'thorns', 'thornwake schedules thorns gift');
+    eq(t1.player.pendingNext[0].amount, 2, 'thornwake frozen gain == preview');
+    const t2 = freshCase();
+    t2.player.relics = ['thornCrown'];
+    eq(previewOf(t2, 'thornwake').amount, 3, 'thornwake preview with Thorn Crown 3');
+    const t2Card = makeCard('thornwake');
+    t2.player.hand = [t2Card];
+    playCard(t2, t2.player, t2Card.uid);
+    eq(t2.player.pendingNext[0].amount, 3, 'thornwake frozen gain matches crowned preview');
+    // Challenge-seed chain: fall 0 is the seed itself, later falls derive.
+    eq(seedForFall(100, 0), 100, 'seedForFall fall 0 is the base seed');
+    eq(seedForFall(100, 2), seedForFall(100, 2), 'seedForFall deterministic');
+    eq(seedForFall(100, 1) !== 100, true, 'seedForFall fall 1 derives a new seed');
+    eq(seedForFall(0, 0), 0, 'seedForFall zero base stays zero at fall 0');
+    // Career: seededWins normalizes old saves to 0, honour derives.
+    eq(normalizeCareer({}).seededWins, 0, 'old career seededWins defaults 0');
+    eq(normalizeCareer({ seededWins: 2 }).seededWins, 2, 'seededWins kept when stored');
+    eq(achievementsForCareer({ seededWins: 1 }).find((a) => a.id === 'seeded-win').unlocked, true, 'seeded-win honour at 1');
+    eq(achievementsForCareer({}).find((a) => a.id === 'seeded-win').unlocked, false, 'seeded-win honour locked at 0');
+    // Story: seeded line carries the seed, empty at 0.
+    eq(seededLine(42).includes('42'), true, 'seededLine shows the seed');
+    eq(seededLine(0), '', 'seededLine empty without a seed');
+    eq(seededLine(42).length <= 80, true, 'seededLine within intro budget');
+    // Wiring: challenge seed, copy link, sounds, pause button, hints.
+    const main64 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main64.includes('challengeSeed'), true, 'app parses the challenge seed');
+    eq(main64.includes('seedForFall'), true, 'app derives falls via seedForFall');
+    eq(main64.includes('function copySeedLink'), true, 'app has copySeedLink');
+    eq(main64.includes('career.seededWins'), true, 'app counts seededWins on a win');
+    eq(main64.includes("playSound('fuse')"), true, 'app plays the fuse sound on fusion');
+    const fx64 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx64.includes("case 'seed'"), true, 'fx has the seed sound');
+    eq(fx64.includes("case 'fuse'"), true, 'fx has the fuse sound');
+    const in64 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(in64.includes("key === 'y'"), true, 'input binds Y to the seed link');
+    eq(in64.includes('pause-copy-btn'), true, 'input binds the pause copy button');
+    const html64 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html64.includes('id="pause-copy-btn"'), true, 'pause screen has the copy button');
+    const render64 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render64.includes('pauseCopyBtn'), true, 'render caches the copy button element');
+    const hintState = freshCase();
+    eq(deploymentHint(hintState, hintState.player, makeCard('dawnbriar')).includes('next turn start'), true, 'dawnbriar deployment hint reads next-turn');
+    eq(deploymentHint(hintState, hintState.player, makeCard('thornwake')).includes('next turn start'), true, 'thornwake deployment hint reads next-turn');
+  }
 console.log(`ALL PASS (${assertions} assertions)`);

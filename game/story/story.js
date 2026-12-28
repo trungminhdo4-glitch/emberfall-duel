@@ -166,6 +166,13 @@ export function levelTitle(level) {
   return 'Sparkbearer';
 }
 
+// Challenge-seed line (round 64): a ?seed=N table announces itself
+// at duel start — the same link deals every opener the same sparks.
+export function seededLine(seed) {
+  const n = Number.isFinite(seed) ? Math.floor(seed) >>> 0 : 0;
+  return n > 0 ? '◇ Seeded table — seed ' + n + '. Share the link: same sparks.' : '';
+}
+
 // Mid-duel resume line (round 52): narrates a restored duel at the
 // player's turn start — chapter framing without inventing progress.
 export function duelResumeLine(save) {

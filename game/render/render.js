@@ -176,6 +176,7 @@ export function cacheElements() {
     continueBtn: byId('continue-btn'),
     duelContinueBtn: byId('duel-continue-btn'),
     pauseSaveTitleBtn: byId('pause-save-title-btn'),
+    pauseCopyBtn: byId('pause-copy-btn'),
     storyProgress: byId('story-progress'),
     deployBar: byId('deploy-bar'),
     spiritBox: byId('spirit-box'),

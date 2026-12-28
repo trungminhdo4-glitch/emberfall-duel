@@ -48,6 +48,10 @@ export function normalizeCareer(raw) {
     bestLadder: nonNegInt(src.bestLadder),
     bestAscensionClear: nonNegInt(src.bestAscensionClear),
     bossWins: nonNegInt(src.bossWins),
+    // Challenge-seed wins (round 64): additive counter like bossWins —
+    // old saves normalize to 0. main.js increments it only for wins
+    // at a ?seed= table; the seeded-win honour below derives from it.
+    seededWins: nonNegInt(src.seededWins),
     sparks,
     daily,
     wardenWins,
@@ -117,5 +121,6 @@ export function achievementsForCareer(careerInput) {
     { id: 'daily-3', glyph: '☀', label: 'Daily · 3', unlocked: streak >= 3 },
     { id: 'daily-7', glyph: '☼', label: 'Daily · 7', unlocked: streak >= 7 },
     { id: 'daily-14', glyph: '☀☀', label: 'Daily · 14', unlocked: streak >= 14 },
+    { id: 'seeded-win', glyph: '#', label: 'Seeded win', unlocked: career.seededWins >= 1 },
   ];
 }

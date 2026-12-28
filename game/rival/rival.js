@@ -800,6 +800,12 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'slowBurn') {
     return card.name + ' - burns the foe at your next turn start.';
   }
+  if (card.kind === 'dawnbriar') {
+    return card.name + ' - draw 1 now; heal lands at your next turn start.';
+  }
+  if (card.kind === 'thornwake') {
+    return card.name + ' - Thorns now and at your next turn start.';
+  }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';
   }

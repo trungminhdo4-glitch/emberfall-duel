@@ -118,6 +118,19 @@ export function playSound(kind, element) {
       // Round 54: a soft tick as ArrowLeft/Right cycles the hand read.
       tone(880, 0.05, 'sine', 0.03, 0);
       break;
+    case 'seed':
+      // Challenge seed (round 64): two rising ticks when a seeded
+      // table starts or its link is copied (Y / pause button).
+      tone(587, 0.1, 'triangle', 0.06, 0);
+      tone(880, 0.14, 'triangle', 0.06, 0.09);
+      break;
+    case 'fuse':
+      // Shop fusion (round 64): a bright shimmer as two cards merge
+      // into one (pickFuse keeps the old 'draw' cue elsewhere).
+      tone(523, 0.12, 'triangle', 0.06, 0);
+      tone(784, 0.12, 'triangle', 0.06, 0.07);
+      tone(1046, 0.18, 'sine', 0.06, 0.14);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

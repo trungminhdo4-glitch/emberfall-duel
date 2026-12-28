@@ -23,6 +23,7 @@ import {
   previewCardImpact,
   rngStateOf,
   rollLocation,
+  seedForFall,
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
@@ -45,12 +46,18 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotMode = params.get('shot');
 const shotSeed = Number(params.get('seed') || 7);
+// Challenge seed (round 64): ?seed=N without ?shot= seeds normal
+// duels — the first starts at exactly N, later falls derive via
+// seedForFall (ui.duelStarts counts starts this page session). 0 = off.
+const challengeSeed = !shotMode && Number(params.get('seed') || 0) > 0
+  ? Math.floor(Number(params.get('seed'))) >>> 0
+  : 0;
 // ?sparks=N (0..99) previews the Spark-resonance bonus without owning
 // the Sparks, like ?coach=1/?turntime=N; null means use the career.
 const sparkOverrideRaw = Number(params.get('sparks') || -1);
@@ -117,6 +124,7 @@ const ui = {
   runSave: null,
   duelSave: null,
   intent: null,
+  duelStarts: 0,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
 };
@@ -683,6 +691,8 @@ async function finishDuel() {
   career.duels += 1;
   if (state.winner === state.player) {
     career.wins += 1;
+    // Challenge-seed win (round 64): counts only at a ?seed= table.
+    if (challengeSeed > 0) career.seededWins = (career.seededWins || 0) + 1;
     if (ui.dailyActive) career.daily[new Date().toISOString().slice(0, 10)] = true;
     if (ui.mode === 'ladder' && ui.ladderStage === RIVAL_PERSONAS.length - 1) {
       career.ladderClears += 1;
@@ -1168,7 +1178,11 @@ async function endPlayerTurn() {
 }
 
 function freshSeed() {
-  return shotMode ? shotSeed : (Date.now() % 2147483647) + 1;
+  if (shotMode) return shotSeed;
+  // Challenge chain (round 64): startDuel bumps duelStarts after the
+  // seed is picked, so fall k derives from the pre-increment index.
+  if (challengeSeed > 0) return seedForFall(challengeSeed, ui.duelStarts);
+  return (Date.now() % 2147483647) + 1;
 }
 
 function collectPlayerCards() {
@@ -1255,7 +1269,7 @@ function pickFuse(resultKind) {
   if (!fused.ok) return;
   carry.cards = fused.cards;
   ui.fuseChoices = null;
-  playSound('draw');
+  playSound('fuse');
   advanceLadder(carry);
 }
 
@@ -1323,6 +1337,7 @@ function pickShop(shopId) {
 function startDuel(seed, options) {
   const opts = options || {};
   duelGeneration += 1;
+  ui.duelStarts += 1;
   // Gauntlet loops past the roster: stage 5+ cycles the personas again,
   // except every loop closes against its rotating boss (round 33).
   const stage = ui.mode === 'ladder' ? (opts.personaIdx ?? ui.personaIdx) : 0;
@@ -1358,6 +1373,7 @@ function startDuel(seed, options) {
   }
   if (bonus.isBoss) stageNotes.push(state.rivalName + ' fights as the loop BOSS (+8 HP): ' + persona.blurb + '. Victory drafts a boss relic.');
   if (bonus.isElite && !bossDef) stageNotes.push(state.rivalName + ': ' + eliteStageLine(stage, RIVAL_PERSONAS.length));
+  if (challengeSeed > 0 && !opts.daily) stageNotes.push(seededLine(seed));
   if (ui.mode === 'ladder') {
     const chapter = bossDef ? bossChapterForStage(stage, RIVAL_PERSONAS.length) : chapterForStage(stage, RIVAL_PERSONAS.length);
     if (chapter) stageNotes.push(chapter.title + ' — ' + chapter.text);
@@ -1558,6 +1574,24 @@ function toggleHandSort() {
   refresh();
 }
 
+// Challenge link (round 64): the current duel's seed as a shareable
+// ?seed= URL (Y key or the pause button). Clipboard failures fall
+// back to showing the link in the log — never silent, never fatal.
+function copySeedLink() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('seed', String(state.seed >>> 0));
+  url.searchParams.delete('shot');
+  const link = url.toString();
+  playSound('seed');
+  const done = () => addLog(state, seededLine(state.seed) + ' Link copied.', 'good');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(done, () => addLog(state, 'Challenge link: ' + link, 'plain'));
+  } else {
+    addLog(state, 'Challenge link: ' + link, 'plain');
+  }
+  refresh();
+}
+
 function renderPauseStats() {
   updatePauseTimerLabel();
   updatePauseSpeedLabel();
@@ -1568,7 +1602,7 @@ function renderPauseStats() {
     ['You', Math.max(0, p.hp) + ' / ' + p.maxHp + ' HP · shield ' + p.shield + (p.burn > 0 ? ' · burning ' + p.burn : '')],
     [rivalName(), Math.max(0, r.hp) + ' / ' + r.maxHp + ' HP · shield ' + r.shield + (r.burn > 0 ? ' · burning ' + r.burn : '')],
     ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length],
-    ['Seed', String(state.seed)],
+    [challengeSeed > 0 ? 'Seed (challenge)' : 'Seed', String(state.seed)],
     ['Cards played', String(p.stats.cardsPlayed)],
     ['Damage dealt', String(p.stats.damageDealt)],
     ['Sparks claimed', ((loadCareer().sparks || []).length) + '/' + RIVAL_PERSONAS.length],
@@ -1886,6 +1920,7 @@ bindDuelControls({
   onTogglePause: togglePause,
   onResumeDuelSave: () => { resumeSavedDuel(); },
   onPauseSaveTitle: () => { pauseSaveTitle(); },
+  onCopySeedLink: () => { copySeedLink(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
     ui.paused = false;

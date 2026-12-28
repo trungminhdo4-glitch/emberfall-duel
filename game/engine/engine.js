@@ -30,6 +30,17 @@ export function makeRng(seed, restoredState) {
 
 // Current stream position of a duel rng, or the duel seed when the rng
 // predates the box (tests/undo snapshots may carry a bare function).
+// Challenge-seed chain (round 64): a shared ?seed=N link seeds the
+// first duel exactly N; later falls in the same page session derive
+// deterministically (fall index walked by a golden-ratio step), so
+// everyone opening the link climbs the same ladder of tables while
+// each fall still shuffles differently. Pure: main.js owns the index.
+export function seedForFall(baseSeed, fallIndex) {
+  const base = Math.floor(Number(baseSeed) || 0) >>> 0;
+  const idx = Number.isFinite(fallIndex) ? Math.max(0, Math.floor(fallIndex)) : 0;
+  return (base + Math.imul(idx, 0x9e3779b9)) >>> 0;
+}
+
 export function rngStateOf(rng, fallbackSeed) {
   if (rng && typeof rng.getState === 'function') return rng.getState() >>> 0;
   if (rng && Number.isFinite(rng.state)) return rng.state >>> 0;
@@ -367,6 +378,15 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 2 };
     case 'ashenMend':
       return { label: 'HEALS', amount: 2 + Math.min(6, side.discard.length) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'dawnbriar':
+      // Round 64: Dawnseed's frozen heal exactly (the draw-1 half is
+      // the unbadged secondary, like Slowfire's burn). The NEXT-heal
+      // wrapper branch applies ✚ upgrade and Glass halving.
+      return { label: 'NEXT', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'thornwake':
+      // Round 64: Slow Thorns' frozen thorn gain exactly (the
+      // immediate +2 is the unbadged secondary).
+      return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) };
     default:
       return null;
   }
@@ -1070,6 +1090,28 @@ export function playCard(state, side, cardUid, discardUid) {
       // Frozen discard count (captured before this card joins the
       // pile), mirroring the Ashen Archive preview exactly.
       healSide(side, 2 + Math.min(6, discardSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      break;
+    }
+    case 'dawnbriar': {
+      // Round 64: Dawnseed's frozen heal (advance/Pearl/✚/Glass in
+      // preview-wrapper order) plus one immediate draw.
+      let amount = 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0);
+      if (card.up) amount += upBonusOf(card);
+      if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
+      side.pendingNext.push({ kind: 'heal', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
+      const drawn = drawCards(side, 1);
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
+    case 'thornwake': {
+      // Round 64: immediate thorn gain (Briar Patch formula via the
+      // shared bonus helper) and Slow Thorns' frozen gain scheduled.
+      const gain = 2 + thornGainBonus(state, side);
+      side.thorns = Math.min(4, side.thorns + gain);
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      side.pendingNext.push({ kind: 'thorns', amount: gain, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: gain });
       break;
     }
     default:
