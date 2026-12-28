@@ -245,9 +245,9 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'witherBloom':
       return { label: 'HITS', amount: 3 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'thornbloom':
-      return { label: 'HITS', amount: 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+      return { label: 'HITS', amount: 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) + (hasRelic(side, 'briarLens') ? 2 : 0) };
     case 'heartthorn':
-      return { label: 'HITS', amount: 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+      return { label: 'HITS', amount: 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) + (hasRelic(side, 'briarLens') ? 2 : 0) };
     case 'moltenCore':
       return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'galeStep':
@@ -328,6 +328,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'HEALS', amount: 3 + 2 * Math.min(3, side.burn) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'slowStudy':
       return { label: 'NEXT', amount: 2 };
+    case 'bankedSpark':
+      // Delayed energy (round 53): like Slow Study, the amount never
+      // scales with chain/advantage/location — the badge is exact.
+      return { label: 'NEXT', amount: 1 };
     default:
       return null;
   }
@@ -358,6 +362,7 @@ export function previewCardImpact(state, side, card, discardCard) {
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'rune-circle') amount += 1;
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'thornforge' && side.thorns > 0) amount += 1;
   if (base.label === '+SHIELD' && hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+  if (base.label === '+SHIELD' && hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
   if (base.label === '+SHIELD' && card.up && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) amount += upBonusOf(card);
   // Order mirrors healSide: pearl included in base, Ferryman's Rest
   // +2 (round 47), upgrade ✚ +1, then Glass halving. Delayed NEXT
@@ -384,6 +389,7 @@ export function previewCardImpact(state, side, card, discardCard) {
   if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) {
     if (card.element === 'stone' && locKind === 'rune-circle') amount += 1;
     if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+    if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
     if (card.up) amount += upBonusOf(card);
   }
   return amount === base.amount ? base : { label: base.label, amount };
@@ -472,6 +478,8 @@ function gainShield(side, amount, events, sourceKind, state, upBonus) {
   // Rune Circle and before the Iron Tithe cut, like the wrapper.
   if (state && state.location && state.location.kind === 'thornforge' && sourceElement === 'stone' && side.thorns > 0) amount += 1;
   if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+  // Pale Tithe (round 53): after Iron Tithe, before the upgrade bonus.
+  if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
   if (upBonus) amount += upBonus;
   side.shield += amount;
   events.push({ type: 'shield', sourceKind, amount, shieldTotal: side.shield });
@@ -666,12 +674,12 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'thornbloom': {
-      const amount = 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
+      const amount = 3 + side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0) + (hasRelic(side, 'briarLens') ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
     case 'heartthorn': {
-      const amount = 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0);
+      const amount = 2 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0) + (hasRelic(side, 'briarLens') ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
@@ -881,6 +889,7 @@ export function playCard(state, side, cardUid, discardUid) {
       let amount = 5 + (hasRelic(side, 'stoneHeart') ? 2 : 0);
       if (atLocationOf(state, 'rune-circle')) amount += 1;
       if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
+      if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
       if (card.up) amount += upBonusOf(card);
       side.pendingNext.push({ kind: 'shield', amount, sourceKind: card.kind });
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
@@ -942,6 +951,14 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
       break;
     }
+    case 'bankedSpark': {
+      // Delayed energy (round 53): frozen at +1, lands at the next
+      // beginTurn after energy refill — timing, not magnitude, is
+      // the verb (Gale Step pays now, this pays tomorrow).
+      side.pendingNext.push({ kind: 'energy', amount: 1, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 1 });
+      break;
+    }
     default:
       break;
   }
@@ -971,7 +988,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1064,6 +1081,17 @@ export function beginTurn(state, side) {
     state.player.discard.push(lost);
     events.push({ type: 'bell', sourceKind: 'bell', amount: 1, cardName: lost.name });
   }
+  // Ysolt's Hush (round 53): her turn starts by silencing your standing
+  // guard — shield built on your turn does not soak her turn. Central
+  // and preview-safe (no badge reads future shield), intent-warned.
+  if (side === state.rival && state.rivalTrait === 'hush') {
+    const foe = opponentOf(state, side);
+    if (foe.shield > 0) {
+      const lost = foe.shield;
+      foe.shield = 0;
+      events.push({ type: 'hush', sourceKind: 'hush', amount: lost });
+    }
+  }
   side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
@@ -1082,6 +1110,10 @@ export function beginTurn(state, side) {
   if (side === state.player && hasRelic(side, 'ironTithe')) {
     side.energy += 1;
     events.push({ type: 'iron-tithe', sourceKind: 'ironTithe', amount: 1 });
+  }
+  if (side === state.player && hasRelic(side, 'paleTithe')) {
+    side.energy += 1;
+    events.push({ type: 'pale-tithe', sourceKind: 'paleTithe', amount: 1 });
   }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
@@ -1132,6 +1164,10 @@ export function beginTurn(state, side) {
       } else if (entry.kind === 'draw') {
         const drawn = drawCards(side, entry.amount);
         events.push({ type: 'delayed-draw', sourceKind: entry.sourceKind, amount: drawn.length });
+      } else if (entry.kind === 'energy') {
+        // Banked Spark (round 53): on top of the refilled turn energy.
+        side.energy += entry.amount;
+        events.push({ type: 'delayed-energy', sourceKind: entry.sourceKind, amount: entry.amount });
       } else if (entry.kind === 'damage') {
         // Slow Ember (rounds 48/49): frozen hit lands through shield
         // at turn start like upkeep — no Thorns bite (documented).

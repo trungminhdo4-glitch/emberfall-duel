@@ -56,6 +56,10 @@ export const BOSS_STORY = {
     intro: 'Kettil rings the Ashen Bell each turn — a card of yours falls with every toll.',
     victory: 'The bell cracks. Silence, at last.',
   },
+  ysolt: {
+    intro: 'Ysolt hushes every guard — your shield falls first.',
+    victory: 'The cantor bows. Your guard sings again, unhushed.',
+  },
 };
 
 function rosterLength(rosterLength) {

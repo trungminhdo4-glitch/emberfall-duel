@@ -193,6 +193,21 @@ export const LOOP_BOSSES = [
       'Kettil: "Ring — and watch your hand grow lighter."',
     ],
   },
+  {
+    id: 'ysolt',
+    name: 'Ysolt',
+    title: 'the Silent Cantor',
+    hp: 34,
+    aggression: 4,
+    trait: 'hush',
+    blurb: '34 HP · hush: your shield falls each turn',
+    lines: [
+      'Ysolt: "Hush. Your guard sings too loud."',
+      'Ysolt: "I collect silences. Yours, next."',
+      'Ysolt: "No shield survives its own echo."',
+      'Ysolt: "Sing your defense once more. Briefly."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -345,6 +360,12 @@ export function previewIntent(state) {
     return {
       kind: 'bell',
       text: rivalName + ' bell tolls — a card will fall.',
+    };
+  }
+  if (state.rivalTrait === 'hush' && player.shield > 0) {
+    return {
+      kind: 'hush',
+      text: rivalName + ' hushes — your ' + player.shield + ' shield falls!',
     };
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
@@ -514,6 +535,8 @@ function scoreRivalCard(state, card) {
         && rival.hand.some((held) => held.uid !== card.uid && held.cost <= 1 && canPlayCard(state, rival, held));
       return 12 + previewAmount * 3 + bias - (!lethalNow && prismWaiting ? 8 : 0);
     }
+    case 'bankedSpark':
+      return 9;
     // dullmist/emberCut have no rival branch: the rival draft
     // excludes both (player-only weakening / needs a chosen discard
     // in v1, like fusion).
@@ -668,6 +691,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'dawnseed' || card.kind === 'dawnward') {
     return card.name + ' - lands at your next turn start.';
+  }
+  if (card.kind === 'bankedSpark') {
+    return card.name + ' - +1 energy at your next turn start.';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

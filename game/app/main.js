@@ -594,6 +594,22 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
       continue;
     }
+    if (event.type === 'hush') {
+      floatOver(els.playerPortrait, 'HUSH −' + event.amount + ' SHIELD', 'bad');
+      playSound('hush');
+      addLog(state, rivalName() + ' hushes — your ' + event.amount + ' shield falls silent.', 'rival');
+      continue;
+    }
+    if (event.type === 'pale-tithe') {
+      floatOver(els.playerPortrait, 'PALE TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Pale Tithe: +1 energy this turn.', 'player');
+      continue;
+    }
+    if (event.type === 'delayed-energy') {
+      floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+1 ENERGY (BANKED)', 'shield');
+      addLog(state, (isPlayerSide(side) ? 'Your banked spark pays out: +1 energy.' : rivalName() + "'s banked spark pays out: +1 energy."), 'info');
+      continue;
+    }
     if (event.type === 'delayed-heal') {
       if (event.amount > 0) floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount, 'good');
       addLog(state, (isPlayerSide(side) ? 'You heal ' : rivalName() + ' heals ') + event.amount + ' (delayed).', 'good');

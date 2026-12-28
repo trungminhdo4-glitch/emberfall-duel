@@ -254,6 +254,8 @@ const INTENT_ART = {
   gather: ['kindling', 'flame'],
   burning: ['emberSnap', 'flame'],
   enrage: ['phoenixSigil', 'flame'],
+  hush: ['dawnward', 'stone'],
+  bell: ['emberSnap', 'flame'],
   mirror: ['frostSnare', 'tide'],
   crowned: ['runeWard', 'stone'],
   strike: ['glassDagger', 'tide'],
@@ -817,7 +819,7 @@ export function renderAll(els, state, ui) {
     lastUpgradeKey = '';
   }
 
-  for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro', 'kettil']) {
+  for (const rivalId of ['vesper', 'bramble', 'odile', 'sable', 'ivo', 'kael', 'mira', 'maela', 'mirren', 'varro', 'kettil', 'ysolt']) {
     els.root.classList.toggle('rival-' + rivalId, state.rivalPersonaId === rivalId);
   }
   if (els.undoBtn) {

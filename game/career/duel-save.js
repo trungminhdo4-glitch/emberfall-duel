@@ -14,7 +14,7 @@ import { makeRng, rngStateOf } from '../engine/engine.js';
 export const DUEL_SAVE_KEY = 'emberfall-duel-save';
 export const DUEL_SAVE_VERSION = 1;
 export const DUEL_SAVE_DIFFICULTIES = ['apprentice', 'adept', 'archon'];
-const PENDING_KINDS = ['heal', 'shield', 'damage', 'draw'];
+const PENDING_KINDS = ['heal', 'shield', 'damage', 'draw', 'energy'];
 const ELEMENT_KEYS = Object.keys(ELEMENTS);
 
 function isInt(value) {

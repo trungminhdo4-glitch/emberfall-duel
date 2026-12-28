@@ -481,6 +481,17 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Start next turn: draw 2.',
   },
+  // Delayed energy (round 53): a 0-cost bank — its +1 energy lands
+  // at the start of your next turn (pendingNext 'energy'), unlike
+  // Gale Step's immediate energy. Preview label NEXT, exact by
+  // construction; not upgradeable (a timing verb, not a payoff).
+  bankedSpark: {
+    kind: 'bankedSpark',
+    name: 'Banked Spark',
+    element: 'stone',
+    cost: 0,
+    text: 'Next turn: +1 energy.',
+  },
   // Fusion expansion (round 51): two further same-element recipes
   // (shop-only like all fusions; never in draft/recruit pools).
   veiledKindle: {
@@ -561,6 +572,7 @@ export const CARD_ART = {
   slowStudy: '<path d="M12 6h24v30l-6-4-6 4-6-4-6 4z"/><path d="M18 16h12M18 23h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   veiledKindle: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   heartwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  bankedSpark: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M26 11l-6 14h5l-3 12 10-15h-5l3-11z"/>',
 };
 
 const DECK_COUNTS = {
@@ -795,6 +807,22 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but Sun Charge fades 1.',
     icon: '<circle cx="24" cy="24" r="9"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Normal-pool relic (round 53): a card-specific lens like Ledger of
+  // Ash — Thornbloom/Heartthorn previews and plays both add +2.
+  briarLens: {
+    id: 'briarLens',
+    name: 'Briar Lens',
+    text: 'Thornbloom and Heartthorn deal +2.',
+    icon: '<circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 15v18M15 24h18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  },
+  // Fifth loop mutator (round 53): the gentle Iron Tithe — shield
+  // gains −1 after Iron Tithe's −2, before the upgrade ◆ bonus.
+  paleTithe: {
+    id: 'paleTithe',
+    name: 'Pale Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your shield gains are 1 less.',
+    icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 12v20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
@@ -803,7 +831,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe'];
 
 let nextCardUid = 1;
 

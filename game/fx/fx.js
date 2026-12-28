@@ -114,6 +114,10 @@ export function playSound(kind, element) {
       tone(294, 0.35, 'triangle', 0.08, 0.03, 147);
       tone(392, 0.3, 'sine', 0.07, 0.06, 196);
       break;
+    case 'hush':
+      // Ysolt (round 53): a falling tone as the player's shield drops.
+      tone(392, 0.3, 'sine', 0.07, 0, 130);
+      break;
     case 'resume':
       // Mid-duel save (round 52): a soft two-note cue when a duel is
       // restored at the player's turn start.

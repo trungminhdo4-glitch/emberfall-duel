@@ -769,21 +769,21 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 4, 'four loop bosses (Kettil R51)');
+  eq(LOOP_BOSSES.length, 5, 'five loop bosses (Ysolt R53)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(13, 7).id, 'maela', 'loop 1 boss is Maela');
   eq(loopBossForStage(20, 7).id, 'mirren', 'loop 2 boss is Mirren');
   eq(loopBossForStage(27, 7).id, 'varro', 'loop 3 boss is Varro');
   eq(loopBossForStage(34, 7).id, 'kettil', 'loop 4 boss is Kettil');
-  eq(loopBossForStage(41, 7).id, 'maela', 'loop 5 boss rotates back to Maela');
+  eq(loopBossForStage(41, 7).id, 'ysolt', 'loop 5 boss is Ysolt (R53)');
   for (const boss of LOOP_BOSSES) {
     eq(RIVAL_PERSONAS.some((persona) => persona.id === boss.id), false, 'boss not a selectable persona ' + boss.id);
     eq(boss.lines.length, 4, 'boss has 4 lines ' + boss.id);
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,mirror', 'boss traits are bell/enrage/mirror/crowned');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,hush,mirror', 'boss traits are bell/crowned/enrage/hush/mirror');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -1328,7 +1328,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 4, 'four mutators (Sun Tithe R47)');
+  eq(MUTATOR_IDS.length, 5, 'five mutators (Pale Tithe R53)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -2570,6 +2570,104 @@ function previewOf(state, kind) {
     const html52 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html52.includes('id="duel-continue-btn"'), true, 'title screen carries the duel resume button');
     eq(html52.includes('id="pause-save-title-btn"'), true, 'pause screen carries save-and-title');
+  }
+  // round 53: Ysolt hush boss, Banked Spark delayed energy, Briar Lens, Pale Tithe
+  {
+    eq(loopBossForStage(41, 7).id, 'ysolt', 'loop 5 boss is Ysolt');
+    eq(loopBossForStage(48, 7).id, 'maela', 'loop 6 boss rotates back to Maela');
+    eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
+    eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
+    const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
+    hs.player.shield = 7;
+    eq(previewIntent(hs).kind, 'hush', 'ysolt intent warns the shield will fall');
+    const hf = freshCase();
+    hf.rivalTrait = 'hush';
+    hf.player.shield = 8;
+    const hev = beginTurn(hf, hf.rival);
+    eq(hf.player.shield, 0, 'hush drops the standing player shield');
+    eq(hev.some((e) => e.type === 'hush' && e.amount === 8), true, 'hush event reports the lost shield');
+    const hf2 = freshCase();
+    hf2.rivalTrait = 'hush';
+    hf2.player.shield = 0;
+    eq(beginTurn(hf2, hf2.rival).some((e) => e.type === 'hush'), false, 'hush silent with no shield to drop');
+    // Banked Spark: NEXT 1 preview, frozen, pays +1 on top of refill
+    const bs = freshCase();
+    bs.player.energy = 6;
+    const bc = makeCard('bankedSpark');
+    bs.player.hand = [bc];
+    eq(previewCardImpact(bs, bs.player, bc).label, 'NEXT', 'bankedSpark preview label NEXT');
+    eq(previewCardImpact(bs, bs.player, bc).amount, 1, 'bankedSpark preview amount 1');
+    const bres = playCard(bs, bs.player, bc.uid);
+    eq(bres.ok, true, 'bankedSpark playable at 0 cost');
+    eq(bs.player.pendingNext.length, 1, 'bankedSpark schedules a pending gift');
+    eq(bs.player.pendingNext[0].kind, 'energy', 'bankedSpark pending kind is energy');
+    eq(bs.player.pendingNext[0].amount, 1, 'bankedSpark pending amount frozen at 1');
+    const bev = beginTurn(bs, bs.player);
+    eq(bev.some((e) => e.type === 'delayed-energy' && e.amount === 1), true, 'bankedSpark pays delayed energy at turn start');
+    eq(bs.player.pendingNext.length, 0, 'bankedSpark pending clears after paying');
+    eq(deploymentHint(bs, bs.player, bc).includes('next turn'), true, 'bankedSpark deployment hint explains timing');
+    // duel-save roundtrip keeps the new pending kind
+    const ds = createDuel(11);
+    ds.player.pendingNext = [{ kind: 'energy', amount: 1, sourceKind: 'bankedSpark' }];
+    const dsave = serializeDuelSave(ds, {});
+    eq(dsave.player.pendingNext[0].kind, 'energy', 'duel save keeps delayed-energy pending');
+    eq(duelSaveToState(dsave).player.pendingNext[0].amount, 1, 'duel save restores delayed-energy pending');
+    // Briar Lens: +2 on Thornbloom/Heartthorn, preview == play, Heartwick untouched
+    const bl = freshCase();
+    bl.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    bl.player.thorns = 2;
+    applyRelic(bl.player, 'briarLens');
+    eq(previewOf(bl, 'thornbloom').amount, 7, 'briarLens thornbloom preview 3+2thorns+2lens');
+    eq(actualDamage(bl, 'thornbloom'), 7, 'briarLens thornbloom actual matches preview');
+    const bl2 = freshCase();
+    bl2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    bl2.player.thorns = 2;
+    applyRelic(bl2.player, 'briarLens');
+    eq(previewOf(bl2, 'heartthorn').amount, 8, 'briarLens heartthorn preview 2+4thorns+2lens');
+    eq(actualDamage(bl2, 'heartthorn'), 8, 'briarLens heartthorn actual matches preview');
+    const bl3 = freshCase();
+    bl3.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    bl3.player.thorns = 2;
+    applyRelic(bl3.player, 'briarLens');
+    const hwCard = makeCard('heartwick');
+    bl3.player.hand = [hwCard];
+    eq(previewCardImpact(bl3, bl3.player, hwCard).amount, 8, 'briarLens does not buff fused Heartwick');
+    // Pale Tithe: +1 energy at turn start, shield gains -1 (after Iron -2, before upgrade)
+    const pt = freshCase();
+    pt.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    pt.round = 1;
+    applyRelic(pt.player, 'paleTithe');
+    const ptCard = makeCard('stoneGuard');
+    pt.player.hand = [ptCard];
+    eq(previewCardImpact(pt, pt.player, ptCard).amount, 5, 'paleTithe stoneGuard preview 6-1');
+    playCard(pt, pt.player, ptCard.uid);
+    eq(pt.player.shield, 5, 'paleTithe stoneGuard actual shield matches preview');
+    const pt2 = freshCase();
+    pt2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    applyRelic(pt2.player, 'ironTithe');
+    applyRelic(pt2.player, 'paleTithe');
+    const pt2Card = makeCard('stoneGuard');
+    pt2.player.hand = [pt2Card];
+    eq(previewCardImpact(pt2, pt2.player, pt2Card).amount, 3, 'iron+pale stoneGuard preview 6-2-1');
+    const pt3 = freshCase();
+    pt3.round = 1;
+    applyRelic(pt3.player, 'paleTithe');
+    const pt3ev = beginTurn(pt3, pt3.player);
+    eq(pt3ev.some((e) => e.type === 'pale-tithe'), true, 'paleTithe turn-start event emitted');
+    eq(pt3.player.energy > 3, true, 'paleTithe grants +1 energy at turn start');
+    const pt4 = freshCase();
+    pt4.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    applyRelic(pt4.player, 'paleTithe');
+    const pt4Card = makeCard('dawnward');
+    pt4.player.hand = [pt4Card];
+    eq(previewCardImpact(pt4, pt4.player, pt4Card).amount, 4, 'paleTithe dawnward NEXT preview 5-1');
+    playCard(pt4, pt4.player, pt4Card.uid);
+    eq(pt4.player.pendingNext[0].amount, 4, 'paleTithe dawnward frozen amount matches preview');
+    const html53 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html53.includes('id="pv-ysolt"'), true, 'ysolt portrait variant exists');
+    eq(html53.includes('id="pv-kettil"'), true, 'kettil portrait variant exists (added R53)');
+    const render53 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render53.includes("'ysolt'"), true, 'render toggles the ysolt rival class');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);
