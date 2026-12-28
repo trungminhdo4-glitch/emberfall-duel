@@ -22,6 +22,16 @@ export function normalizeCareer(raw) {
       if (done === true && typeof day === 'string' && day) daily[day] = true;
     }
   }
+  // Per-warden ladder wins (round 59): additive map, persona id ->
+  // win count. Old saves normalize to {} — display-only, no honours
+  // are derived from it yet, and malformed entries drop silently.
+  const wardenWins = {};
+  if (src.wardenWins && typeof src.wardenWins === 'object' && !Array.isArray(src.wardenWins)) {
+    for (const [id, count] of Object.entries(src.wardenWins)) {
+      const wins = nonNegInt(count);
+      if (typeof id === 'string' && id && id.length <= 40 && wins > 0) wardenWins[id] = wins;
+    }
+  }
   return {
     duels: nonNegInt(src.duels),
     wins: nonNegInt(src.wins),
@@ -31,6 +41,7 @@ export function normalizeCareer(raw) {
     bossWins: nonNegInt(src.bossWins),
     sparks,
     daily,
+    wardenWins,
   };
 }
 
@@ -91,6 +102,8 @@ export function achievementsForCareer(careerInput) {
     { id: 'ascension-1', glyph: '▲', label: 'A1 clear', unlocked: career.bestAscensionClear >= 1 },
     { id: 'ascension-2', glyph: '▲▲', label: 'A2 clear', unlocked: career.bestAscensionClear >= 2 },
     { id: 'ascension-3', glyph: '▲▲▲', label: 'A3 clear', unlocked: career.bestAscensionClear >= 3 },
+    { id: 'ascension-4', glyph: '▲▲▲▲', label: 'A4 clear', unlocked: career.bestAscensionClear >= 4 },
+    { id: 'ascension-5', glyph: '▲▲▲▲▲', label: 'A5 clear', unlocked: career.bestAscensionClear >= 5 },
     { id: 'daily-3', glyph: '☀', label: 'Daily · 3', unlocked: streak >= 3 },
     { id: 'daily-7', glyph: '☼', label: 'Daily · 7', unlocked: streak >= 7 },
     { id: 'daily-14', glyph: '☀☀', label: 'Daily · 14', unlocked: streak >= 14 },

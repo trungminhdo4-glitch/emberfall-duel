@@ -74,7 +74,7 @@ export function deserializeRunSave(input) {
     if (typeof relicId !== 'string' || !RELIC_LIBRARY[relicId]) return null;
     if (!relics.includes(relicId)) relics.push(relicId);
   }
-  if (!isInt(raw.ascension) || raw.ascension < 0 || raw.ascension > 3) return null;
+  if (!isInt(raw.ascension) || raw.ascension < 0 || raw.ascension > 5) return null;
   if (!RUN_SAVE_DIFFICULTIES.includes(raw.difficulty)) return null;
   return {
     v: RUN_SAVE_VERSION,

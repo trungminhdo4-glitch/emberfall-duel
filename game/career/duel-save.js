@@ -88,7 +88,7 @@ function normalizeMeta(rawMeta) {
   if (rawMeta.personaIdx !== undefined && !intIn(rawMeta.personaIdx, 0, 999)) return null;
   if (rawMeta.currentPersonaIdx !== undefined && !intIn(rawMeta.currentPersonaIdx, 0, 999)) return null;
   if (rawMeta.difficulty !== undefined && !DUEL_SAVE_DIFFICULTIES.includes(rawMeta.difficulty)) return null;
-  if (rawMeta.ascension !== undefined && !intIn(rawMeta.ascension, 0, 3)) return null;
+  if (rawMeta.ascension !== undefined && !intIn(rawMeta.ascension, 0, 5)) return null;
   if (rawMeta.dailyActive !== undefined && typeof rawMeta.dailyActive !== 'boolean') return null;
   if (rawMeta.discardUsed !== undefined && typeof rawMeta.discardUsed !== 'boolean') return null;
   return {

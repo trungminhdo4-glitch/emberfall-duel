@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 21, 'ach count 21 (level honours R54)');
+  eq(empty.length, 23, 'ach count 23 (ascension honours R59)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2702,7 +2702,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 21, 'twenty-one honours after level honours');
+    eq(achievementsForCareer({}).length, 23, 'twenty-three honours after ascension honours');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2933,6 +2933,30 @@ function previewOf(state, kind) {
     const input58 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
     eq(input58.includes('ArrowDown'), true, 'input binds ArrowDown as a cycle alias');
     eq(input58.includes('ArrowUp'), true, 'input binds ArrowUp as a cycle alias');
+  }
+  // round 59: Ascension 4-5, per-warden wins in the career record
+  {
+    eq(achievementsForCareer({ bestAscensionClear: 3 }).find((a) => a.id === 'ascension-4').unlocked, false, 'A4 honour locked at best clear 3');
+    eq(achievementsForCareer({ bestAscensionClear: 4 }).find((a) => a.id === 'ascension-4').unlocked, true, 'A4 honour unlocked at best clear 4');
+    eq(achievementsForCareer({ bestAscensionClear: 5 }).find((a) => a.id === 'ascension-5').unlocked, true, 'A5 honour unlocked at best clear 5');
+    const asc5Save = deserializeRunSave(serializeRunSave({ ladderStage: 1, personaIdx: 0, hp: 20, cards: [{ kind: 'emberSnap' }], relics: [], ascension: 5, difficulty: 'adept' }, 7));
+    eq(asc5Save !== null && asc5Save.ascension === 5, true, 'run-save accepts Ascension 5');
+    const asc6Save = JSON.parse(JSON.stringify(asc5Save));
+    asc6Save.ascension = 6;
+    eq(deserializeRunSave(asc6Save), null, 'run-save rejects Ascension 6');
+    const duelAsc = createDuel(11);
+    eq(serializeDuelSave(duelAsc, { ascension: 5 }) !== null, true, 'duel save accepts Ascension 5 meta');
+    eq(serializeDuelSave(duelAsc, { ascension: 6 }), null, 'duel save rejects Ascension 6 meta');
+    eq(JSON.stringify(normalizeCareer({}).wardenWins), '{}', 'old career saves normalize wardenWins to empty map');
+    eq(normalizeCareer({ wardenWins: { fenna: 2, vesper: 3 } }).wardenWins.fenna, 2, 'wardenWins roundtrips valid counts');
+    eq(JSON.stringify(normalizeCareer({ wardenWins: { fenna: 'x', vesper: 3, bramble: -2 } }).wardenWins), '{"vesper":3}', 'wardenWins drops malformed entries');
+    eq(Object.keys(normalizeCareer({ wardenWins: 'nope' }).wardenWins).length, 0, 'wardenWins non-object normalizes empty');
+    const main59 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main59.includes('wardenWins'), true, 'app records per-warden ladder wins');
+    eq(main59.includes('savedAscension <= 5'), true, 'app restores Ascension 4-5 preferences');
+    const html59 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html59.includes('data-asc="4"'), true, 'title offers Ascension 4 Brutal');
+    eq(html59.includes('data-asc="5"'), true, 'title offers Ascension 5 Severe');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

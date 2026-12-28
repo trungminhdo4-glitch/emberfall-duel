@@ -683,6 +683,12 @@ async function finishDuel() {
       career.bestLadder = Math.max(career.bestLadder || 0, ui.ladderStage + 1);
       const sparkId = RIVAL_PERSONAS[ui.currentPersonaIdx] && RIVAL_PERSONAS[ui.currentPersonaIdx].id;
       if (sparkId && Array.isArray(career.sparks) && !career.sparks.includes(sparkId)) career.sparks.push(sparkId);
+      // Per-warden wins (round 59): boss-stage victories credit the
+      // bossWins counter above, not a warden — only real warden falls count.
+      if (sparkId && !loopBossForStage(ui.ladderStage, RIVAL_PERSONAS.length)) {
+        if (!career.wardenWins || typeof career.wardenWins !== 'object') career.wardenWins = {};
+        career.wardenWins[sparkId] = (career.wardenWins[sparkId] || 0) + 1;
+      }
     }
   }
   saveCareer(career);
@@ -2311,7 +2317,8 @@ function refreshStoryProgress() {
     const chapter = chapterForStage(index, RIVAL_PERSONAS.length);
     const claimed = owned.has(persona.id);
     const current = index === liveStage % RIVAL_PERSONAS.length && liveStage >= 0 && liveStage < RIVAL_PERSONAS.length;
-    const stateText = claimed ? 'Spark claimed' : current ? 'you are here' : 'still guarded';
+    const wardenWinCount = (career.wardenWins || {})[persona.id] || 0;
+    const stateText = claimed ? 'Spark claimed' + (wardenWinCount > 1 ? ' · ×' + wardenWinCount + ' wins' : '') : current ? 'you are here' : 'still guarded';
     return '<div class="story-row' + (claimed ? ' done' : '') + '"><span>' + (chapter ? chapter.title : persona.name) + '</span><small>' + stateText + '</small></div>';
   });
   const anchorStage = liveStage >= 0 ? liveStage : Math.max(0, career.bestLadder || 0);
@@ -2344,7 +2351,8 @@ function refreshSparkGallery() {
   const owned = new Set(loadCareer().sparks || []);
   gallery.innerHTML = RIVAL_PERSONAS.map((persona) => {
     const got = owned.has(persona.id);
-    return '<span class="spark-cell' + (got ? ' got' : ' locked') + '">' + sparkForPersona(persona.id) + '<small>' + (got ? 'claimed from ' : 'guarded by ') + persona.name + '</small></span>';
+    const winCount = (loadCareer().wardenWins || {})[persona.id] || 0;
+    return '<span class="spark-cell' + (got ? ' got' : ' locked') + '">' + sparkForPersona(persona.id) + '<small>' + (got ? 'claimed from ' : 'guarded by ') + persona.name + (winCount > 1 ? ' · ×' + winCount + ' wins' : '') + '</small></span>';
   }).join('');
 }
 
@@ -2435,7 +2443,7 @@ if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficult
   });
 }
 const savedAscension = Number(loadPref('emberfall-ascension') || 0);
-if (Number.isInteger(savedAscension) && savedAscension >= 0 && savedAscension <= 3) {
+if (Number.isInteger(savedAscension) && savedAscension >= 0 && savedAscension <= 5) {
   ui.ascension = savedAscension;
   document.querySelectorAll('.asc-btn').forEach((btn) => {
     btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(savedAscension));
