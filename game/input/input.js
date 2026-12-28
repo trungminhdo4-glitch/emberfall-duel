@@ -67,12 +67,12 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
     } else if (key === 'o' || key === 'O') {
       if (handlers.onToggleSort) handlers.onToggleSort();
-    } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      // Keyboard-only hand reading (round 54): cycle the deployment
-      // bar through the displayed hand without touching the mouse.
+    } else if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
+      // Keyboard-only hand reading (round 54, vertical aliases R58):
+      // cycle the deployment bar through the displayed hand.
       if (handlers.onCycleHover) {
         event.preventDefault();
-        handlers.onCycleHover(key === 'ArrowLeft' ? -1 : 1);
+        handlers.onCycleHover(key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1);
       }
     }
   });

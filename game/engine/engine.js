@@ -338,7 +338,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'tideTithe':
       return { label: 'HEALS', amount: 3 + 2 * Math.min(3, side.burn) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'slowStudy':
-      return { label: 'NEXT', amount: 2 };
+      return { label: 'NEXT', amount: 2 + (atLocation('moonwell') ? 1 : 0) };
     case 'bankedSpark':
       // Delayed energy (round 53): like Slow Study, the amount never
       // scales with chain/advantage/location — the badge is exact.
@@ -351,6 +351,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'HEALS', amount: 4 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'slowBurn':
       return { label: 'NEXT', amount: 2 };
+    case 'ashenMend':
+      return { label: 'HEALS', amount: 2 + Math.min(6, side.discard.length) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     default:
       return null;
   }
@@ -465,7 +467,8 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   // any shield, straight back at the attacker. Direct HP loss here (no
   // recursion); checkDuelEnd later in playCard/useHeroPower scores it.
   if (hpDamage > 0 && defender.thorns > 0) {
-    const bite = defender.thorns + (hasRelic(defender, 'briarHeart') ? 2 : 0);
+    // Gravemound (round 58): thorn bites land +1 at this seat.
+    const bite = defender.thorns + (hasRelic(defender, 'briarHeart') ? 2 : 0) + (state && state.location && state.location.kind === 'gravemound' ? 1 : 0);
     defender.thorns = 0;
     attacker.hp -= bite;
     events.push({ type: 'thorns', sourceKind: 'thorns', amount: bite });
@@ -485,6 +488,12 @@ function healSide(side, amount, events, sourceKind, upBonus, state) {
   side.hp += healed;
   if (healed > 0) side.stats.healsUsed += 1;
   events.push({ type: 'heal', sourceKind, amount: healed, targetHp: side.hp });
+  // Ember Orchard (round 58): a played heal that lands grows 1 Thorn
+  // (secondary, unbadged — the heal number itself is unchanged).
+  if (healed > 0 && state && state.location && state.location.kind === 'ember-orchard') {
+    side.thorns = Math.min(4, side.thorns + 1);
+    events.push({ type: 'thorns-set', sourceKind: 'emberOrchard', amount: side.thorns });
+  }
 }
 
 function gainShield(side, amount, events, sourceKind, state, upBonus) {
@@ -975,8 +984,9 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'slowStudy': {
-      side.pendingNext.push({ kind: 'draw', amount: 2, sourceKind: card.kind });
-      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
+      const amount = 2 + (atLocationOf(state, 'moonwell') ? 1 : 0);
+      side.pendingNext.push({ kind: 'draw', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
       break;
     }
     case 'bankedSpark': {
@@ -1008,6 +1018,12 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
       break;
     }
+    case 'ashenMend': {
+      // Frozen discard count (captured before this card joins the
+      // pile), mirroring the Ashen Archive preview exactly.
+      healSide(side, 2 + Math.min(6, discardSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      break;
+    }
     default:
       break;
   }
@@ -1037,7 +1053,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1101,7 +1117,8 @@ export function beginTurn(state, side) {
   const events = [];
   if (side.burn > 0) {
     const foe = opponentOf(state, side);
-    const burnDamage = side.burn + (hasRelic(foe, 'ashVial') ? 1 : 0);
+    // Wyrmrest (round 58): burning ticks +1 harder at this seat.
+    const burnDamage = side.burn + (hasRelic(foe, 'ashVial') ? 1 : 0) + (state.location && state.location.kind === 'wyrmrest' ? 1 : 0);
     side.hp -= burnDamage;
     side.burn = Math.max(0, side.burn - 1);
     events.push({

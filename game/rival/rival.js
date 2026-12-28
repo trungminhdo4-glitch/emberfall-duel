@@ -566,6 +566,8 @@ function scoreRivalCard(state, card) {
       return rival.hp <= 16 ? 22 : 9;
     case 'slowBurn':
       return 10;
+    case 'ashenMend':
+      return previewAmount >= 5 ? 22 : 9;
     // dullmist/emberCut have no rival branch: the rival draft
     // excludes both (player-only weakening / needs a chosen discard
     // in v1, like fusion).

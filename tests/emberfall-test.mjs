@@ -1107,7 +1107,7 @@ function previewOf(state, kind) {
   }
   eq(buildDeck(Math.random).length, 52, 'base deck stays 52 with draft-only verbs');
   const seenDraft = new Set();
-  for (let seed = 1; seed <= 80; seed++) {
+  for (let seed = 1; seed <= 300; seed++) {
     const duel = createDuel(seed * 17 + 3);
     for (const kind of draftChoices(duel)) seenDraft.add(kind);
     for (const kind of draftChoices(duel, ['dullmist'])) eq(kind === 'dullmist', false, 'rival draft excludes dullmist');
@@ -1237,9 +1237,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 12, 'twelve table seats (third seats R47)');
+  eq(LOCATIONS.length, 16, 'sixteen table seats (fourth seats R58)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 3, 'three seats for ' + elementKey);
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 4, 'four seats for ' + elementKey);
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1633,7 +1633,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
   eq(SHIELD_UPGRADEABLE_KINDS.length, 10, 'shield list has 10 kinds (incl. groveTithe R48)');
-  eq(HEAL_UPGRADEABLE_KINDS.length, 6, 'heal list has 6 kinds (incl. tideTithe R50)');
+  eq(HEAL_UPGRADEABLE_KINDS.length, 7, 'heal list has 7 kinds (incl. ashenMend R58)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
   eq(symOpts.find((o) => o.kind === 'tideMend').symbol, '✚', 'picker option carries heal symbol');
@@ -2870,6 +2870,69 @@ function previewOf(state, kind) {
     const render57 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render57.includes('ELITE'), true, 'render ladder label marks elite falls');
     eq(render57.includes("'burn' ? ' BURN'"), true, 'pending chip labels delayed burn');
+  }
+  // round 58: fourth seats per element, Ashen Mend, arrow aliases
+  {
+    eq(LOCATIONS.length, 16, 'sixteen locations (four seats per element)');
+    for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
+      eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
+    }
+    const wy = freshCase();
+    wy.location = LOCATIONS.find((l) => l.kind === 'wyrmrest');
+    wy.player.burn = 2;
+    wy.player.hp = 30;
+    beginTurn(wy, wy.player);
+    eq(wy.player.hp, 27, 'wyrmrest burn tick deals burn +1 (2+1)');
+    const gm = freshCase();
+    gm.location = LOCATIONS.find((l) => l.kind === 'gravemound');
+    gm.player.thorns = 2;
+    gm.rival.shield = 0;
+    const gmCard = makeCard('emberSnap');
+    gm.rival.hand = [gmCard];
+    gm.rival.energy = 6;
+    const gmRes = playCard(gm, gm.rival, gmCard.uid);
+    eq(gmRes.events.find((e) => e.type === 'thorns').amount, 3, 'gravemound thorn bite is thorns +1');
+    const eo = freshCase();
+    eo.location = LOCATIONS.find((l) => l.kind === 'ember-orchard');
+    eo.player.hp = 10;
+    const eoCard = makeCard('tideMend');
+    eo.player.hand = [eoCard];
+    playCard(eo, eo.player, eoCard.uid);
+    eq(eo.player.hp, 14, 'ember orchard heal amount unchanged (badge exact)');
+    eq(eo.player.thorns, 1, 'ember orchard played heal grows 1 Thorn');
+    const mw = freshCase();
+    mw.location = LOCATIONS.find((l) => l.kind === 'moonwell');
+    mw.player.energy = 6;
+    const mwCard = makeCard('slowStudy');
+    mw.player.hand = [mwCard];
+    eq(previewCardImpact(mw, mw.player, mwCard).amount, 3, 'moonwell slowStudy preview NEXT 3');
+    playCard(mw, mw.player, mwCard.uid);
+    eq(mw.player.pendingNext[0].amount, 3, 'moonwell slowStudy frozen amount 3');
+    const mwEv = beginTurn(mw, mw.player);
+    eq(mwEv.some((e) => e.type === 'delayed-draw' && e.amount === 3), true, 'moonwell delayed draw pays 3');
+    const am = freshCase();
+    am.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    am.player.hp = 10;
+    am.player.discard = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')];
+    const amCard = makeCard('ashenMend');
+    am.player.hand = [amCard];
+    eq(previewCardImpact(am, am.player, amCard).amount, 5, 'ashenMend preview 2 + 3 discards');
+    playCard(am, am.player, amCard.uid);
+    eq(am.player.hp, 15, 'ashenMend actual heal matches preview');
+    eq(upgradeSymbolForKind('ashenMend'), '✚', 'ashenMend is heal-upgradeable');
+    const am2 = freshCase();
+    am2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    am2.player.hp = 10;
+    am2.player.discard = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')];
+    const am2Card = makeCard('ashenMend');
+    am2Card.up = true;
+    am2.player.hand = [am2Card];
+    eq(previewCardImpact(am2, am2.player, am2Card).amount, 6, 'ashenMend upgrade preview 5+1');
+    playCard(am2, am2.player, am2Card.uid);
+    eq(am2.player.hp, 16, 'ashenMend upgrade actual heal matches preview');
+    const input58 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input58.includes('ArrowDown'), true, 'input binds ArrowDown as a cycle alias');
+    eq(input58.includes('ArrowUp'), true, 'input binds ArrowUp as a cycle alias');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

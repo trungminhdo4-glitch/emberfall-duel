@@ -74,6 +74,13 @@ export const LOCATIONS = [
   { kind: 'ferryman-rest', name: "Ferryman's Rest", element: 'tide', text: 'Heals +2 at HP ≤15.' },
   { kind: 'bramble-court', name: 'Bramble Court', element: 'grove', text: 'Thorns +1 with shield.' },
   { kind: 'thornforge', name: 'Thornforge', element: 'stone', text: 'Stone shield +1 with Thorns.' },
+  // Fourth seats per element (round 58): central effects only —
+  // burn tick, slow-study freeze, healSide thorn, thorn bite —
+  // none of which moves a card badge number.
+  { kind: 'wyrmrest', name: 'Wyrmrest', element: 'flame', text: 'Burning ticks +1.' },
+  { kind: 'moonwell', name: 'Moonwell', element: 'tide', text: 'Slow Study draws +1.' },
+  { kind: 'ember-orchard', name: 'Ember Orchard', element: 'grove', text: 'Heals grow 1 Thorn.' },
+  { kind: 'gravemound', name: 'Gravemound', element: 'stone', text: 'Thorn bites +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -527,6 +534,15 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Next turn: foe Burn 2.',
   },
+  // Discard-scaling heal (round 58): the heal-axis counterpart of
+  // Ashen Archive — frozen discard count, upgradeable ✚ (pure heal).
+  ashenMend: {
+    kind: 'ashenMend',
+    name: 'Ashen Mend',
+    element: 'grove',
+    cost: 1,
+    text: 'Heal 2 +1/discard (max +6).',
+  },
   // Fusion expansion (round 51): two further same-element recipes
   // (shop-only like all fusions; never in draft/recruit pools).
   veiledKindle: {
@@ -625,6 +641,7 @@ export const CARD_ART = {
   slowThorns: '<path d="M8 38C18 28 30 19 42 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 29l-2-9 9 4zM28 20l-1-9 9 4z"/><circle cx="36" cy="34" r="6" fill="none" stroke="currentColor" stroke-width="3"/>',
   chillMend: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 14l4 4M34 14l-4 4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   slowBurn: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 31c2 3 4 4 6 4s4-1 6-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  ashenMend: '<path d="M24 40C12 32 9 22 15 15c4-4 7-2 9 2 2-4 5-6 9-2 6 7 3 17-9 25z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -723,7 +740,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend',
 ];
 
 export function upgradeSymbolForKind(kind) {
