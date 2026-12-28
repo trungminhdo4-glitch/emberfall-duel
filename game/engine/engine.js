@@ -317,6 +317,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'HITS', amount: 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'heartwick':
       return { label: 'HITS', amount: 4 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
+    case 'emberWaltz':
+      return { label: 'HITS', amount: 3 + (playedBefore >= 2 ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'echoSigil': {
       // No first card yet: no number (never guess). With one, the
       // amount is half its stored dealt damage — wrapper-safe (the
@@ -932,6 +934,15 @@ export function playCard(state, side, cardUid, discardUid) {
       gainShield(side, 3, events, card.kind, state);
       side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      break;
+    }
+    case 'emberWaltz': {
+      const amount = 3 + (playedBeforeThisTurn >= 2 ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
+      if (playedBeforeThisTurn >= 2) {
+        foe.burn += 2;
+        events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 2, burnTotal: foe.burn });
+      }
       break;
     }
     case 'echoSigil': {

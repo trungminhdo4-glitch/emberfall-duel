@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -641,7 +641,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 8, 'eight fusion recipes offered');
+  eq(opts.length, 9, 'nine fusion recipes offered (Ember Waltz R54)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 19, 'ach count 19 (boss-3 + daily-14 R50)');
+  eq(empty.length, 21, 'ach count 21 (level honours R54)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 30, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 3, bossWins: 3, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2668,6 +2668,55 @@ function previewOf(state, kind) {
     eq(html53.includes('id="pv-kettil"'), true, 'kettil portrait variant exists (added R53)');
     const render53 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render53.includes("'ysolt'"), true, 'render toggles the ysolt rival class');
+  }
+  // round 54: Ember Waltz fusion, level honours/titles, arrow hover cycling, render perf signature
+  {
+    eq(findFusionRecipe('emberSnap', 'cinderWaltz'), 'emberWaltz', 'emberWaltz recipe is Ember Snap + Cinder Waltz');
+    eq(isFusedKind('emberWaltz'), true, 'emberWaltz is a fused kind');
+    const early = freshCase();
+    early.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    early.player.ctx.played = [playedOf('emberSnap')];
+    eq(previewOf(early, 'emberWaltz').amount, 5, 'emberWaltz early preview 3+chain2');
+    eq(actualDamage(early, 'emberWaltz'), 5, 'emberWaltz early actual matches preview');
+    eq(early.rival.burn, 0, 'emberWaltz early sets no burn (Ember Snap keeps that edge)');
+    const late = freshCase();
+    late.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    late.player.ctx.played = [playedOf('kindling'), playedOf('emberSnap')];
+    late.player.ctx.kindled = true;
+    late.rival.lastPlayedElement = 'grove';
+    eq(previewOf(late, 'emberWaltz').amount, 14, 'emberWaltz late preview 3+4+chain2+kindle3+adv2');
+    eq(actualDamage(late, 'emberWaltz'), 14, 'emberWaltz late actual matches preview');
+    eq(late.rival.burn, 2, 'emberWaltz late sets Burning 2');
+    const upState = freshCase();
+    upState.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const upCard = makeCard('emberWaltz');
+    upCard.up = true;
+    upState.player.hand = [upCard];
+    eq(previewCardImpact(upState, upState.player, upCard).amount, 4, 'emberWaltz upgrade preview 3+1up');
+    eq(playCard(upState, upState.player, upCard.uid).events.find((e) => e.type === 'damage').amount, 4, 'emberWaltz upgrade actual matches preview');
+    const fusedDeck = [makeCard('emberSnap'), makeCard('cinderWaltz')];
+    const fusedResult = fuseCardsInDeck(fusedDeck, 'emberWaltz');
+    eq(fusedResult.ok, true, 'emberWaltz fusion consumes both ingredients');
+    eq(fusedResult.cards.length, 1, 'emberWaltz fusion shrinks the deck by one');
+    eq(fusedResult.cards[0].kind, 'emberWaltz', 'emberWaltz fusion result kind');
+    eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
+    eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
+    eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
+    eq(achievementsForCareer({}).length, 21, 'twenty-one honours after level honours');
+    eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
+    eq(levelTitle(3), 'Ember Adept', 'level 3 title');
+    eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
+    eq(levelTitle(8), 'Ashen Warden', 'level 8 title');
+    eq(levelTitle(12), 'Emberheart Keeper', 'level 12 title');
+    const input54 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input54.includes('ArrowLeft'), true, 'input binds ArrowLeft hover cycling');
+    eq(input54.includes('onCycleHover'), true, 'input routes arrow cycling to the app');
+    const main54 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main54.includes('cycleHoverCard'), true, 'app cycles the deployment-bar read');
+    eq(main54.includes('levelTitle'), true, 'app shows the level title in career stats');
+    const render54 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render54.includes('deckSig'), true, 'render deck viewer caches by uid signature');
+    eq(render54.includes('rivalSig'), true, 'render rival viewer caches by uid signature');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

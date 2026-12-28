@@ -512,6 +512,18 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['thornwick', 'heartthorn'],
   },
+  // Ninth fusion (round 54): Ember Snap's chain hit fused with Cinder
+  // Waltz's late payoff — early it is a plain 3 (no Burn, so it never
+  // strictly dominates Ember Snap), at 2+ played before it: +4, Burn 2.
+  emberWaltz: {
+    kind: 'emberWaltz',
+    name: 'Ember Waltz',
+    element: 'flame',
+    cost: 1,
+    text: 'Hit 3. Late (+2 played): +4, Burn 2.',
+    fused: true,
+    components: ['emberSnap', 'cinderWaltz'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -573,6 +585,7 @@ export const CARD_ART = {
   veiledKindle: '<path d="M24 42c-7-5-10-11-8-18 4 0 5-3 6-7 4 3 9 8 9 13a8 8 0 0 1-7 12z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   heartwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   bankedSpark: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M26 11l-6 14h5l-3 12 10-15h-5l3-11z"/>',
+  emberWaltz: '<path d="M24 42c-10-2-16-9-16-18 0-7 4-13 10-16-1 5 1 8 4 10 2-4 6-6 10-6-1 5 3 7 6 11 2 4 1 8-1 12-3 5-8 7-13 7z"/>',
 };
 
 const DECK_COUNTS = {
@@ -657,7 +670,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the

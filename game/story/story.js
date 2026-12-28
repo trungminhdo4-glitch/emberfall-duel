@@ -127,6 +127,18 @@ export function emberheartLitLine(sparkCount, len) {
   return sparkCount >= total ? '✦ The Emberheart blazes — all ' + total + ' Sparks claimed.' : '';
 }
 
+// Player level title (round 54): a name for the derived career level
+// (1 + wins/5) shown next to the level in the career stats — story
+// dressing over the same derived number, no new stored field.
+export function levelTitle(level) {
+  const lvl = Number.isFinite(level) ? Math.floor(level) : 1;
+  if (lvl >= 10) return 'Emberheart Keeper';
+  if (lvl >= 7) return 'Ashen Warden';
+  if (lvl >= 4) return 'Flame Keeper';
+  if (lvl >= 2) return 'Ember Adept';
+  return 'Sparkbearer';
+}
+
 // Mid-duel resume line (round 52): narrates a restored duel at the
 // player's turn start — chapter framing without inventing progress.
 export function duelResumeLine(save) {

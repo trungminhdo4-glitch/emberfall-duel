@@ -45,7 +45,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -1469,6 +1469,23 @@ function toggleAnimSpeed() {
   if (ui.paused) renderPauseStats();
 }
 
+// Arrow-key hand cycling (round 54): move the deployment-bar read
+// through the displayed hand order, wrapping at both ends. Idle
+// player turn only — the same guards as hover.
+function cycleHoverCard(delta) {
+  if (!ui.started || ui.busy || ui.paused || ui.detail || state.over || state.turn !== 'player' || ui.mulligan) return;
+  if (ui.rewardChoices || ui.relicChoices || ui.shopChoices || ui.pruneChoices || ui.fuseChoices || ui.upgradeChoices) return;
+  const hand = sortedHand(state, state.player, ui.handSort);
+  if (hand.length === 0) return;
+  const current = hand.findIndex((card) => card.uid === ui.hoverCardUid);
+  const nextIndex = current === -1
+    ? (delta > 0 ? 0 : hand.length - 1)
+    : (current + delta + hand.length) % hand.length;
+  ui.hoverCardUid = hand[nextIndex].uid;
+  playSound('hover');
+  refresh();
+}
+
 function toggleHandSort() {
   const next = (SORT_CYCLE.indexOf(ui.handSort) + 1) % SORT_CYCLE.length;
   ui.handSort = SORT_CYCLE[next];
@@ -1801,6 +1818,7 @@ bindDuelControls({
   onMulliganKeep: keepMulliganHand,
   onToggleDiscard: toggleDiscardMode,
   onToggleSort: toggleHandSort,
+  onCycleHover: cycleHoverCard,
   onTogglePause: togglePause,
   onResumeDuelSave: () => { resumeSavedDuel(); },
   onPauseSaveTitle: () => { pauseSaveTitle(); },
@@ -2284,7 +2302,7 @@ function updateCareerStats() {
   const rows = [
     ['Duels fought', String(career.duels)],
     ['Wins', career.wins + ' (' + winRate + ')'],
-    ['Level', careerLevel(career) + ' · +' + levelShieldBonus(career) + ' shield'],
+    ['Level', careerLevel(career) + ' · ' + levelTitle(careerLevel(career)) + ' · +' + levelShieldBonus(career) + ' shield'],
     ['Ladder clears', String(career.ladderClears)],
     ['Best ladder run', career.bestLadder > RIVAL_PERSONAS.length ? 'Gauntlet · ' + career.bestLadder + ' rivals' : career.bestLadder > 0 ? career.bestLadder + ' / ' + RIVAL_PERSONAS.length : '—'],
     ['Best ascension clear', career.bestAscensionClear > 0 ? 'A' + career.bestAscensionClear : '—'],

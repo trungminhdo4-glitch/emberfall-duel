@@ -641,7 +641,7 @@ export function stageRivalBonus(stage, rosterLength) {
 // hand card — its live preview and cost, or the sequencing catch that
 // matters before committing it (kindle first, openers, thorn setups,
 // the Crown tax). Pure: reads state, never mutates.
-const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil', 'lastEmber'];
+const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil', 'lastEmber', 'emberWaltz'];
 
 export function deploymentHint(state, side, card) {
   if (!state || !side || !card) return '';

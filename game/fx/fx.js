@@ -114,6 +114,10 @@ export function playSound(kind, element) {
       tone(294, 0.35, 'triangle', 0.08, 0.03, 147);
       tone(392, 0.3, 'sine', 0.07, 0.06, 196);
       break;
+    case 'hover':
+      // Round 54: a soft tick as ArrowLeft/Right cycles the hand read.
+      tone(880, 0.05, 'sine', 0.03, 0);
+      break;
     case 'hush':
       // Ysolt (round 53): a falling tone as the player's shield drops.
       tone(392, 0.3, 'sine', 0.07, 0, 130);

@@ -67,6 +67,13 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
     } else if (key === 'o' || key === 'O') {
       if (handlers.onToggleSort) handlers.onToggleSort();
+    } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      // Keyboard-only hand reading (round 54): cycle the deployment
+      // bar through the displayed hand without touching the mouse.
+      if (handlers.onCycleHover) {
+        event.preventDefault();
+        handlers.onCycleHover(key === 'ArrowLeft' ? -1 : 1);
+      }
     }
   });
 }
