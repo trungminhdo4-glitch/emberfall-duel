@@ -587,6 +587,26 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['emberSnap', 'slowBurn'],
   },
+  // Element-balance fusions (round 61): stone and tide each gain a
+  // recipe — flame had five, stone had one.
+  moltenWall: {
+    kind: 'moltenWall',
+    name: 'Molten Wall',
+    element: 'stone',
+    cost: 2,
+    text: 'Shield 7 · Thorns +2. Chain +2.',
+    fused: true,
+    components: ['stoneGuard', 'moltenCore'],
+  },
+  tidalSyphon: {
+    kind: 'tidalSyphon',
+    name: 'Tidal Syphon',
+    element: 'tide',
+    cost: 1,
+    text: 'Heal 4 · cleanse. Steal 2 shield.',
+    fused: true,
+    components: ['tideMend', 'frostSnare'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -655,6 +675,8 @@ export const CARD_ART = {
   slowBurn: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 31c2 3 4 4 6 4s4-1 6-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   ashenMend: '<path d="M24 40C12 32 9 22 15 15c4-4 7-2 9 2 2-4 5-6 9-2 6 7 3 17-9 25z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   slowfireSigil: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 12l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>',
+  moltenWall: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M19 31c3-5 4-10 2-15 5 3 7 7 6 12-1 4-4 6-8 3z" fill="#ffffff" opacity="0.7"/>',
+  tidalSyphon: '<path d="M24 44C9 34 7 21 15 14c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M10 10h28M14 4h20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -749,7 +771,7 @@ export const UPGRADEABLE_KINDS = [
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
   'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore',
-  'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe',
+  'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
@@ -904,6 +926,14 @@ export const RELIC_LIBRARY = {
     name: 'Pale Tithe',
     text: 'Loop mutator: +1 energy each turn, but your shield gains are 1 less.',
     icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 12v20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
+  // Normal-pool relic (round 61): the discard-scaling counterpart of
+  // Briar Lens — Ashen Archive/Ash Phoenix previews and plays add +2.
+  ashLens: {
+    id: 'ashLens',
+    name: 'Ash Lens',
+    text: 'Ashen Archive and Ash Phoenix deal +2.',
+    icon: '<path d="M9 38h28v6H9zM12 27h28v7H12zM15 16h28v7H15z"/><circle cx="24" cy="24" r="4" fill="#ffffff"/>',
   },
 };
 

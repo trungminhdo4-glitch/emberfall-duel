@@ -728,7 +728,7 @@ export function deploymentHint(state, side, card) {
     return card.name + ' - opener bonus gone.';
   }
   if ((card.kind === 'thornbloom' || card.kind === 'heartthorn') && side.thorns === 0
-    && side.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch' || held.kind === 'briarwick'))) {
+    && side.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch' || held.kind === 'briarwick' || held.kind === 'moltenWall'))) {
     return card.name + ' - grow Thorns first!';
   }
   if (card.kind === 'counterwave' && !side.wasHitByFoe) {

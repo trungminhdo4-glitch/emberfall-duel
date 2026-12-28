@@ -641,7 +641,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 10, 'ten fusion recipes offered (Slowfire Sigil R60)');
+  eq(opts.length, 12, 'twelve fusion recipes offered (Molten Wall/Tidal Syphon R61)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -1632,7 +1632,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('tideMend'), true, 'tideMend heal-upgradeable');
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
-  eq(SHIELD_UPGRADEABLE_KINDS.length, 10, 'shield list has 10 kinds (incl. groveTithe R48)');
+  eq(SHIELD_UPGRADEABLE_KINDS.length, 11, 'shield list has 11 kinds (incl. moltenWall R61)');
   eq(HEAL_UPGRADEABLE_KINDS.length, 7, 'heal list has 7 kinds (incl. ashenMend R58)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
@@ -3004,6 +3004,68 @@ function previewOf(state, kind) {
     eq(html60.includes('id="pv-maren"'), true, 'maren portrait variant exists');
     const render60 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render60.includes("'maren'"), true, 'render toggles the maren rival class');
+  }
+  // round 61: Molten Wall + Tidal Syphon fusions, Ash Lens relic
+  {
+    eq(findFusionRecipe('stoneGuard', 'moltenCore'), 'moltenWall', 'moltenWall recipe is Stone Guard + Molten Core');
+    eq(findFusionRecipe('tideMend', 'frostSnare'), 'tidalSyphon', 'tidalSyphon recipe is Tide Mend + Frost Snare (same element)');
+    const mw = freshCase();
+    mw.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const mwCard = makeCard('moltenWall');
+    mw.player.hand = [mwCard];
+    eq(previewCardImpact(mw, mw.player, mwCard).amount, 7, 'moltenWall preview shield 7');
+    playCard(mw, mw.player, mwCard.uid);
+    eq(mw.player.shield, 7, 'moltenWall actual shield matches preview');
+    eq(mw.player.thorns, 2, 'moltenWall grows Thorns 2');
+    const mw2 = freshCase();
+    mw2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    mw2.player.ctx.played = [playedOf('stoneGuard')];
+    const mw2Card = makeCard('moltenWall');
+    mw2.player.hand = [mw2Card];
+    eq(previewCardImpact(mw2, mw2.player, mw2Card).amount, 9, 'moltenWall chain preview 7+2');
+    const mw3 = freshCase();
+    mw3.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const mw3Card = makeCard('moltenWall');
+    mw3Card.up = true;
+    mw3.player.hand = [mw3Card];
+    eq(previewCardImpact(mw3, mw3.player, mw3Card).amount, 8, 'moltenWall upgrade preview 7+1 (shield list)');
+    playCard(mw3, mw3.player, mw3Card.uid);
+    eq(mw3.player.shield, 8, 'moltenWall upgrade actual shield matches preview');
+    const ts = freshCase();
+    ts.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    ts.player.hp = 10;
+    ts.rival.shield = 5;
+    const tsCard = makeCard('tidalSyphon');
+    ts.player.hand = [tsCard];
+    eq(previewCardImpact(ts, ts.player, tsCard).amount, 4, 'tidalSyphon preview heal 4');
+    playCard(ts, ts.player, tsCard.uid);
+    eq(ts.player.hp, 14, 'tidalSyphon heals 4');
+    eq(ts.rival.shield, 3, 'tidalSyphon steals 2 foe shield');
+    eq(ts.player.shield, 2, 'tidalSyphon banks the stolen shield');
+    const ts2 = freshCase();
+    ts2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    ts2.player.hp = 10;
+    ts2.player.burn = 2;
+    ts2.rival.shield = 0;
+    const ts2Card = makeCard('tidalSyphon');
+    ts2.player.hand = [ts2Card];
+    eq(previewCardImpact(ts2, ts2.player, ts2Card).amount, 7, 'tidalSyphon cleanse preview 4+3');
+    playCard(ts2, ts2.player, ts2Card.uid);
+    eq(ts2.player.hp, 17, 'tidalSyphon cleanse heal matches preview');
+    eq(ts2.player.burn, 0, 'tidalSyphon cleanses Burning');
+    eq(isUpgradeableKind('tidalSyphon'), false, 'tidalSyphon stays out of upgrade lists (multi-effect)');
+    const al = freshCase();
+    al.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    al.player.discard = [makeCard('emberSnap'), makeCard('stoneGuard')];
+    applyRelic(al.player, 'ashLens');
+    eq(previewOf(al, 'ashenArchive').amount, 6, 'ashLens ashenArchive preview 2+2discard+2lens');
+    eq(actualDamage(al, 'ashenArchive'), 6, 'ashLens ashenArchive actual matches preview');
+    const al2 = freshCase();
+    al2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    al2.player.discard = [makeCard('emberSnap'), makeCard('stoneGuard')];
+    applyRelic(al2.player, 'ashLens');
+    eq(previewOf(al2, 'ashPhoenix').amount, 8, 'ashLens ashPhoenix preview 4+2discard+2lens');
+    eq(actualDamage(al2, 'ashPhoenix'), 8, 'ashLens ashPhoenix actual matches preview');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);

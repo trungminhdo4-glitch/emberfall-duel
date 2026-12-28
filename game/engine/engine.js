@@ -222,7 +222,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'phoenixSigil':
       return { label: 'HITS', amount: 6 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'ashenArchive':
-      return { label: 'HITS', amount: 2 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 2 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (hasRelic(side, 'ashLens') ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'burstbloom':
       return { label: 'HITS', amount: 5 + 2 * playedBefore + (chainCount > 0 ? 1 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'cinderWaltz':
@@ -288,11 +288,15 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'kindledEmber':
       return { label: 'HITS', amount: 4 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'ashPhoenix':
-      return { label: 'HITS', amount: 4 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+      return { label: 'HITS', amount: 4 + Math.min(6, side.discard.length) + (hasRelic(side, 'ashenLedger') ? Math.floor(side.discard.length / 3) : 0) + (hasRelic(side, 'ashLens') ? 2 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'tidalRequital':
       return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'stonewallAnchor':
       return { label: '+SHIELD', amount: 8 + (chainCount > 0 ? 2 : 0) + (side.thorns > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + shieldRelicBonus(side) };
+    case 'moltenWall':
+      return { label: '+SHIELD', amount: 7 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + shieldRelicBonus(side) };
+    case 'tidalSyphon':
+      return { label: 'HEALS', amount: 4 + (side.burn > 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'briarwick':
       return { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'frostDagger':
@@ -612,7 +616,7 @@ export function playCard(state, side, cardUid, discardUid) {
       // This card is already on the discard pile by now; preview read
       // the pile before the play, so subtract it back out.
       const discardedBefore = Math.max(0, side.discard.length - 1);
-      const amount = 2 + Math.min(6, discardedBefore) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardedBefore / 3) : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 2 + Math.min(6, discardedBefore) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardedBefore / 3) : 0) + (hasRelic(side, 'ashLens') ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
@@ -816,7 +820,7 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'ashPhoenix': {
-      const amount = 4 + Math.min(6, discardSizeBeforePlay) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardSizeBeforePlay / 3) : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      const amount = 4 + Math.min(6, discardSizeBeforePlay) + (hasRelic(side, 'ashenLedger') ? Math.floor(discardSizeBeforePlay / 3) : 0) + (hasRelic(side, 'ashLens') ? 2 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       foe.burn += 3;
       events.push({ type: 'burn-applied', sourceKind: card.kind, amount: 3, burnTotal: foe.burn });
@@ -840,6 +844,25 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'stonewallAnchor':
       gainShield(side, 8 + (chainCount > 0 ? 2 : 0) + (thornsBeforePlay > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, upBonusOf(card));
       break;
+    case 'moltenWall': {
+      gainShield(side, 7 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, upBonusOf(card));
+      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
+      break;
+    }
+    case 'tidalSyphon': {
+      const wasBurning = side.burn > 0;
+      if (wasBurning) {
+        side.burn = 0;
+        events.push({ type: 'cleansed', sourceKind: card.kind });
+      }
+      healSide(side, 4 + (wasBurning ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, 0, state);
+      const stolen = Math.min(2, foe.shield);
+      foe.shield -= stolen;
+      side.shield += stolen;
+      events.push({ type: 'syphon', sourceKind: card.kind, amount: stolen });
+      break;
+    }
     case 'briarwick': {
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
       side.thorns = Math.min(4, side.thorns + 3 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
