@@ -118,6 +118,10 @@ export function playSound(kind, element) {
       // Round 54: a soft tick as ArrowLeft/Right cycles the hand read.
       tone(880, 0.05, 'sine', 0.03, 0);
       break;
+    case 'tithe':
+      // Maren (round 60): a low toll as the tithe is collected.
+      tone(196, 0.35, 'triangle', 0.08, 0, 98);
+      break;
     case 'frostbite':
       // Fenna (round 56): a thin falling tone as energy chills away.
       tone(1180, 0.22, 'sine', 0.05, 0, 420);

@@ -575,6 +575,18 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['emberSnap', 'cinderWaltz'],
   },
+  // Tenth fusion (round 60): Ember Snap's immediate hit fused with
+  // Slow Burn's delayed gift — hit now, smoulder tomorrow. The burn
+  // half is the unbadged secondary (Heartwick pattern).
+  slowfireSigil: {
+    kind: 'slowfireSigil',
+    name: 'Slowfire Sigil',
+    element: 'flame',
+    cost: 1,
+    text: 'Hit 3. Next turn: foe Burn 2.',
+    fused: true,
+    components: ['emberSnap', 'slowBurn'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -642,6 +654,7 @@ export const CARD_ART = {
   chillMend: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 14l4 4M34 14l-4 4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   slowBurn: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13v11l8 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 31c2 3 4 4 6 4s4-1 6-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   ashenMend: '<path d="M24 40C12 32 9 22 15 15c4-4 7-2 9 2 2-4 5-6 9-2 6 7 3 17-9 25z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  slowfireSigil: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 12l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>',
 };
 
 const DECK_COUNTS = {
@@ -726,7 +739,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the

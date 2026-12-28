@@ -328,6 +328,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'HITS', amount: 4 + 2 * side.thorns + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
     case 'emberWaltz':
       return { label: 'HITS', amount: 3 + (playedBefore >= 2 ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
+    case 'slowfireSigil':
+      return { label: 'HITS', amount: 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'echoSigil': {
       // No first card yet: no number (never guess). With one, the
       // amount is half its stored dealt damage — wrapper-safe (the
@@ -971,6 +973,13 @@ export function playCard(state, side, cardUid, discardUid) {
       }
       break;
     }
+    case 'slowfireSigil': {
+      const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
+      dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
+      side.pendingNext.push({ kind: 'burn', amount: 2, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
+      break;
+    }
     case 'echoSigil': {
       const first = side.ctx.played[0];
       const amount = first && first !== playedRecord ? Math.floor((first.damageDealt || 0) / 2) : 0;
@@ -1157,6 +1166,15 @@ export function beginTurn(state, side) {
       foe.shield = 0;
       events.push({ type: 'hush', sourceKind: 'hush', amount: lost });
     }
+  }
+  // Maren's Tithe (round 60): 2 HP straight from the player at her
+  // turn start (bypasses shield, like the bell bypasses the hand).
+  // Preview-safe: no card badge reads future HP loss; intent warns.
+  if (side === state.rival && state.rivalTrait === 'tithe') {
+    const foe = opponentOf(state, side);
+    foe.hp -= 2;
+    events.push({ type: 'tithe', sourceKind: 'tithe', amount: 2 });
+    checkDuelEnd(state, side, foe);
   }
   side.ctx = { played: [], kindled: false, veil: false };
   side.powerUsed = false;

@@ -594,6 +594,12 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
       continue;
     }
+    if (event.type === 'tithe') {
+      floatOver(els.playerPortrait, '-2 TITHE', 'bad');
+      playSound('tithe');
+      addLog(state, rivalName() + ' collects the tithe — you lose 2 HP.', 'rival');
+      continue;
+    }
     if (event.type === 'frostbite') {
       floatOver(els.playerPortrait, 'FROSTBITE −1 ENERGY', 'bad');
       playSound('frostbite');

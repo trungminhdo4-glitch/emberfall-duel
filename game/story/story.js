@@ -64,6 +64,10 @@ export const BOSS_STORY = {
     intro: 'Ysolt hushes every guard — your shield falls first.',
     victory: 'The cantor bows. Your guard sings again, unhushed.',
   },
+  maren: {
+    intro: 'Maren collects a tithe each turn — 2 HP, paid in hearts.',
+    victory: 'The ledger closes. Maren bows, unpaid at last.',
+  },
 };
 
 function rosterLength(rosterLength) {

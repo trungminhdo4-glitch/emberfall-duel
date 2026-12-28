@@ -223,6 +223,21 @@ export const LOOP_BOSSES = [
       'Ysolt: "Sing your defense once more. Briefly."',
     ],
   },
+  {
+    id: 'maren',
+    name: 'Maren',
+    title: 'the Tithe Collector',
+    hp: 32,
+    aggression: 4,
+    trait: 'tithe',
+    blurb: '32 HP · tithe: you lose 2 HP each turn',
+    lines: [
+      'Maren: "Two hearts per toll. House rate."',
+      'Maren: "I collect small debts. Yours is due."',
+      'Maren: "Shield? Coin? Both spend the same."',
+      'Maren: "Every turn pays its little tax."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -387,6 +402,12 @@ export function previewIntent(state) {
     return {
       kind: 'frostbite',
       text: rivalName + ' frostbites — your turn -1 energy!',
+    };
+  }
+  if (state.rivalTrait === 'tithe') {
+    return {
+      kind: 'tithe',
+      text: rivalName + ' tithe — you lose 2 HP!',
     };
   }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
@@ -685,7 +706,7 @@ export function stageRivalBonus(stage, rosterLength) {
 // hand card — its live preview and cost, or the sequencing catch that
 // matters before committing it (kindle first, openers, thorn setups,
 // the Crown tax). Pure: reads state, never mutates.
-const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil', 'lastEmber', 'emberWaltz'];
+const FLAME_PAYOFFS = ['emberSnap', 'phoenixSigil', 'ashPhoenix', 'kindledEmber', 'cinderWaltz', 'ashenArchive', 'sunfallSigil', 'lastEmber', 'emberWaltz', 'slowfireSigil'];
 
 export function deploymentHint(state, side, card) {
   if (!state || !side || !card) return '';

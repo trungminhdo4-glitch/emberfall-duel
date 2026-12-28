@@ -641,7 +641,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 9, 'nine fusion recipes offered (Ember Waltz R54)');
+  eq(opts.length, 10, 'ten fusion recipes offered (Slowfire Sigil R60)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -769,7 +769,7 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 5, 'five loop bosses (Ysolt R53)');
+  eq(LOOP_BOSSES.length, 6, 'six loop bosses (Maren R60)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss is Maela (roster 8, R56)');
@@ -783,7 +783,7 @@ function previewOf(state, kind) {
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,hush,mirror', 'boss traits are bell/crowned/enrage/hush/mirror');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,enrage,hush,mirror,tithe', 'boss traits are bell/crowned/enrage/hush/mirror/tithe');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -2574,7 +2574,8 @@ function previewOf(state, kind) {
   // round 53: Ysolt hush boss, Banked Spark delayed energy, Briar Lens, Pale Tithe
   {
     eq(loopBossForStage(47, 8).id, 'ysolt', 'loop 5 boss is Ysolt');
-    eq(loopBossForStage(55, 8).id, 'maela', 'loop 6 boss rotates back to Maela');
+    eq(loopBossForStage(55, 8).id, 'maren', 'loop 6 boss is Maren (R60)');
+    eq(loopBossForStage(63, 8).id, 'maela', 'loop 7 boss rotates back to Maela');
     eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
     eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
     const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
@@ -2957,6 +2958,52 @@ function previewOf(state, kind) {
     const html59 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html59.includes('data-asc="4"'), true, 'title offers Ascension 4 Brutal');
     eq(html59.includes('data-asc="5"'), true, 'title offers Ascension 5 Severe');
+  }
+  // round 60: Maren tithe boss, Slowfire Sigil fusion
+  {
+    eq(loopBossForStage(55, 8).id, 'maren', 'loop 6 boss is Maren');
+    eq(BOSS_STORY.maren.intro.length > 20, true, 'maren story intro substantive');
+    eq(BOSS_STORY.maren.victory.length > 20, true, 'maren story victory substantive');
+    const ms = createDuel(11, { trait: 'tithe', personaId: 'maren', rivalName: 'Maren' });
+    eq(previewIntent(ms).kind, 'tithe', 'maren intent warns about the tithe');
+    eq(previewIntent(ms).text.length <= 44, true, 'tithe intent text short');
+    const mf = freshCase();
+    mf.rivalTrait = 'tithe';
+    mf.player.hp = 20;
+    mf.player.shield = 6;
+    const mev = beginTurn(mf, mf.rival);
+    eq(mf.player.hp, 18, 'tithe takes 2 HP straight through shield');
+    eq(mf.player.shield, 6, 'tithe does not touch shield');
+    eq(mev.some((e) => e.type === 'tithe' && e.amount === 2), true, 'tithe event emitted at rival turn start');
+    const mf2 = freshCase();
+    mf2.rivalTrait = 'tithe';
+    mf2.player.hp = 2;
+    beginTurn(mf2, mf2.rival);
+    eq(mf2.over, true, 'tithe can end the duel at low HP');
+    eq(mf2.winner === mf2.rival, true, 'tithe kill credits the boss');
+    eq(findFusionRecipe('emberSnap', 'slowBurn'), 'slowfireSigil', 'slowfire recipe is Ember Snap + Slow Burn');
+    const sf = freshCase();
+    sf.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    sf.player.energy = 6;
+    const sfCard = makeCard('slowfireSigil');
+    sf.player.hand = [sfCard];
+    eq(previewCardImpact(sf, sf.player, sfCard).amount, 3, 'slowfire preview hit 3');
+    const sfRes = playCard(sf, sf.player, sfCard.uid);
+    eq(sfRes.events.find((e) => e.type === 'damage').amount, 3, 'slowfire actual hit matches preview');
+    eq(sf.rival.burn, 0, 'slowfire does not burn immediately');
+    eq(sf.player.pendingNext[0].kind, 'burn', 'slowfire schedules the delayed burn');
+    beginTurn(sf, sf.player);
+    eq(sf.rival.burn, 2, 'slowfire burn lands next turn');
+    const sfUp = freshCase();
+    sfUp.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    const sfUpCard = makeCard('slowfireSigil');
+    sfUpCard.up = true;
+    sfUp.player.hand = [sfUpCard];
+    eq(previewCardImpact(sfUp, sfUp.player, sfUpCard).amount, 4, 'slowfire upgrade preview 3+1');
+    const html60 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html60.includes('id="pv-maren"'), true, 'maren portrait variant exists');
+    const render60 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render60.includes("'maren'"), true, 'render toggles the maren rival class');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);
