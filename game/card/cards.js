@@ -492,6 +492,22 @@ export const CARD_LIBRARY = {
     cost: 0,
     text: 'Next turn: +1 energy.',
   },
+  // Delayed status gifts (round 55): the pendingNext family gains
+  // weak (foe) and thorns (self) — frozen at play, exact NEXT badges.
+  slowChill: {
+    kind: 'slowChill',
+    name: 'Slow Chill',
+    element: 'tide',
+    cost: 1,
+    text: 'Next turn: weaken foe.',
+  },
+  slowThorns: {
+    kind: 'slowThorns',
+    name: 'Slow Thorns',
+    element: 'grove',
+    cost: 1,
+    text: 'Next turn: Thorns +2.',
+  },
   // Fusion expansion (round 51): two further same-element recipes
   // (shop-only like all fusions; never in draft/recruit pools).
   veiledKindle: {
@@ -586,6 +602,8 @@ export const CARD_ART = {
   heartwick: '<circle cx="24" cy="18" r="9"/><path d="M24 27v15M24 34c-7-1-12-6-13-12 7 1 12 5 13 12zM24 30c7-1 12-6 13-12-7 1-12 5-13 12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   bankedSpark: '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M26 11l-6 14h5l-3 12 10-15h-5l3-11z"/>',
   emberWaltz: '<path d="M24 42c-10-2-16-9-16-18 0-7 4-13 10-16-1 5 1 8 4 10 2-4 6-6 10-6-1 5 3 7 6 11 2 4 1 8-1 12-3 5-8 7-13 7z"/>',
+  slowChill: '<path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M38 10l-6 6M10 38l6-6M38 38l-6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="5"/>',
+  slowThorns: '<path d="M8 38C18 28 30 19 42 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 29l-2-9 9 4zM28 20l-1-9 9 4z"/><circle cx="36" cy="34" r="6" fill="none" stroke="currentColor" stroke-width="3"/>',
 };
 
 const DECK_COUNTS = {

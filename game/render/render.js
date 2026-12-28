@@ -219,7 +219,7 @@ function statusChipsHtml(side) {
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
   if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const pending of side.pendingNext || []) {
-    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : ' ◆') + '</span>';
+    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : pending.kind === 'weak' ? ' WEAK' : pending.kind === 'thorns' ? ' THORNS' : ' ◆') + '</span>';
   }
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];

@@ -127,6 +127,14 @@ export function emberheartLitLine(sparkCount, len) {
   return sparkCount >= total ? '✦ The Emberheart blazes — all ' + total + ' Sparks claimed.' : '';
 }
 
+// Delayed-gift landing lines (round 55): the status gifts of the
+// pendingNext family narrate their arrival at turn start.
+export function delayedGiftLine(kind, amount) {
+  if (kind === 'weak') return 'The chill lands — the next hit is weakened.';
+  if (kind === 'thorns') return 'Thorns sprout at dawn (+' + (amount || 0) + ').';
+  return '';
+}
+
 // Player level title (round 54): a name for the derived career level
 // (1 + wins/5) shown next to the level in the career stats — story
 // dressing over the same derived number, no new stored field.

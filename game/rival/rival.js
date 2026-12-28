@@ -537,6 +537,10 @@ function scoreRivalCard(state, card) {
     }
     case 'bankedSpark':
       return 9;
+    case 'slowChill':
+      return player.weak >= 2 ? 4 : 11;
+    case 'slowThorns':
+      return rival.thorns > 0 ? 12 : 9;
     // dullmist/emberCut have no rival branch: the rival draft
     // excludes both (player-only weakening / needs a chosen discard
     // in v1, like fusion).
@@ -694,6 +698,12 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'bankedSpark') {
     return card.name + ' - +1 energy at your next turn start.';
+  }
+  if (card.kind === 'slowChill') {
+    return card.name + ' - weakens the foe at your next turn start.';
+  }
+  if (card.kind === 'slowThorns') {
+    return card.name + ' - grows Thorns at your next turn start.';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

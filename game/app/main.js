@@ -45,7 +45,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -603,6 +603,17 @@ function describeBurnTick(side, events) {
     if (event.type === 'pale-tithe') {
       floatOver(els.playerPortrait, 'PALE TITHE +1 ENERGY', 'shield');
       addLog(state, 'Pale Tithe: +1 energy this turn.', 'player');
+      continue;
+    }
+    if (event.type === 'delayed-weak') {
+      const foePortrait = isPlayerSide(side) ? els.rivalPortrait : els.playerPortrait;
+      floatOver(foePortrait, 'WEAKENED −3', 'shield');
+      addLog(state, delayedGiftLine('weak', event.amount), 'info');
+      continue;
+    }
+    if (event.type === 'delayed-thorns') {
+      floatOver(isPlayerSide(side) ? els.playerPortrait : els.rivalPortrait, '+' + event.amount + ' THORNS', 'shield');
+      addLog(state, delayedGiftLine('thorns', event.amount), 'good');
       continue;
     }
     if (event.type === 'delayed-energy') {
@@ -2202,6 +2213,21 @@ function buildCodex() {
   applyCodexFilter();
 }
 
+// Relic codex (round 55): every relic/mutator in the library with its
+// sigil and effect, built once next to the card codex in the help
+// panel — the draft picks become readable before they are offered.
+function buildRelicCodex() {
+  const grid = document.getElementById('relic-codex');
+  if (!grid) return;
+  grid.innerHTML = Object.values(RELIC_LIBRARY)
+    .map((def) =>
+      '<span class="relic-codex-cell">' +
+      '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
+      '<b>' + def.name + '</b><small>' + def.text + '</small></span>'
+    )
+    .join('');
+}
+
 // The career record is read on hot paths (every refreshCareerLine /
 // pause render), so it is parsed once and kept in memory; saveCareer
 // is the single write-back. A second tab's writes are picked up on
@@ -2364,6 +2390,7 @@ if (continueBtn) {
 }
 
 buildCodex();
+buildRelicCodex();
 buildElementSpirits();
 refreshCareerLine();
 refreshDailyButton();

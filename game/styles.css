@@ -702,6 +702,11 @@ body {
 .codex-cell .card-art-icon { width: 30px; height: 30px; }
 .codex-cell span { font-size: 11px; font-weight: 800; line-height: 1.15; }
 .codex-cell small { font-size: 10.5px; color: #6d5636; }
+.relic-codex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.relic-codex-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, 0.45); border: 1px solid #b98d4f; border-radius: 10px; padding: 7px 6px 6px; text-align: center; }
+.relic-codex-cell .relic-icon { width: 30px; height: 30px; }
+.relic-codex-cell b { font-size: 11px; }
+.relic-codex-cell small { font-size: 10.5px; color: #6d5636; line-height: 1.25; }
 .help-panel { max-height: 92vh; overflow-y: auto; }
 .ladder-label { font-size: 11.5px; font-weight: 700; color: #ffcf8f; margin-top: 2px; min-height: 14px; letter-spacing: 0.04em; }
 .career-line { min-height: 16px; margin-top: 10px; }

@@ -178,6 +178,15 @@ function shieldRelicBonus(side) {
   return hasRelic(side, 'stoneHeart') ? 2 : 0;
 }
 
+// Extra Thorns a thorn gain picks up from Crown/location (round 55
+// helper so Slow Thorns freezes the exact same bonus in preview
+// and play; existing instant thorn sources keep their inline form).
+function thornGainBonus(state, side) {
+  return (hasRelic(side, 'thornCrown') ? 1 : 0)
+    + (atLocationOf(state, 'thorn-garden') ? 1 : 0)
+    + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0);
+}
+
 // Upgrade level (rounds 41/43/51): up = level 1, up2 = level 2 —
 // the bonus is the count of set flags, read everywhere via this.
 function upBonusOf(card) {
@@ -334,6 +343,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       // Delayed energy (round 53): like Slow Study, the amount never
       // scales with chain/advantage/location — the badge is exact.
       return { label: 'NEXT', amount: 1 };
+    case 'slowChill':
+      return { label: 'NEXT', amount: 1 };
+    case 'slowThorns':
+      return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) };
     default:
       return null;
   }
@@ -970,6 +983,17 @@ export function playCard(state, side, cardUid, discardUid) {
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 1 });
       break;
     }
+    case 'slowChill': {
+      side.pendingNext.push({ kind: 'weak', amount: 1, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 1 });
+      break;
+    }
+    case 'slowThorns': {
+      const amount = 2 + thornGainBonus(state, side);
+      side.pendingNext.push({ kind: 'thorns', amount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
+      break;
+    }
     default:
       break;
   }
@@ -999,7 +1023,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1179,6 +1203,17 @@ export function beginTurn(state, side) {
         // Banked Spark (round 53): on top of the refilled turn energy.
         side.energy += entry.amount;
         events.push({ type: 'delayed-energy', sourceKind: entry.sourceKind, amount: entry.amount });
+      } else if (entry.kind === 'weak') {
+        // Slow Chill (round 55): the foe's next hit weakens (cap 2,
+        // same ceiling as Dulling Mist stacks).
+        const foe = opponentOf(state, side);
+        foe.weak = Math.min(2, (foe.weak || 0) + entry.amount);
+        events.push({ type: 'delayed-weak', sourceKind: entry.sourceKind, amount: entry.amount, weakTotal: foe.weak });
+      } else if (entry.kind === 'thorns') {
+        // Slow Thorns (round 55): frozen gain (Crown/location bonus
+        // included at play), capped like every thorn gain.
+        side.thorns = Math.min(4, side.thorns + entry.amount);
+        events.push({ type: 'delayed-thorns', sourceKind: entry.sourceKind, amount: entry.amount, thornsTotal: side.thorns });
       } else if (entry.kind === 'damage') {
         // Slow Ember (rounds 48/49): frozen hit lands through shield
         // at turn start like upkeep — no Thorns bite (documented).

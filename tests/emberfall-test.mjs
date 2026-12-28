@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -2717,6 +2717,61 @@ function previewOf(state, kind) {
     const render54 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
     eq(render54.includes('deckSig'), true, 'render deck viewer caches by uid signature');
     eq(render54.includes('rivalSig'), true, 'render rival viewer caches by uid signature');
+  }
+  // round 55: Slow Chill / Slow Thorns delayed status gifts, relic codex
+  {
+    const sc = freshCase();
+    sc.player.energy = 6;
+    const scCard = makeCard('slowChill');
+    sc.player.hand = [scCard];
+    eq(previewCardImpact(sc, sc.player, scCard).label, 'NEXT', 'slowChill preview label NEXT');
+    eq(previewCardImpact(sc, sc.player, scCard).amount, 1, 'slowChill preview amount 1');
+    const scRes = playCard(sc, sc.player, scCard.uid);
+    eq(scRes.ok, true, 'slowChill playable');
+    eq(sc.player.pendingNext[0].kind, 'weak', 'slowChill schedules a weak gift');
+    const scEv = beginTurn(sc, sc.player);
+    eq(sc.rival.weak, 1, 'slowChill applies Weakened at turn start');
+    eq(scEv.some((e) => e.type === 'delayed-weak' && e.weakTotal === 1), true, 'slowChill delayed-weak event');
+    const sc2 = freshCase();
+    sc2.rival.weak = 2;
+    sc2.player.pendingNext = [{ kind: 'weak', amount: 1, sourceKind: 'slowChill' }];
+    beginTurn(sc2, sc2.player);
+    eq(sc2.rival.weak, 2, 'slowChill respects the Weakened cap of 2');
+    eq(delayedGiftLine('weak', 1).includes('weakened'), true, 'delayed weak story line');
+    eq(delayedGiftLine('thorns', 3).includes('+3'), true, 'delayed thorns story line amount');
+    const st = freshCase();
+    st.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    st.player.energy = 6;
+    const stCard = makeCard('slowThorns');
+    st.player.hand = [stCard];
+    eq(previewCardImpact(st, st.player, stCard).amount, 2, 'slowThorns plain preview NEXT 2');
+    playCard(st, st.player, stCard.uid);
+    eq(st.player.pendingNext[0].amount, 2, 'slowThorns frozen amount 2 at a plain seat');
+    const st2 = freshCase();
+    st2.location = LOCATIONS.find((l) => l.kind === 'thorn-garden');
+    st2.player.energy = 6;
+    applyRelic(st2.player, 'thornCrown');
+    const st2Card = makeCard('slowThorns');
+    st2.player.hand = [st2Card];
+    eq(previewCardImpact(st2, st2.player, st2Card).amount, 4, 'slowThorns preview counts Crown + Thorn Garden (2+1+1)');
+    playCard(st2, st2.player, st2Card.uid);
+    eq(st2.player.pendingNext[0].amount, 4, 'slowThorns frozen amount matches preview with bonuses');
+    const stEv = beginTurn(st2, st2.player);
+    eq(st2.player.thorns, 4, 'slowThorns grows Thorns to the cap at turn start');
+    eq(stEv.some((e) => e.type === 'delayed-thorns' && e.thornsTotal === 4), true, 'slowThorns delayed-thorns event');
+    const ds55 = createDuel(11);
+    ds55.player.pendingNext = [{ kind: 'weak', amount: 1, sourceKind: 'slowChill' }, { kind: 'thorns', amount: 3, sourceKind: 'slowThorns' }];
+    const save55 = serializeDuelSave(ds55, {});
+    eq(save55.player.pendingNext.map((p) => p.kind).join(','), 'weak,thorns', 'duel save keeps weak+thorns pending kinds');
+    eq(duelSaveToState(save55).player.pendingNext[1].amount, 3, 'duel save restores thorns pending amount');
+    eq(deploymentHint(sc, sc.player, makeCard('slowChill')).includes('next turn'), true, 'slowChill deployment hint');
+    const main55 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main55.includes('buildRelicCodex'), true, 'app builds the relic codex');
+    const html55 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html55.includes('id="relic-codex"'), true, 'help panel carries the relic codex grid');
+    const render55 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render55.includes("'weak' ? ' WEAK'"), true, 'pending chip labels delayed weak');
+    eq(render55.includes("'thorns' ? ' THORNS'"), true, 'pending chip labels delayed thorns');
   }
 }
 console.log(`ALL PASS (${assertions} assertions)`);
