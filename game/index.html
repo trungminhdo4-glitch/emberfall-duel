@@ -193,6 +193,7 @@
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
       <button type="button" id="continue-btn" class="big-btn daily-btn continue-btn" hidden>Continue the Ladder</button>
+      <button type="button" id="duel-continue-btn" class="big-btn daily-btn continue-btn" hidden>Resume duel</button>
       <p id="career-line" class="controls-hint career-line"></p>
       <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
     </div>
@@ -255,6 +256,7 @@
         <button type="button" id="pause-timer-btn" class="big-btn daily-btn">Turn timer: Off (T)</button>
         <button type="button" id="pause-speed-btn" class="big-btn daily-btn">Game speed: 1× (G)</button>
         <button type="button" id="pause-restart-btn" class="big-btn daily-btn">Restart duel</button>
+        <button type="button" id="pause-save-title-btn" class="big-btn daily-btn">Save duel &amp; title</button>
         <button type="button" id="pause-title-btn" class="big-btn daily-btn">Title screen</button>
       </div>
       <p class="controls-hint">Esc or P to resume · T turn timer · G game speed</p>
@@ -350,6 +352,7 @@
       <li><b>Bosses:</b> Maela enrage (&lt;½ HP: +1◆) · Mirren mirror (+1◆/+2 shield) · Varro crowned (2 relics, first card +1◆) · Kettil bell (you discard a card). Boss win → boss relic, then mutator.</li>
       <li><b>Mutators:</b> Glass Table (hits +1, heal ½) · Ember Debt (+1◆, Burn 1) · Iron Tithe (+1◆, shield −2) · Sun Tithe (+1◆, Sun −1).</li>
       <li><b>Saved run:</b> auto-saves between falls. Title → Continue. Death/new Ladder clears it.</li>
+      <li><b>Duel save:</b> auto-saves at your turn start. Title → Resume duel (same hand, same table). Pause → Save duel &amp; title.</li>
     </ul>
     <h3>The Rite — story so far</h3>
     <div id="story-progress" class="story-progress"></div>

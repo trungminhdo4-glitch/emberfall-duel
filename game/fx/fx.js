@@ -114,6 +114,12 @@ export function playSound(kind, element) {
       tone(294, 0.35, 'triangle', 0.08, 0.03, 147);
       tone(392, 0.3, 'sine', 0.07, 0.06, 196);
       break;
+    case 'resume':
+      // Mid-duel save (round 52): a soft two-note cue when a duel is
+      // restored at the player's turn start.
+      tone(440, 0.16, 'sine', 0.07, 0);
+      tone(587.33, 0.22, 'sine', 0.07, 0.1);
+      break;
     case 'win':
       [523, 659, 784, 1046].forEach((freq, i) => tone(freq, 0.28, 'triangle', 0.08, i * 0.11));
       break;

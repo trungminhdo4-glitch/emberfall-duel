@@ -18,8 +18,10 @@ import {
   pickBossRelicChoices,
   pickMutatorChoices,
   pickRelicChoices,
+  makeRng,
   playCard,
   previewCardImpact,
+  rngStateOf,
   rollLocation,
   useHeroPower,
 } from '../engine/engine.js';
@@ -42,7 +44,8 @@ import {
 } from '../fx/fx.js';
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
-import { bossChapterForStage, chapterForStage, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
+import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
+import { bossChapterForStage, chapterForStage, duelResumeLine, emberheartLitLine, loopRecapLine, nextBossInfo, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -112,6 +115,7 @@ const ui = {
   dailyActive: false,
   runSnapshot: null,
   runSave: null,
+  duelSave: null,
   intent: null,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -203,6 +207,122 @@ function continueSavedRun() {
   const carry = runSaveToCarry(save);
   if (!carry) return;
   startDuel(save.seed || freshSeed(), { personaIdx: save.ladderStage, carry });
+}
+
+// Mid-duel save (round 52): a separate key, written only at the
+// start of the player's turn (startDuel, after the mulligan, and in
+// runRivalTurn right after the player's beginTurn). Resume restores
+// that exact turn-start snapshot — same hand, piles, rng stream and
+// pending gifts — at the title screen or via Pause → Save duel &
+// title. A corrupt save is discarded without touching the career;
+// finishing a duel clears it.
+function loadStoredDuelSave() {
+  try {
+    const raw = window.localStorage.getItem(DUEL_SAVE_KEY);
+    if (raw === null) return null;
+    const parsed = deserializeDuelSave(raw);
+    if (!parsed) {
+      try { window.localStorage.removeItem(DUEL_SAVE_KEY); } catch { /* fail soft */ }
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function paintDuelContinueButton(save) {
+  const btn = els.duelContinueBtn;
+  if (!btn) return;
+  ui.duelSave = save;
+  btn.hidden = !save;
+  if (save) btn.textContent = duelSaveLabel(save);
+}
+
+function refreshDuelContinueButton() {
+  paintDuelContinueButton(loadStoredDuelSave());
+}
+
+function clearDuelSave() {
+  ui.duelSave = null;
+  paintDuelContinueButton(null);
+  try { window.localStorage.removeItem(DUEL_SAVE_KEY); } catch { /* fail soft */ }
+}
+
+function autosaveDuel() {
+  if (!ui.started || state.over || state.turn !== 'player') return;
+  const valid = serializeDuelSave(state, {
+    mode: ui.mode,
+    ladderStage: ui.ladderStage,
+    personaIdx: ui.personaIdx,
+    currentPersonaIdx: ui.currentPersonaIdx,
+    difficulty: ui.difficulty,
+    ascension: ui.ascension,
+    dailyActive: ui.dailyActive,
+    discardUsed: ui.discardUsed,
+  });
+  if (!valid) return;
+  try {
+    window.localStorage.setItem(DUEL_SAVE_KEY, JSON.stringify(valid));
+  } catch {
+    return;
+  }
+  paintDuelContinueButton(valid);
+}
+
+function resumeSavedDuel() {
+  const save = loadStoredDuelSave();
+  if (!save) {
+    paintDuelContinueButton(null);
+    return;
+  }
+  const restored = duelSaveToState(save);
+  if (!restored) {
+    clearDuelSave();
+    return;
+  }
+  duelGeneration += 1;
+  finishing = false;
+  clearTurnTimer();
+  state = restored;
+  ui.mode = save.meta.mode;
+  ui.ladderStage = save.meta.ladderStage;
+  ui.personaIdx = save.meta.personaIdx;
+  ui.currentPersonaIdx = save.meta.currentPersonaIdx;
+  ui.difficulty = save.meta.difficulty;
+  ui.ascension = save.meta.ascension;
+  ui.dailyActive = save.meta.dailyActive;
+  ui.discardUsed = save.meta.discardUsed;
+  ui.tipsActive = false;
+  document.querySelectorAll('.mode-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-mode') === ui.mode));
+  document.querySelectorAll('.diff-difficulty-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-diff') === ui.difficulty));
+  document.querySelectorAll('.asc-btn').forEach((btn) => btn.classList.toggle('selected', btn.getAttribute('data-asc') === String(ui.ascension)));
+  const row = document.querySelector('.persona-row');
+  if (row) row.style.opacity = ui.mode === 'ladder' ? '0.45' : '';
+  ui.started = true;
+  ui.busy = false;
+  ui.paused = false;
+  ui.mulligan = null;
+  ui.discardArmed = false;
+  ui.discardCostUid = null;
+  ui.detail = null;
+  ui.rewardChoices = null;
+  ui.relicChoices = null;
+  ui.shopChoices = null;
+  ui.pruneChoices = null;
+  ui.fuseChoices = null;
+  ui.upgradeChoices = null;
+  ui.undoSnapshot = null;
+  ui.undoMeta = null;
+  ui.pendingCarry = null;
+  ui.playerPlayedDisplay = [...state.player.ctx.played];
+  ui.rivalPlayedDisplay = [...state.rival.ctx.played];
+  els.titleScreen.hidden = true;
+  els.endScreen.hidden = true;
+  addLog(state, duelResumeLine(save), 'info');
+  playSound('resume');
+  refresh();
+  startTurnTimer();
 }
 
 function refresh() {
@@ -502,6 +622,7 @@ async function finishDuel() {
   if (finishing) return;
   const generation = duelGeneration;
   finishing = true;
+  clearDuelSave();
   ui.busy = false;
   ui.mulligan = null;
   ui.discardArmed = false;
@@ -544,6 +665,7 @@ async function finishDuel() {
   refreshCareerLine();
   refreshDailyButton();
   refreshContinueButton();
+  refreshDuelContinueButton();
   refresh();
   await sleep(850);
   if (generation !== duelGeneration) return;
@@ -664,7 +786,9 @@ function pickReward(kind) {
 // the rng are dropped by stringify and reattached on restore). One step
 // only, and only on the player's own turn.
 function snapshotState() {
-  return JSON.stringify(state);
+  // Round 52: the undo snapshot also carries the rng stream position,
+  // so taking a play back restores the exact draw sequence too.
+  return JSON.stringify({ ...state, _rngState: rngStateOf(state.rng, state.seed) });
 }
 
 function undoLastAction() {
@@ -672,9 +796,12 @@ function undoLastAction() {
   const saved = ui.undoSnapshot;
   ui.undoSnapshot = null;
   const restored = JSON.parse(saved);
-  restored.rng = state.rng;
-  restored.player.rng = state.rng;
-  restored.rival.rng = state.rng;
+  const undoRngState = restored._rngState;
+  delete restored._rngState;
+  const undoRng = Number.isFinite(undoRngState) ? makeRng(restored.seed, undoRngState) : state.rng;
+  restored.rng = undoRng;
+  restored.player.rng = undoRng;
+  restored.rival.rng = undoRng;
   state = restored;
   if (ui.undoMeta && typeof ui.undoMeta.discardUsed === 'boolean') ui.discardUsed = ui.undoMeta.discardUsed;
   ui.undoMeta = null;
@@ -712,6 +839,7 @@ function keepMulliganHand() {
   ui.mulligan = null;
   playSound('draw');
   refresh();
+  autosaveDuel();
 }
 
 function confirmMulligan() {
@@ -729,6 +857,7 @@ function confirmMulligan() {
   addLog(state, 'You mulligan ' + picked.length + (picked.length === 1 ? ' card' : ' cards') + ' away.', 'info');
   playSound('draw');
   refresh();
+  autosaveDuel();
 }
 
 // Discard-to-draw: once per turn, arm with the Discard button or D,
@@ -935,6 +1064,7 @@ async function runRivalTurn() {
   ui.busy = false;
   refresh();
   ui.discardUsed = false;
+  autosaveDuel();
   addLog(state, 'Round ' + state.round + ' — your turn.', 'player');
   refresh();
   startTurnTimer();
@@ -1250,6 +1380,7 @@ function startDuel(seed, options) {
   }
   for (const note of stageNotes) addLog(state, note, 'rival');
   startAmbience();
+  autosaveDuel();
   refresh();
   startTurnTimer();
 }
@@ -1441,7 +1572,16 @@ function pauseToTitle() {
   refreshCareerLine();
   refreshDailyButton();
   refreshContinueButton();
+  refreshDuelContinueButton();
   refresh();
+}
+
+// Pause → Save duel & title (round 52): write the turn-start snapshot
+// (pause is only reachable on the player's idle turn), then show the
+// title screen where Resume duel offers the restore.
+function pauseSaveTitle() {
+  autosaveDuel();
+  pauseToTitle();
 }
 
 function toggleMute() {
@@ -1646,6 +1786,8 @@ bindDuelControls({
   onToggleDiscard: toggleDiscardMode,
   onToggleSort: toggleHandSort,
   onTogglePause: togglePause,
+  onResumeDuelSave: () => { resumeSavedDuel(); },
+  onPauseSaveTitle: () => { pauseSaveTitle(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
     ui.paused = false;
@@ -2192,6 +2334,7 @@ buildElementSpirits();
 refreshCareerLine();
 refreshDailyButton();
 refreshContinueButton();
+refreshDuelContinueButton();
 
 const savedDifficulty = loadPref('emberfall-difficulty');
 if (savedDifficulty && ['apprentice', 'adept', 'archon'].includes(savedDifficulty)) {

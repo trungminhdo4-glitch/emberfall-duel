@@ -5,15 +5,35 @@
 
 import { BOSS_RELIC_IDS, CARD_LIBRARY, HEAL_UPGRADEABLE_KINDS, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, SHIELD_UPGRADEABLE_KINDS, UPGRADEABLE_KINDS, buildDeck, elementDef, makeCard, shuffleWithRng } from '../card/cards.js';
 
-export function makeRng(seed) {
-  let state = seed >>> 0;
-  return function nextRandom() {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
+// Seeded rng (round 52 refactor): the closure state now lives in a
+// box the returned function carries (getState/setState/state), so a
+// mid-duel save can snapshot the exact stream position and a restore
+// continues the same sequence. The arithmetic is unchanged — a seed
+// still yields the identical stream as before the refactor.
+export function makeRng(seed, restoredState) {
+  const box = { s: (restoredState === undefined ? seed : restoredState) >>> 0 };
+  function nextRandom() {
+    box.s = (box.s + 0x6d2b79f5) >>> 0;
+    let t = box.s;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  }
+  nextRandom.getState = () => box.s >>> 0;
+  nextRandom.setState = (value) => { box.s = value >>> 0; };
+  Object.defineProperty(nextRandom, 'state', {
+    get: () => box.s >>> 0,
+    set: (value) => { box.s = value >>> 0; },
+  });
+  return nextRandom;
+}
+
+// Current stream position of a duel rng, or the duel seed when the rng
+// predates the box (tests/undo snapshots may carry a bare function).
+export function rngStateOf(rng, fallbackSeed) {
+  if (rng && typeof rng.getState === 'function') return rng.getState() >>> 0;
+  if (rng && Number.isFinite(rng.state)) return rng.state >>> 0;
+  return (fallbackSeed || 0) >>> 0;
 }
 
 function freshSide(name) {

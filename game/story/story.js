@@ -123,6 +123,13 @@ export function emberheartLitLine(sparkCount, len) {
   return sparkCount >= total ? '✦ The Emberheart blazes — all ' + total + ' Sparks claimed.' : '';
 }
 
+// Mid-duel resume line (round 52): narrates a restored duel at the
+// player's turn start — chapter framing without inventing progress.
+export function duelResumeLine(save) {
+  if (!save || !Number.isInteger(save.round)) return '';
+  return '✦ The duel resumes — Round ' + save.round + ' vs ' + (save.rivalName || 'your rival') + '. Your move.';
+}
+
 // The next boss fall at or after a stage (for the story-progress view).
 export function nextBossInfo(stage, len) {
   const rosterLen = rosterLength(len);

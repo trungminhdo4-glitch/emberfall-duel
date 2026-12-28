@@ -28,6 +28,8 @@ export function bindDuelControls(handlers) {
   on('#sort-btn', 'click', handlers.onToggleSort);
   on('#pause-restart-btn', 'click', handlers.onPauseRestart);
   on('#pause-title-btn', 'click', handlers.onPauseTitle);
+  on('#duel-continue-btn', 'click', handlers.onResumeDuelSave);
+  on('#pause-save-title-btn', 'click', handlers.onPauseSaveTitle);
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;

@@ -819,6 +819,19 @@ export function makeCard(kind) {
   };
 }
 
+// Mid-duel save (round 52): restored cards keep their saved uids, so
+// the counter is bumped past every restored suffix before any new card
+// is minted — a fresh makeCard can never collide with a loaded uid.
+export function reserveCardUids(uids) {
+  let max = 0;
+  for (const uid of uids || []) {
+    const match = /^card-(\d+)$/.exec(typeof uid === 'string' ? uid : '');
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  if (max >= nextCardUid) nextCardUid = max + 1;
+  return nextCardUid;
+}
+
 // Fused kinds are shop-made only: excluded from every random pool
 // (draft uses REWARD_KINDS, recruit uses recruitableKinds()).
 export function isFusedKind(kind) {

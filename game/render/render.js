@@ -174,6 +174,8 @@ export function cacheElements() {
     deckViewer: byId('deck-viewer'),
     rivalDeckViewer: byId('rival-deck-viewer'),
     continueBtn: byId('continue-btn'),
+    duelContinueBtn: byId('duel-continue-btn'),
+    pauseSaveTitleBtn: byId('pause-save-title-btn'),
     storyProgress: byId('story-progress'),
     deployBar: byId('deploy-bar'),
     spiritBox: byId('spirit-box'),
