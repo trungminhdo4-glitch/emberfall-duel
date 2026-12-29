@@ -274,6 +274,7 @@ const INTENT_ART = {
   mirror: ['frostSnare', 'tide'],
   crowned: ['runeWard', 'stone'],
   mantle: ['anchorstone', 'stone'],
+  briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],
 };

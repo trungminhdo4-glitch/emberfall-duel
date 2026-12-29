@@ -120,6 +120,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'ascension-4', glyph: '▲▲▲▲', label: 'A4 clear', unlocked: career.bestAscensionClear >= 4 },
     { id: 'ascension-5', glyph: '▲▲▲▲▲', label: 'A5 clear', unlocked: career.bestAscensionClear >= 5 },
     { id: 'ascension-6', glyph: '▲▲▲▲▲▲', label: 'A6 clear', unlocked: career.bestAscensionClear >= 6 },
+    { id: 'ascension-7', glyph: '▲▲▲▲▲▲▲', label: 'A7 clear', unlocked: career.bestAscensionClear >= 7 },
     { id: 'daily-3', glyph: '☀', label: 'Daily · 3', unlocked: streak >= 3 },
     { id: 'daily-7', glyph: '☼', label: 'Daily · 7', unlocked: streak >= 7 },
     { id: 'daily-14', glyph: '☀☀', label: 'Daily · 14', unlocked: streak >= 14 },

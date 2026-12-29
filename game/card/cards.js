@@ -81,6 +81,14 @@ export const LOCATIONS = [
   { kind: 'moonwell', name: 'Moonwell', element: 'tide', text: 'Slow Study draws +1.' },
   { kind: 'ember-orchard', name: 'Ember Orchard', element: 'grove', text: 'Heals grow 1 Thorn.' },
   { kind: 'gravemound', name: 'Gravemound', element: 'stone', text: 'Thorn bites +1.' },
+  // Fifth seats per element (round 69): charge/draw/deep-shield seats
+  // on proven slots — chain charge (unbadged), opening draw
+  // (Deep Well pattern), Grove Bloom draw (unbadged), Stone shield
+  // (wrapper-mirrored after Thornforge, before the Tithe cuts).
+  { kind: 'ember-vault', name: 'Ember Vault', element: 'flame', text: 'Chain Sun Charge +1.' },
+  { kind: 'drowned-bell', name: 'Drowned Bell', element: 'tide', text: 'Opening draw +1.' },
+  { kind: 'starpool', name: 'Starpool', element: 'grove', text: 'Grove Bloom draws +1.' },
+  { kind: 'deepforge', name: 'Deepforge', element: 'stone', text: 'Stone shield +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -1043,6 +1051,15 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your Thorns bite 1 less.',
     icon: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><path d="M12 10l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Seventh loop mutator (round 69): +1 energy; the heal tithe sits
+  // in healSide after the upgrade bonus and before Glass halving
+  // (preview wrapper + frozen NEXT heals mirror the same order).
+  mendTithe: {
+    id: 'mendTithe',
+    name: 'Mend Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your heals are 1 less.',
+    icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M12 12l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
@@ -1051,7 +1068,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe'];
 
 let nextCardUid = 1;
 

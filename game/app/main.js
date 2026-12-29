@@ -672,6 +672,11 @@ function describeBurnTick(side, events) {
       addLog(state, 'Pale Tithe: +1 energy this turn.', 'player');
       continue;
     }
+    if (event.type === 'mend-tithe') {
+      floatOver(els.playerPortrait, 'MEND TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Mend Tithe: +1 energy, but your heals are 1 less.', 'player');
+      continue;
+    }
     if (event.type === 'thorn-tithe') {
       floatOver(els.playerPortrait, 'THORN TITHE +1 ENERGY', 'shield');
       addLog(state, 'Thorn Tithe: +1 energy, but your Thorns bite 1 less.', 'player');

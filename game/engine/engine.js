@@ -439,6 +439,7 @@ export function previewCardImpact(state, side, card, discardCard) {
   // base, then Rune Circle +1, Iron Tithe -2, upgrade ◆ +1 LAST.
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'rune-circle') amount += 1;
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'thornforge' && side.thorns > 0) amount += 1;
+  if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'deepforge') amount += 1;
   if (base.label === '+SHIELD' && hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
   if (base.label === '+SHIELD' && hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
   if (base.label === '+SHIELD' && card.up && SHIELD_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
@@ -447,12 +448,14 @@ export function previewCardImpact(state, side, card, discardCard) {
   // gifts keep their play-time freeze and never gain this seat bonus.
   if (base.label === 'HEALS' && locKind === 'ferryman-rest' && side.hp <= 15) amount += 2;
   if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
+  if (base.label === 'HEALS' && hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   // Delayed gifts (rounds 46/48): amounts freeze at play time (the
   // seat may shift before resolution), in the same modifier order as
   // the immediate versions — hit-next: upgrade -> Cinder -> Ashen ->
   // Glass -> weakness cut; heal-next: Pearl (in base) -> upgrade ->
-  // Glass; shield-next: Stone Heart (in base) -> Rune -> Tithe -> up.
+  // Mend Tithe -1 (R69) -> Glass; shield-next: Stone Heart (in base)
+  // -> Rune -> Deepforge -> Tithe -> up.
   if (base.label === 'NEXT' && UPGRADEABLE_SET.has(card.kind)) {
     if (card.up) amount += upBonusOf(card);
     if (card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
@@ -462,10 +465,12 @@ export function previewCardImpact(state, side, card, discardCard) {
   }
   if (base.label === 'NEXT' && HEAL_UPGRADEABLE_SET.has(card.kind)) {
     if (card.up) amount += upBonusOf(card);
+    if (hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
     if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   }
   if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_SET.has(card.kind)) {
     if (card.element === 'stone' && locKind === 'rune-circle') amount += 1;
+    if (card.element === 'stone' && locKind === 'deepforge') amount += 1;
     if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
     if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
     if (card.up) amount += upBonusOf(card);
@@ -541,6 +546,9 @@ function healSide(side, amount, events, sourceKind, upBonus, state) {
   // Round-43 upgrade bonus sits after Pearl and before Glass halving,
   // exactly like the preview wrapper.
   if (upBonus) amount += upBonus;
+  // Mend Tithe (round 69): heals 1 less, after the upgrade bonus
+  // and before Glass halving — the wrapper mirrors this order.
+  if (hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
   if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   const healed = Math.min(amount, side.maxHp - side.hp);
   side.hp += healed;
@@ -567,6 +575,9 @@ function gainShield(side, amount, events, sourceKind, state, upBonus) {
   // Thornforge (round 47): +1 Stone shield while Thorns stand, after
   // Rune Circle and before the Iron Tithe cut, like the wrapper.
   if (state && state.location && state.location.kind === 'thornforge' && sourceElement === 'stone' && side.thorns > 0) amount += 1;
+  // Deepforge (round 69): +1 Stone shield after Thornforge, before
+  // the Tithe cuts — the wrapper mirrors this exact position.
+  if (state && state.location && state.location.kind === 'deepforge' && sourceElement === 'stone') amount += 1;
   if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
   // Pale Tithe (round 53): after Iron Tithe, before the upgrade bonus.
   if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
@@ -645,7 +656,8 @@ export function playCard(state, side, cardUid, discardUid) {
   if (CARD_LIBRARY[card.kind].exhaust) side.exhaust.push(card);
   else side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
-    grantSunCharge(side, events, card.kind, hasRelic(side, 'dawnFlask') ? 2 : 1);
+    // Ember Vault (round 69): chain charges +1 hotter at this seat.
+    grantSunCharge(side, events, card.kind, (hasRelic(side, 'dawnFlask') ? 2 : 1) + (atLocationOf(state, 'ember-vault') ? 1 : 0));
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
   if (advantageApplies) {
@@ -697,7 +709,8 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'groveBloom': {
-      const drawn = drawCards(side, 2 + (hasAdvantage ? 1 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 1 : 0));
+      // Starpool (round 69): Grove Bloom draws +1 deeper here.
+      const drawn = drawCards(side, 2 + (hasAdvantage ? 1 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 1 : 0) + (atLocationOf(state, 'starpool') ? 1 : 0));
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
@@ -1024,6 +1037,7 @@ export function playCard(state, side, cardUid, discardUid) {
       // beginTurn applies it raw (no re-evaluation at resolution).
       let amount = 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0);
       if (card.up) amount += upBonusOf(card);
+      if (hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
       if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
       side.pendingNext.push({ kind: 'heal', amount, sourceKind: card.kind });
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
@@ -1032,6 +1046,7 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'dawnward': {
       let amount = 5 + shieldRelicBonus(side);
       if (atLocationOf(state, 'rune-circle')) amount += 1;
+      if (atLocationOf(state, 'deepforge')) amount += 1;
       if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
       if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
       if (card.up) amount += upBonusOf(card);
@@ -1152,6 +1167,7 @@ export function playCard(state, side, cardUid, discardUid) {
       // preview-wrapper order) plus one immediate draw.
       let amount = 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0);
       if (card.up) amount += upBonusOf(card);
+      if (hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
       if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
       side.pendingNext.push({ kind: 'heal', amount, sourceKind: card.kind });
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
@@ -1359,6 +1375,12 @@ export function beginTurn(state, side) {
     side.energy += 1;
     events.push({ type: 'thorn-tithe', sourceKind: 'thornTithe', amount: 1 });
   }
+  // Mend Tithe (round 69): +1 energy; the −1 lives in healSide and
+  // the frozen NEXT heals (preview order documented there).
+  if (side === state.player && hasRelic(side, 'mendTithe')) {
+    side.energy += 1;
+    events.push({ type: 'mend-tithe', sourceKind: 'mendTithe', amount: 1 });
+  }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
     side.energy += 1;
@@ -1395,7 +1417,8 @@ export function beginTurn(state, side) {
     side.hand = keptCards;
     // Deep Well (round 67): +1 opening draw - badges stay exact
     // because every preview reads the live hand (Highwater incl.).
-    drawCards(side, 4 + (hasRelic(side, 'deepWell') ? 1 : 0));
+    // Drowned Bell (round 69): the seat itself deepens the draw.
+    drawCards(side, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0));
     if (keptCountFinal > 0) {
       events.push({ type: 'retained', sourceKind: 'rootanchor', amount: keptCountFinal });
     }

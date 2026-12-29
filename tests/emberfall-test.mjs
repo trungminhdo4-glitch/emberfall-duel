@@ -1237,9 +1237,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 16, 'sixteen table seats (fourth seats R58)');
+  eq(LOCATIONS.length, 20, 'twenty table seats (fifth seats R69)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 4, 'four seats for ' + elementKey);
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 5, 'five seats for ' + elementKey);
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1328,7 +1328,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 6, 'six mutators (Thorn Tithe R67)');
+  eq(MUTATOR_IDS.length, 7, 'seven mutators (Mend Tithe R69)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 27, 'ach count 27 (boss-5 honour R68)');
+  eq(empty.length, 28, 'ach count 28 (ascension-7 honour R69)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 6, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 7, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2705,7 +2705,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 27, 'twenty-seven honours after boss-5 (R68)');
+    eq(achievementsForCareer({}).length, 28, 'twenty-eight honours after ascension-7 (R69)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2876,7 +2876,7 @@ function previewOf(state, kind) {
   }
   // round 58: fourth seats per element, Ashen Mend, arrow aliases
   {
-    eq(LOCATIONS.length, 16, 'sixteen locations (four seats per element)');
+    eq(LOCATIONS.length, 20, 'twenty locations (five seats per element R69)');
     for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
       eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
     }
@@ -2950,7 +2950,8 @@ function previewOf(state, kind) {
     const duelAsc = createDuel(11);
     eq(serializeDuelSave(duelAsc, { ascension: 5 }) !== null, true, 'duel save accepts Ascension 5 meta');
     eq(serializeDuelSave(duelAsc, { ascension: 6 }) !== null, true, 'duel save accepts Ascension 6 meta (R67)');
-    eq(serializeDuelSave(duelAsc, { ascension: 7 }), null, 'duel save rejects Ascension 7 meta');
+    eq(serializeDuelSave(duelAsc, { ascension: 7 }) !== null, true, 'duel save accepts Ascension 7 meta (R69)');
+    eq(serializeDuelSave(duelAsc, { ascension: 8 }), null, 'duel save rejects Ascension 8 meta');
     eq(JSON.stringify(normalizeCareer({}).wardenWins), '{}', 'old career saves normalize wardenWins to empty map');
     eq(normalizeCareer({ wardenWins: { fenna: 2, vesper: 3 } }).wardenWins.fenna, 2, 'wardenWins roundtrips valid counts');
     eq(JSON.stringify(normalizeCareer({ wardenWins: { fenna: 'x', vesper: 3, bramble: -2 } }).wardenWins), '{"vesper":3}', 'wardenWins drops malformed entries');
@@ -3564,5 +3565,119 @@ function previewOf(state, kind) {
     eq(fx68.includes("case 'retain'"), true, 'fx has the retain sound');
     const html68 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html68.includes('<b>Rootanchor:</b>'), true, 'help lists Rootanchor');
+  }
+  // round 69: fifth seats (Ember Vault/Drowned Bell/Starpool/Deepforge),
+  // Mend Tithe mutator, Ascension 7, briar intent
+  {
+    for (const kind of ['ember-vault', 'drowned-bell', 'starpool', 'deepforge']) {
+      eq(Boolean(LOCATIONS.find((l) => l.kind === kind)), true, 'location seat exists: ' + kind);
+    }
+    // Ember Vault: chain charge +1 (unbadged, preview-safe).
+    const v1 = freshCase();
+    v1.location = LOCATIONS.find((l) => l.kind === 'ember-vault');
+    const vk = makeCard('kindling');
+    const ve = makeCard('emberSnap');
+    v1.player.hand = [vk, ve];
+    playCard(v1, v1.player, vk.uid);
+    playCard(v1, v1.player, ve.uid);
+    eq(v1.player.charge, 2, 'ember-vault chain charge 1+1=2');
+    const v2 = freshCase();
+    const vk2 = makeCard('kindling');
+    const ve2 = makeCard('emberSnap');
+    v2.player.hand = [vk2, ve2];
+    playCard(v2, v2.player, vk2.uid);
+    playCard(v2, v2.player, ve2.uid);
+    eq(v2.player.charge, 1, 'plain chain charge stays 1');
+    // Drowned Bell: opening draw +1 for both sides.
+    const db1 = freshCase();
+    db1.location = LOCATIONS.find((l) => l.kind === 'drowned-bell');
+    db1.player.hand = [];
+    beginTurn(db1, db1.player);
+    eq(db1.player.hand.length, 5, 'drowned-bell opening draw is 5');
+    // Starpool: Grove Bloom draws +1 deeper.
+    const sp1 = freshCase();
+    sp1.location = LOCATIONS.find((l) => l.kind === 'starpool');
+    const gb = makeCard('groveBloom');
+    sp1.player.hand = [gb];
+    const gbRes = playCard(sp1, sp1.player, gb.uid);
+    eq(gbRes.events.some((e) => e.type === 'draw' && e.amount === 3), true, 'starpool groveBloom draws 3');
+    eq(sp1.player.hand.length, 3, 'starpool hand grows by the bloom draw');
+    // Deepforge: Stone shield +1 mirrored in preview (fresh + tithe floor).
+    const df1 = freshCase();
+    df1.location = LOCATIONS.find((l) => l.kind === 'deepforge');
+    eq(previewOf(df1, 'stoneGuard').amount, 7, 'deepforge preview stoneGuard 6+1=7');
+    const dfCard = makeCard('stoneGuard');
+    df1.player.hand = [dfCard];
+    playCard(df1, df1.player, dfCard.uid);
+    eq(df1.player.shield, 7, 'deepforge actual shield 7 == preview');
+    const df2 = freshCase();
+    df2.location = LOCATIONS.find((l) => l.kind === 'deepforge');
+    applyRelic(df2.player, 'ironTithe');
+    eq(previewOf(df2, 'stoneGuard').amount, 5, 'deepforge+ironTithe preview 7-2=5');
+    const df2Card = makeCard('stoneGuard');
+    df2.player.hand = [df2Card];
+    playCard(df2, df2.player, df2Card.uid);
+    eq(df2.player.shield, 5, 'deepforge+ironTithe actual 5 == preview');
+    const df3 = freshCase();
+    df3.location = LOCATIONS.find((l) => l.kind === 'deepforge');
+    eq(previewOf(df3, 'dawnward').amount, 6, 'dawnward preview NEXT 5+1 at deepforge');
+    const df3Card = makeCard('dawnward');
+    df3.player.hand = [df3Card];
+    playCard(df3, df3.player, df3Card.uid);
+    eq(df3.player.pendingNext[0].amount, 6, 'dawnward frozen shield 6 == preview at deepforge');
+    // Mend Tithe: heal -1 in wrapper order (after up, before Glass).
+    const mt1 = freshCase();
+    mt1.player.hp = 10;
+    applyRelic(mt1.player, 'mendTithe');
+    eq(previewOf(mt1, 'tideMend').amount, 3, 'mendTithe preview tideMend 4-1=3');
+    const mtCard = makeCard('tideMend');
+    mt1.player.hand = [mtCard];
+    const mtRes = playCard(mt1, mt1.player, mtCard.uid);
+    eq(mtRes.events.some((e) => e.type === 'heal' && e.amount === 3), true, 'mendTithe actual heal 3 == preview');
+    eq(mt1.player.hp, 13, 'mendTithe heal lands 10->13');
+    const mt2 = freshCase();
+    applyRelic(mt2.player, 'mendTithe');
+    eq(previewOf(mt2, 'dawnseed').amount, 4, 'mendTithe preview dawnseed NEXT 5-1=4');
+    const mt2Card = makeCard('dawnseed');
+    mt2.player.hand = [mt2Card];
+    playCard(mt2, mt2.player, mt2Card.uid);
+    eq(mt2.player.pendingNext[0].amount, 4, 'mendTithe frozen dawnseed heal == preview');
+    const mt3 = freshCase();
+    mt3.player.hp = 10;
+    applyRelic(mt3.player, 'mendTithe');
+    applyRelic(mt3.player, 'glassTable');
+    eq(previewOf(mt3, 'tideMend').amount, 1, 'mendTithe+glass preview floor((4-1)/2)=1');
+    const mt3Card = makeCard('tideMend');
+    mt3.player.hand = [mt3Card];
+    const mt3Res = playCard(mt3, mt3.player, mt3Card.uid);
+    eq(mt3Res.events.some((e) => e.type === 'heal' && e.amount === 1), true, 'mendTithe+glass actual heal 1 == preview');
+    const mt4 = freshCase();
+    applyRelic(mt4.player, 'mendTithe');
+    const mtEvents = beginTurn(mt4, mt4.player);
+    eq(mt4.player.energy, 4, 'mendTithe grants +1 energy (round 1: 3+1)');
+    eq(mtEvents.some((e) => e.type === 'mend-tithe'), true, 'mend-tithe event fires');
+    // Briar intent: thorn cash-in becomes readable.
+    const bi1 = freshCase();
+    bi1.rival.thorns = 3;
+    bi1.rival.hand = [makeCard('thornbloom')];
+    eq(previewIntent(bi1).kind, 'briar', 'briar intent warns vs thorn cash-in');
+    eq(previewIntent(bi1).text.includes('Thorns'), true, 'briar intent names the thorns');
+    // Ascension 7 honour + run-save acceptance.
+    eq(achievementsForCareer({ bestAscensionClear: 7 }).find((a) => a.id === 'ascension-7').unlocked, true, 'A7 honour unlocked at best clear 7');
+    eq(achievementsForCareer({ bestAscensionClear: 6 }).find((a) => a.id === 'ascension-7').unlocked, false, 'A7 honour locked at best clear 6');
+    const asc7Save = deserializeRunSave(serializeRunSave({ ladderStage: 1, personaIdx: 0, hp: 20, cards: [{ kind: 'emberSnap' }], relics: [], ascension: 7, difficulty: 'adept' }, 7));
+    eq(asc7Save !== null && asc7Save.ascension === 7, true, 'run-save accepts Ascension 7');
+    // Wiring.
+    const main69 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main69.includes("event.type === 'mend-tithe'"), true, 'app narrates mend tithe');
+    const render69 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render69.includes("briar: ['heartthorn', 'grove']"), true, 'render intent art for briar');
+    const html69 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html69.includes('data-asc="7"'), true, 'title offers Ascension 7');
+    eq(html69.includes('Ominous'), true, 'ascension 7 is named Ominous');
+    eq(html69.includes('Mend Tithe (+1◆, heals −1)'), true, 'help lists Mend Tithe');
+    const cards69 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
+    eq(cards69.includes('mendTithe'), true, 'mendTithe mutator defined');
+    eq(cards69.includes("'deepforge'"), true, 'deepforge seat defined');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

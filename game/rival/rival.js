@@ -471,6 +471,12 @@ export function previewIntent(state) {
       };
     }
   }
+  if (rival.thorns >= 2 && (rivalKinds.includes('thornbloom') || rivalKinds.includes('heartthorn'))) {
+    return {
+      kind: 'briar',
+      text: rivalName + ' cashes Thorns in!',
+    };
+  }
   if (rival.hp <= 12 && (rivalKinds.includes('tideMend') || rivalKinds.includes('secondWind') || rivalKinds.includes('emberMoss'))) {
     return {
       kind: 'mend',
