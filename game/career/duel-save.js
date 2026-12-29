@@ -62,6 +62,7 @@ function sideToSave(side) {
     deck: (side.deck || []).map(cardToSave),
     hand: (side.hand || []).map(cardToSave),
     discard: (side.discard || []).map(cardToSave),
+    exhaust: (side.exhaust || []).map(cardToSave),
     ctx: {
       played: ((side.ctx && side.ctx.played) || []).map(playedToSave),
       kindled: Boolean(side.ctx && side.ctx.kindled),
@@ -168,6 +169,19 @@ function normalizeSide(raw) {
     }
     piles[pileName] = normalized;
   }
+  // Exhaust pile (round 66): optional for backward compatibility —
+  // pre-R66 saves have no exhaust field and normalize to [] (their
+  // exhausted cards were simply gone, the pre-pile semantics).
+  piles.exhaust = [];
+  if (raw.exhaust !== undefined) {
+    if (!Array.isArray(raw.exhaust) || raw.exhaust.length > 500) return null;
+    for (const entry of raw.exhaust) {
+      if (!validCardEntry(entry)) return null;
+      if (seenUids.has(entry.uid)) return null;
+      seenUids.add(entry.uid);
+      piles.exhaust.push({ kind: entry.kind, uid: entry.uid, foil: entry.foil === true, up: entry.up === true, up2: entry.up2 === true });
+    }
+  }
   if (!raw.ctx || typeof raw.ctx !== 'object' || Array.isArray(raw.ctx)) return null;
   if (!Array.isArray(raw.ctx.played) || raw.ctx.played.length > 50) return null;
   const played = [];
@@ -226,6 +240,7 @@ function normalizeSide(raw) {
     deck: piles.deck,
     hand: piles.hand,
     discard: piles.discard,
+    exhaust: piles.exhaust,
     ctx: { played, kindled: raw.ctx.kindled === true, veil: raw.ctx.veil === true },
     pendingNext,
     stats,
@@ -322,6 +337,7 @@ function materializeSide(savedSide, rng) {
     deck: savedSide.deck.map((entry) => materializeCard(entry, false)),
     hand: savedSide.hand.map((entry) => materializeCard(entry, false)),
     discard: savedSide.discard.map((entry) => materializeCard(entry, false)),
+    exhaust: (savedSide.exhaust || []).map((entry) => materializeCard(entry, false)),
     ctx: {
       played: savedSide.ctx.played.map((entry) => materializeCard(entry, true)),
       kindled: savedSide.ctx.kindled,
@@ -344,7 +360,7 @@ export function duelSaveToState(saveInput) {
   if (!save) return null;
   const allUids = [];
   for (const side of [save.player, save.rival]) {
-    for (const pile of [side.deck, side.hand, side.discard]) {
+    for (const pile of [side.deck, side.hand, side.discard, side.exhaust || []]) {
       for (const entry of pile) allUids.push(entry.uid);
     }
     for (const entry of side.ctx.played) allUids.push(entry.uid);

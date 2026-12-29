@@ -46,7 +46,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -540,6 +540,10 @@ function describeEvents(actorSide, foeSide, events) {
         break;
       case 'returned':
         addLog(state, 'Rekindle returns ' + event.cardName + ' to hand!', toneFor(actorSide));
+        break;
+      case 'exhaust-returned':
+        addLog(state, exhaustReturnLine(event.cardName), toneFor(actorSide));
+        playSound('return');
         break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
@@ -1142,7 +1146,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
@@ -1209,7 +1213,10 @@ function freshSeed() {
 }
 
 function collectPlayerCards() {
-  return [...state.player.deck, ...state.player.hand, ...state.player.discard];
+  // Exhaust semantics (round 66): exhausted cards rejoin the
+  // collection between falls, so the run save needs no exhaust
+  // field — within a duel they stay out until Rootcall returns one.
+  return [...state.player.deck, ...state.player.hand, ...state.player.discard, ...(state.player.exhaust || [])];
 }
 
 function shopChoiceIds() {
@@ -1624,7 +1631,7 @@ function renderPauseStats() {
     ['Round', String(state.round) + (ui.mode === 'ladder' ? ' · Ladder rival ' + ((ui.ladderStage || 0) + 1) : (!ui.dailyActive && (ui.ascension || 0) > 0 ? ' · Ascension ' + ui.ascension : ''))],
     ['You', Math.max(0, p.hp) + ' / ' + p.maxHp + ' HP · shield ' + p.shield + (p.burn > 0 ? ' · burning ' + p.burn : '')],
     [rivalName(), Math.max(0, r.hp) + ' / ' + r.maxHp + ' HP · shield ' + r.shield + (r.burn > 0 ? ' · burning ' + r.burn : '')],
-    ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length],
+    ['Your piles', 'deck ' + p.deck.length + ' · hand ' + p.hand.length + ' · discard ' + p.discard.length + ((p.exhaust || []).length > 0 ? ' · exhaust ' + p.exhaust.length : '')],
     [challengeSeed > 0 ? 'Seed (challenge)' : 'Seed', String(state.seed)],
     ['Cards played', String(p.stats.cardsPlayed)],
     ['Damage dealt', String(p.stats.damageDealt)],
@@ -2468,7 +2475,7 @@ function refreshCareerLine() {
   const streak = dailyStreak(career.daily || {});
   const resonance = resonanceShield(claimedSparkCount());
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '') + (career.seededWins > 0 ? ' · Seeded wins ' + career.seededWins : '')
     : '';
 }
 

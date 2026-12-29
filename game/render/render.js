@@ -637,9 +637,12 @@ export function renderAll(els, state, ui) {
     for (const card of player.deck) deckSig += card.uid + ',';
     for (const card of player.hand) deckSig += card.uid + ',';
     for (const card of player.discard) deckSig += card.uid + ',';
+    // Exhaust pile (round 66): exhausted cards are still owned, so
+    // they count in the viewer and change its signature like any pile.
+    for (const card of player.exhaust || []) deckSig += card.uid + ',';
     if (deckSig !== lastDeckViewKey) {
       const counts = new Map();
-      for (const card of [...player.deck, ...player.hand, ...player.discard]) {
+      for (const card of [...player.deck, ...player.hand, ...player.discard, ...(player.exhaust || [])]) {
         const entry = counts.get(card.kind) || { name: card.name, total: 0, foil: 0, up: 0 };
         entry.total += 1;
         if (card.foil) entry.foil += 1;

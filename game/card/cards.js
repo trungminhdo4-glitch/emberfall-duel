@@ -643,6 +643,23 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['briarPatch', 'slowThorns'],
   },
+  // Exhaust-recycle verb (round 66): draft-only like Dulling Mist —
+  // the rival draft excludes it (main.js), so no rival scoring.
+  // Returns the NEWEST exhausted card (the physical card, upgrades
+  // intact) to hand; with an empty exhaust pile it draws 1 instead,
+  // so it is always playable and never needs a guessed preview
+  // (no badge, like Rekindle). Exhaust semantics (round 66): within
+  // a duel exhausted cards leave the deck/discard cycle for good
+  // unless Rootcall (or a copy) returns them; between falls they
+  // rejoin the collection (collectPlayerCards, main.js) — the run
+  // save therefore needs no exhaust field.
+  rootcall: {
+    kind: 'rootcall',
+    name: 'Rootcall',
+    element: 'grove',
+    cost: 1,
+    text: 'Newest exhausted returns to hand. Else draw.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -716,6 +733,7 @@ export const CARD_ART = {
   tidalSyphon: '<path d="M24 44C9 34 7 21 15 14c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M10 10h28M14 4h20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   dawnbriar: '<path d="M24 42V24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 26C16 26 11 21 11 13c8 0 13 5 13 13zM24 20c0-8 5-13 13-13 0 8-5 13-13 13z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   thornwake: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><circle cx="24" cy="14" r="5" fill="#ffffff" opacity="0.85"/>',
+  rootcall: '<path d="M24 42V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 22c-8-2-12-8-12-16 8 1 12 7 12 16zM24 18c0-8 4-14 12-15-1 8-5 13-12 15z"/><path d="M24 42c-6-1-10-5-11-9M24 42c6-1 10-5 11-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {

@@ -5,6 +5,14 @@
 
 import { BOSS_RELIC_IDS, CARD_LIBRARY, HEAL_UPGRADEABLE_KINDS, LOCATIONS, MUTATOR_IDS, RELIC_LIBRARY, SHIELD_UPGRADEABLE_KINDS, UPGRADEABLE_KINDS, buildDeck, elementDef, makeCard, shuffleWithRng } from '../card/cards.js';
 
+// Preview-wrapper kind checks (round 66 perf): Set copies of the
+// upgradeable lists so the hot path (rival scoring calls preview per
+// card per turn) pays O(1) lookups instead of linear scans. The
+// exported arrays stay the single source of truth.
+const UPGRADEABLE_SET = new Set(UPGRADEABLE_KINDS);
+const SHIELD_UPGRADEABLE_SET = new Set(SHIELD_UPGRADEABLE_KINDS);
+const HEAL_UPGRADEABLE_SET = new Set(HEAL_UPGRADEABLE_KINDS);
+
 // Seeded rng (round 52 refactor): the closure state now lives in a
 // box the returned function carries (getState/setState/state), so a
 // mid-duel save can snapshot the exact stream position and a restore
@@ -63,6 +71,13 @@ function freshSide(name) {
     deck: [],
     hand: [],
     discard: [],
+    // Exhaust pile (round 66): played exhaust cards land here instead
+    // of vanishing — out of the deck/discard cycle for this duel
+    // (drawCards reshuffles discard only) until Rootcall returns the
+    // newest one. Between falls the collection reclaims them
+    // (main.js collectPlayerCards), so saves need no new key beyond
+    // the duel-save pile below.
+    exhaust: [],
     ctx: { played: [], kindled: false, veil: false },
     pendingNext: [],
     wasHitByFoe: false,
@@ -421,30 +436,30 @@ export function previewCardImpact(state, side, card, discardCard) {
   if (base.label === '+SHIELD' && card.element === 'stone' && locKind === 'thornforge' && side.thorns > 0) amount += 1;
   if (base.label === '+SHIELD' && hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
   if (base.label === '+SHIELD' && hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
-  if (base.label === '+SHIELD' && card.up && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) amount += upBonusOf(card);
+  if (base.label === '+SHIELD' && card.up && SHIELD_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
   // Order mirrors healSide: pearl included in base, Ferryman's Rest
   // +2 (round 47), upgrade ✚ +1, then Glass halving. Delayed NEXT
   // gifts keep their play-time freeze and never gain this seat bonus.
   if (base.label === 'HEALS' && locKind === 'ferryman-rest' && side.hp <= 15) amount += 2;
-  if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) amount += upBonusOf(card);
+  if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   // Delayed gifts (rounds 46/48): amounts freeze at play time (the
   // seat may shift before resolution), in the same modifier order as
   // the immediate versions — hit-next: upgrade -> Cinder -> Ashen ->
   // Glass -> weakness cut; heal-next: Pearl (in base) -> upgrade ->
   // Glass; shield-next: Stone Heart (in base) -> Rune -> Tithe -> up.
-  if (base.label === 'NEXT' && UPGRADEABLE_KINDS.includes(card.kind)) {
+  if (base.label === 'NEXT' && UPGRADEABLE_SET.has(card.kind)) {
     if (card.up) amount += upBonusOf(card);
     if (card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
     if (card.element === 'flame' && locKind === 'ashen-court' && side.ctx.played.length >= 1) amount += 1;
     if (hasRelic(side, 'glassTable')) amount += 1;
     if (side.weak > 0) amount = Math.max(0, amount - 3);
   }
-  if (base.label === 'NEXT' && HEAL_UPGRADEABLE_KINDS.includes(card.kind)) {
+  if (base.label === 'NEXT' && HEAL_UPGRADEABLE_SET.has(card.kind)) {
     if (card.up) amount += upBonusOf(card);
     if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
   }
-  if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_KINDS.includes(card.kind)) {
+  if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_SET.has(card.kind)) {
     if (card.element === 'stone' && locKind === 'rune-circle') amount += 1;
     if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
     if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
@@ -616,7 +631,11 @@ export function playCard(state, side, cardUid, discardUid) {
   side.stats.cardsPlayed += 1;
   if (advantageApplies) side.stats.advantages += 1;
   side.stats.bestTurnCards = Math.max(side.stats.bestTurnCards, side.ctx.played.length);
-  if (!CARD_LIBRARY[card.kind].exhaust) side.discard.push(card);
+  // Exhaust pile (round 66): exhaust cards go to their own pile
+  // (Rootcall can reclaim the newest); all others to the discard.
+  if (!Array.isArray(side.exhaust)) side.exhaust = [];
+  if (CARD_LIBRARY[card.kind].exhaust) side.exhaust.push(card);
+  else side.discard.push(card);
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
     grantSunCharge(side, events, card.kind, hasRelic(side, 'dawnFlask') ? 2 : 1);
   }
@@ -820,6 +839,21 @@ export function playCard(state, side, cardUid, discardUid) {
       side.shield += stolen;
       events.push({ type: 'syphon', sourceKind: card.kind, amount: stolen });
       if (stolen === 0) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
+    case 'rootcall': {
+      // Round 66: the physical newest exhausted card (uid, foil and
+      // upgrade flags intact) returns to hand; empty pile → draw 1
+      // (Rekindle's fallback, so the card never whiffs).
+      if (!Array.isArray(side.exhaust)) side.exhaust = [];
+      const reclaimed = side.exhaust.pop();
+      if (reclaimed) {
+        side.hand.push(reclaimed);
+        events.push({ type: 'exhaust-returned', sourceKind: card.kind, cardName: reclaimed.name });
+      } else {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       }
@@ -1150,7 +1184,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -3326,5 +3326,82 @@ function previewOf(state, kind) {
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
     eq(html65.includes('(9 normal + 5 boss)'), true, 'help relic counts updated (R65)');
+  }
+  // round 66: exhaust pile + Rootcall recycle, duel-save pile,
+  // collection reclaim, rival draft exclusion, wiring
+  {
+    // Playing an exhaust card lands on the exhaust pile, not discard.
+    const x1 = freshCase();
+    const phCard = makeCard('phoenixSigil');
+    x1.player.hand = [phCard];
+    const phRes = playCard(x1, x1.player, phCard.uid);
+    eq(phRes.ok, true, 'phoenixSigil plays');
+    eq(x1.player.exhaust.length, 1, 'exhausted card lands on exhaust pile');
+    eq(x1.player.exhaust[0].uid, phCard.uid, 'exhaust pile keeps the physical card');
+    eq(x1.player.discard.some((c) => c.uid === phCard.uid), false, 'exhausted card not in discard');
+    // Rootcall returns the newest exhausted card (flags intact).
+    const x2 = freshCase();
+    const spentCard = makeCard('heartthorn');
+    spentCard.up = true;
+    x2.player.exhaust = [makeCard('soulSpark'), spentCard];
+    const rcCard = makeCard('rootcall');
+    x2.player.hand = [rcCard];
+    const rcRes = playCard(x2, x2.player, rcCard.uid);
+    eq(rcRes.ok, true, 'rootcall plays with exhaust available');
+    eq(x2.player.hand.some((c) => c.uid === spentCard.uid), true, 'rootcall returns newest exhausted to hand');
+    eq(x2.player.hand.find((c) => c.uid === spentCard.uid).up, true, 'returned card keeps its upgrade flag');
+    eq(x2.player.exhaust.length, 1, 'exhaust pile shrinks by the reclaim');
+    eq(rcRes.events.some((e) => e.type === 'exhaust-returned' && e.cardName === 'Heartthorn'), true, 'rootcall emits exhaust-returned with the card name');
+    // Empty pile: fallback draw, always playable, no preview number.
+    const x3 = freshCase();
+    eq(previewOf(x3, 'rootcall'), null, 'rootcall preview is null (never guesses)');
+    const rc2 = makeCard('rootcall');
+    x3.player.hand = [rc2];
+    const deckBefore = x3.player.deck.length;
+    const rc2Res = playCard(x3, x3.player, rc2.uid);
+    eq(rc2Res.ok, true, 'rootcall plays with empty exhaust');
+    eq(x3.player.hand.length, 1, 'rootcall fallback draws 1');
+    eq(x3.player.deck.length, deckBefore - 1, 'rootcall fallback consumed a deck card');
+    // Rootcall is draft-only (REWARD pool) and rival-excluded (main).
+    let sawRootcall = false;
+    for (let seed = 1; seed <= 60 && !sawRootcall; seed++) {
+      if (draftChoices(createDuel(seed * 7 + 1)).includes('rootcall')) sawRootcall = true;
+    }
+    eq(sawRootcall, true, 'rootcall appears in the player draft pool');
+    // Duel-save roundtrips the exhaust pile; old saves default [].
+    const ds66 = createDuel(11);
+    ds66.player.exhaust = [makeCard('phoenixSigil'), makeCard('heartthorn')];
+    ds66.rival.exhaust = [makeCard('soulSpark')];
+    const save66 = serializeDuelSave(ds66, {});
+    eq(save66.player.exhaust.length, 2, 'duel save keeps player exhaust pile');
+    eq(save66.rival.exhaust.length, 1, 'duel save keeps rival exhaust pile');
+    const restored66 = duelSaveToState(save66);
+    eq(restored66.player.exhaust.length, 2, 'duel save restores exhaust pile');
+    eq(restored66.player.exhaust[0].kind, 'phoenixSigil', 'restored exhaust kind intact');
+    const oldSave66 = JSON.parse(JSON.stringify(save66));
+    delete oldSave66.player.exhaust;
+    delete oldSave66.rival.exhaust;
+    const old66 = deserializeDuelSave(oldSave66);
+    eq(old66.player.exhaust.length, 0, 'pre-R66 save exhaust defaults to [] (player)');
+    eq(old66.rival.exhaust.length, 0, 'pre-R66 save exhaust defaults to [] (rival)');
+    // Story + deployment hint.
+    eq(exhaustReturnLine('Phoenix Sigil').includes('Phoenix Sigil'), true, 'exhaustReturnLine names the card');
+    eq(exhaustReturnLine(''), '', 'exhaustReturnLine empty without a name');
+    const hint66 = freshCase();
+    eq(deploymentHint(hint66, hint66.player, makeCard('rootcall')).includes('exhausted'), true, 'rootcall deployment hint explains the reclaim');
+    // Wiring: collection reclaim, rival exclusion, event sound, pause
+    // pile row, career line, deck-viewer signature.
+    const main66 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main66.includes('state.player.exhaust'), true, 'app reclaims exhaust into the between-falls collection');
+    eq(main66.includes("'rootcall'"), true, 'app excludes rootcall from the rival draft');
+    eq(main66.includes("case 'exhaust-returned'"), true, 'app narrates the exhaust return');
+    eq(main66.includes('· exhaust '), true, 'app pause piles row shows exhaust count');
+    eq(main66.includes('Seeded wins '), true, 'app career line shows seeded wins');
+    const fx66 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx66.includes("case 'return'"), true, 'fx has the return sound');
+    const render66 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render66.includes('player.exhaust'), true, 'render deck viewer counts the exhaust pile');
+    const html66 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html66.includes('<b>Rootcall:</b>'), true, 'help lists Rootcall');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

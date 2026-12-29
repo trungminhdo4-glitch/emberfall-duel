@@ -169,6 +169,12 @@ export function levelTitle(level) {
   return 'Sparkbearer';
 }
 
+// Rootcall reclaim line (round 66): the exhausted card hauled back
+// to hand by name — shorter than the intro budget, log-only.
+export function exhaustReturnLine(cardName) {
+  return cardName ? 'Roots haul back ' + cardName + ' from the ash!' : '';
+}
+
 // Challenge-seed line (round 64): a ?seed=N table announces itself
 // at duel start — the same link deals every opener the same sparks.
 export function seededLine(seed) {

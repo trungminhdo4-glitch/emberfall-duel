@@ -626,9 +626,9 @@ function scoreRivalCard(state, card) {
       return 10;
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
-    // dullmist/emberCut/titheCut have no rival branch: the rival
-    // draft excludes all three (player-only weakening / discard-cost
-    // cards needing a chosen discard in v1, like fusion).
+    // dullmist/emberCut/titheCut/rootcall have no rival branch: the
+    // rival draft excludes all four (player-only weakening /
+    // discard-cost / exhaust-recycle cards like fusion).
     default:
       return 5;
   }
@@ -818,6 +818,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'thornwake') {
     return card.name + ' - Thorns now and at your next turn start.';
+  }
+  if (card.kind === 'rootcall') {
+    return card.name + ' - returns your newest exhausted card (else draw 1).';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

@@ -138,6 +138,12 @@ export function playSound(kind, element) {
       tone(988, 0.12, 'triangle', 0.07, 0.08);
       tone(1319, 0.2, 'sine', 0.07, 0.16);
       break;
+    case 'return':
+      // Rootcall (round 66): a soft upward sweep as the exhausted
+      // card is hauled back to hand.
+      tone(392, 0.14, 'sine', 0.06, 0, 659);
+      tone(784, 0.12, 'triangle', 0.05, 0.1);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);
