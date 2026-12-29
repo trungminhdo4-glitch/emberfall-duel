@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 26, 'ach count 26 (ascension-6 honour R67)');
+  eq(empty.length, 27, 'ach count 27 (boss-5 honour R68)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 6, bossWins: 3, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 6, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2705,7 +2705,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 26, 'twenty-six honours after ascension-6 (R67)');
+    eq(achievementsForCareer({}).length, 27, 'twenty-seven honours after boss-5 (R68)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3262,7 +3262,7 @@ function previewOf(state, kind) {
   // round 65: Bulwark Heart boss relic, rival incoming intent,
   // warden-sweep honour, loop-recap roster fix, high contrast (K)
   {
-    eq(BOSS_RELIC_IDS.length, 5, 'boss relic pool has five (Bulwark Heart R65)');
+    eq(BOSS_RELIC_IDS.length, 6, 'boss relic pool has six (Sunheart R68)');
     eq(BOSS_RELIC_IDS.includes('bulwarkHeart'), true, 'bulwarkHeart in boss pool');
     // Bulwark preview == play at the Stone Heart position.
     const b1 = freshCase();
@@ -3327,7 +3327,7 @@ function previewOf(state, kind) {
     eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
-    eq(html65.includes('(10 normal + 5 boss)'), true, 'help relic counts updated (Deep Well R67)');
+    eq(html65.includes('(10 normal + 6 boss)'), true, 'help relic counts updated (Sunheart R68)');
   }
   // round 66: exhaust pile + Rootcall recycle, duel-save pile,
   // collection reclaim, rival draft exclusion, wiring
@@ -3475,9 +3475,94 @@ function previewOf(state, kind) {
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
     eq(html67.includes('Ossa mantle (+4 shield/turn)'), true, 'help lists the ossa boss');
-    eq(html67.includes('(10 normal + 5 boss)'), true, 'help relic counts include Deep Well');
+    eq(html67.includes('(10 normal + 6 boss)'), true, 'help relic counts include Deep Well + Sunheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
     eq(cards67.includes('thornTithe'), true, 'thornTithe mutator defined');
+  }
+  // round 68: Rootanchor retain verb, Sunheart boss relic, boss-5 honour
+  {
+    // Retain: armed at play, first 2 hand cards survive beginTurn.
+    const r1 = freshCase();
+    const raCard = makeCard('rootanchor');
+    r1.player.hand = [raCard];
+    const raRes = playCard(r1, r1.player, raCard.uid);
+    eq(raRes.ok, true, 'rootanchor plays');
+    eq(r1.player.retainNext, 2, 'rootanchor arms retainNext 2');
+    eq(raRes.events.some((e) => e.type === 'retain-set'), true, 'retain-set event fires');
+    const keepA = makeCard('emberSnap');
+    const keepB = makeCard('stoneGuard');
+    const dropC = makeCard('tideMend');
+    const dropD = makeCard('galeStep');
+    r1.player.hand = [keepA, keepB, dropC, dropD];
+    const rEvents = beginTurn(r1, r1.player);
+    eq(r1.player.hand.length, 6, 'retained 2 + fresh draw 4 = 6 cards');
+    eq(r1.player.hand[0].uid, keepA.uid, 'first card retained in place');
+    eq(r1.player.hand[1].uid, keepB.uid, 'second card retained in place');
+    eq(r1.player.retainNext, 0, 'retain consumed at turn start');
+    eq(r1.player.discard.some((c) => c.uid === dropC.uid), true, 'non-retained cards discard as usual');
+    eq(rEvents.some((e) => e.type === 'retained' && e.amount === 2), true, 'retained event announces the keep');
+    // Retain with a short hand keeps what exists.
+    const r2 = freshCase();
+    r2.player.retainNext = 2;
+    const only = makeCard('galeStep');
+    r2.player.hand = [only];
+    beginTurn(r2, r2.player);
+    eq(r2.player.hand.length, 5, 'short hand retains 1 + draws 4');
+    eq(r2.player.hand[0].uid, only.uid, 'the single card is the retained one');
+    // Rootanchor is draft-only and previews no number.
+    eq(previewOf(freshCase(), 'rootanchor'), null, 'rootanchor preview null (timing verb)');
+    let sawAnchor = false;
+    for (let seed = 1; seed <= 60 && !sawAnchor; seed++) {
+      if (draftChoices(createDuel(seed * 11 + 3)).includes('rootanchor')) sawAnchor = true;
+    }
+    eq(sawAnchor, true, 'rootanchor appears in the player draft pool');
+    // Duel-save roundtrips retainNext; old saves default 0.
+    const ds68 = createDuel(11);
+    ds68.player.retainNext = 2;
+    const save68 = serializeDuelSave(ds68, {});
+    eq(save68.player.retainNext, 2, 'duel save keeps retainNext');
+    eq(duelSaveToState(save68).player.retainNext, 2, 'duel save restores retainNext');
+    const old68 = JSON.parse(JSON.stringify(save68));
+    delete old68.player.retainNext;
+    eq(deserializeDuelSave(old68).player.retainNext, 0, 'pre-R68 save retainNext defaults 0');
+    // Sunheart: every charge gain +1 (Soul Spark and chains stack).
+    const s1 = freshCase();
+    applyRelic(s1.player, 'sunheart');
+    const ssCard = makeCard('soulSpark');
+    s1.player.hand = [ssCard];
+    playCard(s1, s1.player, ssCard.uid);
+    eq(s1.player.charge, 2, 'sunheart soulSpark charge 1+1=2');
+    const s2 = freshCase();
+    const ss2 = makeCard('soulSpark');
+    s2.player.hand = [ss2];
+    playCard(s2, s2.player, ss2.uid);
+    eq(s2.player.charge, 1, 'plain soulSpark charge stays 1');
+    const s3 = freshCase();
+    applyRelic(s3.player, 'dawnFlask');
+    applyRelic(s3.player, 'sunheart');
+    const kCard = makeCard('kindling');
+    const eCard = makeCard('emberSnap');
+    s3.player.hand = [kCard, eCard];
+    playCard(s3, s3.player, kCard.uid);
+    playCard(s3, s3.player, eCard.uid);
+    eq(s3.player.charge, 3, 'dawnFlask chain 2 + sunheart 1 caps at 3');
+    // Boss-x5 honour derives from bossWins.
+    eq(achievementsForCareer({ bossWins: 5 }).find((a) => a.id === 'boss-5').unlocked, true, 'boss-5 honour at 5 boss wins');
+    eq(achievementsForCareer({ bossWins: 4 }).find((a) => a.id === 'boss-5').unlocked, false, 'boss-5 honour locked at 4');
+    // Story + hint + wiring.
+    eq(retainLine(2).includes('2 cards'), true, 'retainLine announces two cards');
+    eq(retainLine(1).includes('1 card retained'), true, 'retainLine singular for one');
+    eq(retainLine(0), '', 'retainLine empty at zero');
+    const hint68 = freshCase();
+    eq(deploymentHint(hint68, hint68.player, makeCard('rootanchor')).includes('retains 2'), true, 'rootanchor deployment hint');
+    const main68 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main68.includes("'rootanchor'"), true, 'app excludes rootanchor from the rival draft');
+    eq(main68.includes("event.type === 'retained'"), true, 'app narrates the retain at turn start');
+    eq(main68.includes("case 'retain-set'"), true, 'app narrates the retain arming');
+    const fx68 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx68.includes("case 'retain'"), true, 'fx has the retain sound');
+    const html68 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html68.includes('<b>Rootanchor:</b>'), true, 'help lists Rootanchor');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

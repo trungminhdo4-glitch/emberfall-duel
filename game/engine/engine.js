@@ -78,6 +78,10 @@ function freshSide(name) {
     // (main.js collectPlayerCards), so saves need no new key beyond
     // the duel-save pile below.
     exhaust: [],
+    // Retain (round 68): cards this many of the hand's front survive
+    // the next beginTurn discard (Rootanchor arms 2). Duel-save
+    // carries it with an old-save default of 0.
+    retainNext: 0,
     ctx: { played: [], kindled: false, veil: false },
     pendingNext: [],
     wasHitByFoe: false,
@@ -572,7 +576,9 @@ function gainShield(side, amount, events, sourceKind, state, upBonus) {
 }
 
 function grantSunCharge(side, events, sourceKind, amount) {
-  side.charge = Math.min(3, side.charge + (amount || 1));
+  // Sunheart (round 68): every charge gain +1 hotter (chains,
+  // Soul Spark) — unbadged, so preview stays exact by construction.
+  side.charge = Math.min(3, side.charge + (amount || 1) + (hasRelic(side, 'sunheart') ? 1 : 0));
   events.push({ type: 'charge', sourceKind, chargeTotal: side.charge });
   if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
     side.hand.push(makeCard('sunfallSigil'));
@@ -844,6 +850,12 @@ export function playCard(state, side, cardUid, discardUid) {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       }
+      break;
+    }
+    case 'rootanchor': {
+      // Round 68: arm the retain for this side's next beginTurn.
+      side.retainNext = Math.max(side.retainNext || 0, 2);
+      events.push({ type: 'retain-set', sourceKind: card.kind, amount: 2 });
       break;
     }
     case 'rootcall': {
@@ -1186,7 +1198,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1372,10 +1384,21 @@ export function beginTurn(state, side) {
     events.push({ type: 'mirror', sourceKind: 'mirror', amount: 1, element: side.lastPlayedElement });
   }
   if (!state.over) {
-    discardHand(side);
-    // Deep Well (round 67): +1 opening draw — badges stay exact
+    // Retain (round 68): the first retainNext hand cards (draw
+    // order) survive the discard step; the fresh draw lands behind
+    // them. Consumed on use — a second Rootanchor re-arms it.
+    const keepCount = Math.min(Number.isFinite(side.retainNext) ? Math.max(0, Math.floor(side.retainNext)) : 0, side.hand.length);
+    const keptCards = keepCount > 0 ? side.hand.slice(0, keepCount) : [];
+    const keptCountFinal = keptCards.length;
+    side.retainNext = 0;
+    side.discard.push(...side.hand.slice(keepCount));
+    side.hand = keptCards;
+    // Deep Well (round 67): +1 opening draw - badges stay exact
     // because every preview reads the live hand (Highwater incl.).
     drawCards(side, 4 + (hasRelic(side, 'deepWell') ? 1 : 0));
+    if (keptCountFinal > 0) {
+      events.push({ type: 'retained', sourceKind: 'rootanchor', amount: keptCountFinal });
+    }
     if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
       side.hand.push(makeCard('sunfallSigil'));
       events.push({ type: 'sunfall-ready', sourceKind: 'turn-start' });

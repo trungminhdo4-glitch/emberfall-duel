@@ -650,9 +650,9 @@ function scoreRivalCard(state, card) {
       return 10;
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
-    // dullmist/emberCut/titheCut/rootcall have no rival branch: the
-    // rival draft excludes all four (player-only weakening /
-    // discard-cost / exhaust-recycle cards like fusion).
+    // dullmist/emberCut/titheCut/rootcall/rootanchor have no rival
+    // branch: the rival draft excludes all five (player-only
+    // weakening / discard-cost / recycle / retain cards like fusion).
     default:
       return 5;
   }
@@ -845,6 +845,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'rootcall') {
     return card.name + ' - returns your newest exhausted card (else draw 1).';
+  }
+  if (card.kind === 'rootanchor') {
+    return card.name + ' - retains 2 unplayed cards into your next turn.';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

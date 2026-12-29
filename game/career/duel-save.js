@@ -63,6 +63,7 @@ function sideToSave(side) {
     hand: (side.hand || []).map(cardToSave),
     discard: (side.discard || []).map(cardToSave),
     exhaust: (side.exhaust || []).map(cardToSave),
+    retainNext: side.retainNext || 0,
     ctx: {
       played: ((side.ctx && side.ctx.played) || []).map(playedToSave),
       kindled: Boolean(side.ctx && side.ctx.kindled),
@@ -215,6 +216,10 @@ function normalizeSide(raw) {
   }
   const lastTurnDamage = raw.lastTurnDamage === undefined ? 0 : raw.lastTurnDamage;
   if (!intIn(lastTurnDamage, 0, 1000000000)) return null;
+  // Retain (round 68): optional like lastTurnDamage — pre-R68 saves
+  // normalize to 0 retained cards.
+  const retainNext = raw.retainNext === undefined ? 0 : raw.retainNext;
+  if (!intIn(retainNext, 0, 99)) return null;
   const statsRaw = raw.stats && typeof raw.stats === 'object' && !Array.isArray(raw.stats) ? raw.stats : null;
   if (!statsRaw) return null;
   const stats = {};
@@ -245,6 +250,7 @@ function normalizeSide(raw) {
     pendingNext,
     stats,
     lastTurnDamage,
+    retainNext,
   };
 }
 
@@ -338,6 +344,7 @@ function materializeSide(savedSide, rng) {
     hand: savedSide.hand.map((entry) => materializeCard(entry, false)),
     discard: savedSide.discard.map((entry) => materializeCard(entry, false)),
     exhaust: (savedSide.exhaust || []).map((entry) => materializeCard(entry, false)),
+    retainNext: savedSide.retainNext || 0,
     ctx: {
       played: savedSide.ctx.played.map((entry) => materializeCard(entry, true)),
       kindled: savedSide.ctx.kindled,

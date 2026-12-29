@@ -149,6 +149,10 @@ export function playSound(kind, element) {
       tone(196, 0.16, 'square', 0.06, 0, 147);
       tone(98, 0.22, 'triangle', 0.07, 0.02, 73);
       break;
+    case 'retain':
+      // Rootanchor (round 68): a rooted low pluck as cards are held.
+      tone(262, 0.16, 'triangle', 0.06, 0, 330);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

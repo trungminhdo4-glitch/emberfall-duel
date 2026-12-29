@@ -111,6 +111,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'gauntlet-22', glyph: '♝', label: 'Gauntlet · 22', unlocked: career.bestLadder >= 22 },
     { id: 'boss-win', glyph: '⚑', label: 'Boss win', unlocked: career.bossWins >= 1 },
     { id: 'boss-3', glyph: '⚑', label: 'Boss ×3', unlocked: career.bossWins >= 3 },
+    { id: 'boss-5', glyph: '⚑⚑', label: 'Boss ×5', unlocked: career.bossWins >= 5 },
     { id: 'sparks-3', glyph: '✧', label: '3 Sparks', unlocked: sparkCount >= 3 },
     { id: 'sparks-7', glyph: '✦', label: '7 Sparks', unlocked: sparkCount >= 7 },
     { id: 'ascension-1', glyph: '▲', label: 'A1 clear', unlocked: career.bestAscensionClear >= 1 },

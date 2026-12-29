@@ -660,6 +660,20 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Newest exhausted returns to hand. Else draw.',
   },
+  // Retain verb (round 68): draft-only — the rival draft excludes
+  // it (main.js), so no rival scoring. Playing it arms retainNext=2:
+  // at this side's next beginTurn the first 2 hand cards survive
+  // the discard step and a fresh draw lands behind them (engine
+  // beginTurn). No badge (a timing verb like Banked Spark, never
+  // upgradeable); the duel save carries retainNext with an old-save
+  // default of 0.
+  rootanchor: {
+    kind: 'rootanchor',
+    name: 'Rootanchor',
+    element: 'grove',
+    cost: 1,
+    text: 'Retain 2 unplayed cards at next turn start.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -734,6 +748,7 @@ export const CARD_ART = {
   dawnbriar: '<path d="M24 42V24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 26C16 26 11 21 11 13c8 0 13 5 13 13zM24 20c0-8 5-13 13-13 0 8-5 13-13 13z"/><path d="M8 44h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   thornwake: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><circle cx="24" cy="14" r="5" fill="#ffffff" opacity="0.85"/>',
   rootcall: '<path d="M24 42V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 22c-8-2-12-8-12-16 8 1 12 7 12 16zM24 18c0-8 4-14 12-15-1 8-5 13-12 15z"/><path d="M24 42c-6-1-10-5-11-9M24 42c6-1 10-5 11-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  rootanchor: '<circle cx="24" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 18v14M14 26h20M24 32c-4 4-9 5-13 3M24 32c4 4 9 5 13 3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -1011,6 +1026,15 @@ export const RELIC_LIBRARY = {
     text: 'Your opening draw each turn is +1 card.',
     icon: '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#ffffff"/>',
   },
+  // Sixth boss relic (round 68): charge gains run +1 hotter —
+  // applied centrally in grantSunCharge (engine), preview-safe
+  // because no badge reads charge gains (only the 3/3 readiness).
+  sunheart: {
+    id: 'sunheart',
+    name: 'Sunheart',
+    text: 'Sun Charge gains charge +1 faster.',
+    icon: '<circle cx="24" cy="24" r="10"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#ffffff"/>',
+  },
   // Sixth loop mutator (round 67): +1 energy like its kin; the bite
   // drawback is applied in dealDamage (unbadged secondary).
   thornTithe: {
@@ -1022,7 +1046,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

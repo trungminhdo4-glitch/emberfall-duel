@@ -179,6 +179,13 @@ export function exhaustReturnLine(cardName) {
   return cardName ? 'Roots haul back ' + cardName + ' from the ash!' : '';
 }
 
+// Rootanchor lines (round 68): the retain armed at play, and the
+// kept cards announced when they survive the turn-start discard.
+export function retainLine(amount) {
+  const n = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
+  return n > 0 ? 'Roots hold fast — ' + n + ' card' + (n === 1 ? '' : 's') + ' retained.' : '';
+}
+
 // Challenge-seed line (round 64): a ?seed=N table announces itself
 // at duel start — the same link deals every opener the same sparks.
 export function seededLine(seed) {

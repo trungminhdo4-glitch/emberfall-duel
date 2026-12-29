@@ -46,7 +46,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -545,6 +545,10 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, exhaustReturnLine(event.cardName), toneFor(actorSide));
         playSound('return');
         break;
+      case 'retain-set':
+        addLog(state, 'Rootanchor sets roots — 2 cards will be retained.', toneFor(actorSide));
+        playSound('retain');
+        break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
         addLog(state, (isPlayerSide(actorSide) ? 'You pay' : rivalName() + ' pays') + ' 3 HP for power!', toneFor(actorSide));
@@ -645,6 +649,10 @@ function describeBurnTick(side, events) {
       floatOver(els.playerPortrait, '-2 TITHE', 'bad');
       playSound('tithe');
       addLog(state, rivalName() + ' collects the tithe — you lose 2 HP.', 'rival');
+      continue;
+    }
+    if (event.type === 'retained') {
+      addLog(state, retainLine(event.amount), 'player');
       continue;
     }
     if (event.type === 'frostbite') {
@@ -1157,7 +1165,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
