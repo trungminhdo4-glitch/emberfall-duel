@@ -68,6 +68,9 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
     } else if (key === 'o' || key === 'O') {
       if (handlers.onToggleSort) handlers.onToggleSort();
+    } else if (key === 'k' || key === 'K') {
+      // Round 65: K toggles high-contrast mode (class in render.js).
+      if (handlers.onToggleContrast) handlers.onToggleContrast();
     } else if (key === 'y' || key === 'Y') {
       // Round 64: Y copies the challenge-seed link for this duel.
       if (handlers.onCopySeedLink) handlers.onCopySeedLink();

@@ -27,7 +27,7 @@ import {
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
-import { cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { applyContrastMode, cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
   burstAt,
@@ -125,9 +125,32 @@ const ui = {
   duelSave: null,
   intent: null,
   duelStarts: 0,
+  contrast: false,
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
 };
+
+// High-contrast preference (round 65): persisted like the other
+// table prefs; applied once at boot and toggled by K.
+try {
+  ui.contrast = window.localStorage.getItem('emberfall-hc') === '1';
+} catch {
+  ui.contrast = false;
+}
+applyContrastMode(ui.contrast);
+
+function toggleContrast() {
+  ui.contrast = !ui.contrast;
+  applyContrastMode(ui.contrast);
+  try {
+    window.localStorage.setItem('emberfall-hc', ui.contrast ? '1' : '0');
+  } catch {
+    // storage unavailable: the toggle lasts for this page only
+  }
+  playSound('hover');
+  if (ui.started && !state.over) addLog(state, 'High contrast ' + (ui.contrast ? 'on' : 'off') + ' (K).', 'plain');
+  refresh();
+}
 
 function rivalName() {
   return state.rivalName || 'Vesper';
@@ -837,14 +860,14 @@ function pickRelic(relicId) {
       ui.mutatorPending = true;
       if (els.relicSub) els.relicSub.textContent = 'The Gauntlet shifts — choose a loop mutator for the rest of the run.';
       addLog(state, 'You take the boss relic ' + def.name + '! The Gauntlet shifts — choose a mutator.', 'good');
-      playSound('draw');
+      playSound('relic');
       refresh();
       return;
     }
   }
   if (def && wasMutator) ui.mutatorPending = false;
   if (def) addLog(state, 'You take the relic ' + def.name + '!', 'good');
-  playSound('draw');
+  playSound(wasBossRelic ? 'relic' : 'draw');
   refresh();
   if (relicResolve) {
     const resolve = relicResolve;
@@ -1921,6 +1944,7 @@ bindDuelControls({
   onResumeDuelSave: () => { resumeSavedDuel(); },
   onPauseSaveTitle: () => { pauseSaveTitle(); },
   onCopySeedLink: () => { copySeedLink(); },
+  onToggleContrast: () => { toggleContrast(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
     ui.paused = false;

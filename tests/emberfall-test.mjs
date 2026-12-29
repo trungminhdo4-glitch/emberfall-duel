@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 24, 'ach count 24 (seeded-win honour R64)');
+  eq(empty.length, 25, 'ach count 25 (warden-sweep honour R65)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, seededWins: 1, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2367,7 +2367,7 @@ function previewOf(state, kind) {
   }
   // Story loop recap thresholds
   eq(loopRecapLine(7), '', 'loopRecap empty at best 7');
-  eq(loopRecapLine(13), '', 'loopRecap empty at best 13 (boss not beaten)');
+  eq(loopRecapLine(13).includes('Loop 1'), true, 'loopRecap Loop 1 sealed at best 13 (roster-8 fix R65)');
   eq(loopRecapLine(14).includes('Loop 1'), true, 'loopRecap Loop 1 sealed at best 14');
   eq(loopRecapLine(21).includes('Loop 2'), true, 'loopRecap Loop 2 sealed at best 21');
   // Honours additions
@@ -2704,7 +2704,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 24, 'twenty-four honours after seeded-win (R64)');
+    eq(achievementsForCareer({}).length, 25, 'twenty-five honours after warden-sweep (R65)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3256,5 +3256,75 @@ function previewOf(state, kind) {
     const hintState = freshCase();
     eq(deploymentHint(hintState, hintState.player, makeCard('dawnbriar')).includes('next turn start'), true, 'dawnbriar deployment hint reads next-turn');
     eq(deploymentHint(hintState, hintState.player, makeCard('thornwake')).includes('next turn start'), true, 'thornwake deployment hint reads next-turn');
+  }
+  // round 65: Bulwark Heart boss relic, rival incoming intent,
+  // warden-sweep honour, loop-recap roster fix, high contrast (K)
+  {
+    eq(BOSS_RELIC_IDS.length, 5, 'boss relic pool has five (Bulwark Heart R65)');
+    eq(BOSS_RELIC_IDS.includes('bulwarkHeart'), true, 'bulwarkHeart in boss pool');
+    // Bulwark preview == play at the Stone Heart position.
+    const b1 = freshCase();
+    applyRelic(b1.player, 'bulwarkHeart');
+    eq(previewOf(b1, 'stoneGuard').amount, 7, 'bulwark preview stoneGuard 6+1=7');
+    const b1Card = makeCard('stoneGuard');
+    b1.player.hand = [b1Card];
+    playCard(b1, b1.player, b1Card.uid);
+    eq(b1.player.shield, 7, 'bulwark actual shield 7 == preview');
+    const b2 = freshCase();
+    applyRelic(b2.player, 'stoneHeart');
+    applyRelic(b2.player, 'bulwarkHeart');
+    eq(previewOf(b2, 'stoneGuard').amount, 9, 'stone+bulwark stack preview 9');
+    const b2Card = makeCard('stoneGuard');
+    b2.player.hand = [b2Card];
+    playCard(b2, b2.player, b2Card.uid);
+    eq(b2.player.shield, 9, 'stone+bulwark actual shield 9');
+    const b3 = freshCase();
+    applyRelic(b3.player, 'bulwarkHeart');
+    applyRelic(b3.player, 'ironTithe');
+    eq(previewOf(b3, 'stoneGuard').amount, 5, 'bulwark+ironTithe preview 7-2=5 (floor order)');
+    const b3Card = makeCard('stoneGuard');
+    b3.player.hand = [b3Card];
+    playCard(b3, b3.player, b3Card.uid);
+    eq(b3.player.shield, 5, 'bulwark+ironTithe actual shield 5 == preview');
+    const b4 = freshCase();
+    applyRelic(b4.player, 'bulwarkHeart');
+    eq(previewOf(b4, 'dawnward').amount, 6, 'dawnward preview NEXT 5+1 with bulwark');
+    const b4Card = makeCard('dawnward');
+    b4.player.hand = [b4Card];
+    playCard(b4, b4.player, b4Card.uid);
+    eq(b4.player.pendingNext[0].amount, 6, 'dawnward frozen shield 6 == preview');
+    // Rival incoming intent: a lethal Slow Ember makes her brace.
+    const i1 = freshCase();
+    i1.player.pendingNext = [{ kind: 'damage', amount: 40, sourceKind: 'slowEmber' }];
+    const iIntent = previewIntent(i1);
+    eq(iIntent.kind, 'incoming', 'incoming intent warns vs lethal delayed hit');
+    eq(iIntent.text.includes('40'), true, 'incoming intent states the amount');
+    const i2 = freshCase();
+    i2.player.pendingNext = [{ kind: 'damage', amount: 5, sourceKind: 'slowEmber' }];
+    eq(previewIntent(i2).kind !== 'incoming', true, 'no incoming warning below lethal threshold');
+    // Warden-sweep honour from the per-warden win map.
+    const sevenWardens = { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1 };
+    eq(achievementsForCareer({ wardenWins: sevenWardens }).find((a) => a.id === 'warden-sweep').unlocked, false, 'warden-sweep locked at 7 wardens');
+    eq(achievementsForCareer({ wardenWins: { ...sevenWardens, fenna: 2 } }).find((a) => a.id === 'warden-sweep').unlocked, true, 'warden-sweep unlocked at all 8');
+    // Loop recap roster-8 boundaries (boss stages 7/15/23).
+    eq(loopRecapLine(8).includes('Loop 1'), true, 'loopRecap Loop 1 at best 8 (stage 7 boss beaten)');
+    eq(loopRecapLine(15).includes('Loop 2'), false, 'loopRecap still Loop 1 at best 15');
+    eq(loopRecapLine(16).includes('Loop 2'), true, 'loopRecap Loop 2 at best 16 (stage 15 boss beaten)');
+    // Wiring: relic sound, contrast toggle (K), CSS class, help line.
+    const fx65 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx65.includes("case 'relic'"), true, 'fx has the boss-relic sound');
+    const main65 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main65.includes("playSound('relic')"), true, 'app plays relic sound on boss relic pick');
+    eq(main65.includes('function toggleContrast'), true, 'app owns the contrast toggle');
+    eq(main65.includes('applyContrastMode'), true, 'app applies contrast via render');
+    const in65 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(in65.includes("key === 'k'"), true, 'input binds K to contrast');
+    const render65 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render65.includes('hc-mode'), true, 'render toggles the hc-mode class');
+    const css65 = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+    eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
+    const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
+    eq(html65.includes('(9 normal + 5 boss)'), true, 'help relic counts updated (R65)');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

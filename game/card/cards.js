@@ -966,6 +966,16 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your shield gains are 1 less.',
     icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 12v20" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Fifth boss relic (round 65): the shield-axis counterpart of Stone
+  // Heart — every shield gain +1, mirrored in preview at the exact
+  // Stone Heart position (shieldRelicBonus in the bases, gainShield
+  // centrally, Dawnward's frozen amount) before Rune/Tithe cuts.
+  bulwarkHeart: {
+    id: 'bulwarkHeart',
+    name: 'Bulwark Heart',
+    text: 'Every shield gain is +1 stronger.',
+    icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 33c-5-4-7-6-7-9 0-2 1-3 3-3 1 0 3 1 4 3 1-2 3-3 4-3 2 0 3 1 3 3 0 3-2 5-7 9z" fill="#ffffff"/>',
+  },
   // Normal-pool relic (round 61): the discard-scaling counterpart of
   // Briar Lens — Ashen Archive/Ash Phoenix previews and plays add +2.
   ashLens: {
@@ -977,7 +987,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

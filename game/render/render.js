@@ -76,6 +76,17 @@ function noteSeen(kind) {
   }
 }
 
+// High-contrast mode (round 65): toggles the hc-mode class the CSS
+// contrast rules key off. main.js owns the preference + persistence;
+// this only applies it to the document element.
+export function applyContrastMode(on) {
+  try {
+    document.documentElement.classList.toggle('hc-mode', Boolean(on));
+  } catch {
+    // non-DOM contexts (tests) simply skip the class
+  }
+}
+
 // Turn timer clock face (main.js owns the countdown; this only formats).
 export function formatTurnTimer(totalSeconds) {
   const seconds = Math.max(0, Math.ceil(totalSeconds || 0));

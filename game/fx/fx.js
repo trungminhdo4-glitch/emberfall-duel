@@ -131,6 +131,13 @@ export function playSound(kind, element) {
       tone(784, 0.12, 'triangle', 0.06, 0.07);
       tone(1046, 0.18, 'sine', 0.06, 0.14);
       break;
+    case 'relic':
+      // Boss-relic draft (round 65): a bright three-note sparkle,
+      // the heir of the plain 'draw' tick normal relics still use.
+      tone(784, 0.12, 'triangle', 0.07, 0);
+      tone(988, 0.12, 'triangle', 0.07, 0.08);
+      tone(1319, 0.2, 'sine', 0.07, 0.16);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

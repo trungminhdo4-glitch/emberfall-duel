@@ -124,11 +124,14 @@ export function storyVictoryForStage(stage, len) {
   return story ? story.victory : '';
 }
 
-// Sealed-loop recap (round 50): loop L closes when its boss stage
-// (7L+6, 0-based) is beaten, i.e. bestLadder strictly past it.
-export function loopRecapLine(bestLadder) {
+// Sealed-loop recap (round 50, corrected round 65): with the
+// eight-Warden roster the boss stages are 7, 15, 23, … and
+// bestLadder counts stages cleared (beating stage 7 → best 8), so
+// sealed loops = floor(best / rosterLength) — the old /7 formula
+// predated Fenna and sealed a loop four falls late.
+export function loopRecapLine(bestLadder, len) {
   const best = Number.isFinite(bestLadder) ? Math.floor(bestLadder) : 0;
-  const loops = Math.max(0, Math.floor((best - 7) / 7));
+  const loops = Math.max(0, Math.floor(best / rosterLength(len)));
   return loops > 0 ? '✦ Gauntlet Loop ' + loops + ' sealed — the road loops on.' : '';
 }
 

@@ -189,7 +189,10 @@ function atLocationOf(state, locKind) {
 }
 
 function shieldRelicBonus(side) {
-  return hasRelic(side, 'stoneHeart') ? 2 : 0;
+  // Stone Heart +2 (round 33) and Bulwark Heart +1 (round 65, boss
+  // relic) share this preview-base helper; gainShield adds both
+  // centrally at the same position, so badge == actual always.
+  return (hasRelic(side, 'stoneHeart') ? 2 : 0) + (hasRelic(side, 'bulwarkHeart') ? 1 : 0);
 }
 
 // Extra Thorns a thorn gain picks up from Crown/location (round 55
@@ -532,6 +535,10 @@ function healSide(side, amount, events, sourceKind, upBonus, state) {
 
 function gainShield(side, amount, events, sourceKind, state, upBonus) {
   if (hasRelic(side, 'stoneHeart')) amount += 2;
+  // Bulwark Heart (round 65): +1 at the Stone Heart position, so the
+  // preview bases (shieldRelicBonus) and this central gain agree
+  // before Rune/Thornforge bonuses and the Tithe cuts below.
+  if (hasRelic(side, 'bulwarkHeart')) amount += 1;
   // Central shield modifiers (rounds 39/43), in preview-wrapper order:
   // Rune Circle stone bonus, Iron Tithe cut, upgrade ◆ bonus LAST.
   const sourceElement = CARD_LIBRARY[sourceKind] ? CARD_LIBRARY[sourceKind].element : null;
@@ -975,7 +982,7 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'dawnward': {
-      let amount = 5 + (hasRelic(side, 'stoneHeart') ? 2 : 0);
+      let amount = 5 + shieldRelicBonus(side);
       if (atLocationOf(state, 'rune-circle')) amount += 1;
       if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
       if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);

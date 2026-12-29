@@ -380,6 +380,19 @@ export function previewIntent(state) {
       text: rivalName + ' can finish you - guard now!',
     };
   }
+  // Incoming delayed hit (round 65): the player's own Slow Ember is
+  // scheduled to land at their next turn start through shield — when
+  // it would finish the rival, the banner warns that she braces
+  // (the defensive reflex in pickNextRivalCard already plays it).
+  const incomingDelayed = (player.pendingNext || [])
+    .filter((entry) => entry.kind === 'damage')
+    .reduce((sum, entry) => sum + entry.amount, 0);
+  if (incomingDelayed > 0 && incomingDelayed >= rival.hp + rival.shield) {
+    return {
+      kind: 'incoming',
+      text: rivalName + ' braces vs ≈' + incomingDelayed + ' at dawn!',
+    };
+  }
   // Loop-boss traits stay readable in the banner (round 33), below the
   // lethal warning but above the softer reads.
   if (state.rivalTrait === 'enrage' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {

@@ -931,6 +931,15 @@ body {
   .power-btn { padding: 10px 16px; }
   .hand-card { touch-action: none; }
 }
+/* High-contrast mode (round 65, toggle K): stronger table contrast
+   plus a thicker, always-offset focus ring so keyboard play reads
+   without squinting. The game-root filter composes with the ended
+   win/loss filters, which live on .table-frame below it. */
+html.hc-mode #game-root { filter: contrast(1.38) brightness(1.1) saturate(1.12); }
+html.hc-mode button:focus-visible,
+html.hc-mode .hand-card:focus-visible,
+html.hc-mode [tabindex]:focus-visible { outline: 4px solid #ffe9a8; outline-offset: 3px; }
+html.hc-mode .controls-hint, html.hc-mode .tagline { color: #fff7e0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
