@@ -72,6 +72,10 @@ export const BOSS_STORY = {
     intro: 'Rhea echoes your last turn — half its damage, returned.',
     victory: 'The echo fades. Rhea bows to silence.',
   },
+  ossa: {
+    intro: 'Ossa wears the mountain. Every turn her mantle rises anew.',
+    victory: 'The mantle cracks. Ossa bows to the road.',
+  },
 };
 
 function rosterLength(rosterLength) {

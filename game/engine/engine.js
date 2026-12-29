@@ -113,6 +113,7 @@ export function createDuel(seed, options) {
   state.rivalTitle = (options && options.rivalTitle) || 'the Ember Witch';
   state.rivalTrait = (options && options.trait) || null;
   if (state.rivalTrait === 'warded') state.rival.shield = 4;
+  if (state.rivalTrait === 'mantle') state.rival.shield = 4;
   if (state.rivalTrait === 'thorns') state.rival.thorns = 1;
   if (state.rivalTrait === 'greedy') {
     const greedyRelic = pickRelicChoices(state, state.rival)[0];
@@ -520,7 +521,8 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   // recursion); checkDuelEnd later in playCard/useHeroPower scores it.
   if (hpDamage > 0 && defender.thorns > 0) {
     // Gravemound (round 58): thorn bites land +1 at this seat.
-    const bite = defender.thorns + (hasRelic(defender, 'briarHeart') ? 2 : 0) + (state && state.location && state.location.kind === 'gravemound' ? 1 : 0);
+    // Thorn Tithe (round 67): the defender's own bites land 1 softer.
+    const bite = Math.max(0, defender.thorns + (hasRelic(defender, 'briarHeart') ? 2 : 0) + (state && state.location && state.location.kind === 'gravemound' ? 1 : 0) - (hasRelic(defender, 'thornTithe') ? 1 : 0));
     defender.thorns = 0;
     attacker.hp -= bite;
     events.push({ type: 'thorns', sourceKind: 'thorns', amount: bite });
@@ -1266,6 +1268,13 @@ export function beginTurn(state, side) {
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
   if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
+  // Ossa's Mantle (round 67): +4 shield re-forms at her turn start
+  // (after the reset above) — preview-safe (no badge reads her
+  // future shield), intent-warned, event for sound/log.
+  if (side === state.rival && state.rivalTrait === 'mantle') {
+    side.shield += 4;
+    events.push({ type: 'mantle', sourceKind: 'mantle', amount: 4 });
+  }
   if (side === state.rival && state.rivalTrait === 'smolder') {
     opponentOf(state, side).burn += 1;
     events.push({ type: 'smolder', sourceKind: 'smolder', amount: 1 });
@@ -1331,6 +1340,13 @@ export function beginTurn(state, side) {
     side.energy += 1;
     events.push({ type: 'pale-tithe', sourceKind: 'paleTithe', amount: 1 });
   }
+  // Thorn Tithe (round 67): +1 energy like its kin; the drawback
+  // lives in the thorn-bite calc (dealDamage), preview-safe because
+  // bites are unbadged secondaries.
+  if (side === state.player && hasRelic(side, 'thornTithe')) {
+    side.energy += 1;
+    events.push({ type: 'thorn-tithe', sourceKind: 'thornTithe', amount: 1 });
+  }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
     side.energy += 1;
@@ -1357,7 +1373,9 @@ export function beginTurn(state, side) {
   }
   if (!state.over) {
     discardHand(side);
-    drawCards(side, 4);
+    // Deep Well (round 67): +1 opening draw — badges stay exact
+    // because every preview reads the live hand (Highwater incl.).
+    drawCards(side, 4 + (hasRelic(side, 'deepWell') ? 1 : 0));
     if (side.charge >= 3 && !side.hand.some((held) => held.kind === 'sunfallSigil')) {
       side.hand.push(makeCard('sunfallSigil'));
       events.push({ type: 'sunfall-ready', sourceKind: 'turn-start' });

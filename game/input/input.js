@@ -68,6 +68,9 @@ export function bindDuelControls(handlers) {
       if (handlers.onToggleSpeed) handlers.onToggleSpeed();
     } else if (key === 'o' || key === 'O') {
       if (handlers.onToggleSort) handlers.onToggleSort();
+    } else if (key === 'f' || key === 'F') {
+      // Round 67: F cycles the codex element filter (help open only).
+      if (handlers.onCycleCodexFilter) handlers.onCycleCodexFilter();
     } else if (key === 'k' || key === 'K') {
       // Round 65: K toggles high-contrast mode (class in render.js).
       if (handlers.onToggleContrast) handlers.onToggleContrast();

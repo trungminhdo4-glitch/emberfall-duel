@@ -253,6 +253,24 @@ export const LOOP_BOSSES = [
       'Rhea: "Echoes keep great time. Yours, especially."',
     ],
   },
+  // Eighth loop boss (round 67): the defensive wall of the rotation —
+  // her mantle re-forms at every turn start (+4 shield), so burst
+  // windows and shield answers matter more than steady chip damage.
+  {
+    id: 'ossa',
+    name: 'Ossa',
+    title: 'the Iron Mantle',
+    hp: 40,
+    aggression: 2,
+    trait: 'mantle',
+    blurb: '40 HP · mantle: +4 shield every turn',
+    lines: [
+      'Ossa: "Mountains do not dodge. They endure."',
+      'Ossa: "My mantle rises again. Yours is showing."',
+      'Ossa: "Chip away, little storm. The iron keeps count."',
+      'Ossa: "Every turn I am heavier than your last mistake."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -436,6 +454,12 @@ export function previewIntent(state) {
     return {
       kind: 'tithe',
       text: rivalName + ' tithe — you lose 2 HP!',
+    };
+  }
+  if (state.rivalTrait === 'mantle') {
+    return {
+      kind: 'mantle',
+      text: rivalName + ' mantle — shield 4 each turn!',
     };
   }
   if (state.rivalTrait === 'echo') {

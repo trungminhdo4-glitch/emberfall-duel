@@ -769,7 +769,7 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 7, 'seven loop bosses (Rhea R63)');
+  eq(LOOP_BOSSES.length, 8, 'eight loop bosses (Ossa R67)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss is Maela (roster 8, R56)');
@@ -783,7 +783,7 @@ function previewOf(state, kind) {
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,echo,enrage,hush,mirror,tithe', 'boss traits are bell/crowned/echo/enrage/hush/mirror/tithe');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,echo,enrage,hush,mantle,mirror,tithe', 'boss traits incl. mantle (Ossa R67)');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -1328,7 +1328,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 5, 'five mutators (Pale Tithe R53)');
+  eq(MUTATOR_IDS.length, 6, 'six mutators (Thorn Tithe R67)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1593,7 +1593,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 25, 'ach count 25 (warden-sweep honour R65)');
+  eq(empty.length, 26, 'ach count 26 (ascension-6 honour R67)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1612,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 5, bossWins: 3, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 6, bossWins: 3, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2576,7 +2576,8 @@ function previewOf(state, kind) {
     eq(loopBossForStage(47, 8).id, 'ysolt', 'loop 5 boss is Ysolt');
     eq(loopBossForStage(55, 8).id, 'maren', 'loop 6 boss is Maren (R60)');
     eq(loopBossForStage(63, 8).id, 'rhea', 'loop 7 boss is Rhea (R63)');
-    eq(loopBossForStage(71, 8).id, 'maela', 'loop 8 boss rotates back to Maela');
+    eq(loopBossForStage(71, 8).id, 'ossa', 'loop 8 boss is Ossa (R67)');
+    eq(loopBossForStage(79, 8).id, 'maela', 'loop 9 boss rotates back to Maela');
     eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
     eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
     const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
@@ -2704,7 +2705,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 25, 'twenty-five honours after warden-sweep (R65)');
+    eq(achievementsForCareer({}).length, 26, 'twenty-six honours after ascension-6 (R67)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2945,10 +2946,11 @@ function previewOf(state, kind) {
     eq(asc5Save !== null && asc5Save.ascension === 5, true, 'run-save accepts Ascension 5');
     const asc6Save = JSON.parse(JSON.stringify(asc5Save));
     asc6Save.ascension = 6;
-    eq(deserializeRunSave(asc6Save), null, 'run-save rejects Ascension 6');
+    eq(deserializeRunSave(asc6Save) !== null && deserializeRunSave(asc6Save).ascension === 6, true, 'run-save accepts Ascension 6 (R67)');
     const duelAsc = createDuel(11);
     eq(serializeDuelSave(duelAsc, { ascension: 5 }) !== null, true, 'duel save accepts Ascension 5 meta');
-    eq(serializeDuelSave(duelAsc, { ascension: 6 }), null, 'duel save rejects Ascension 6 meta');
+    eq(serializeDuelSave(duelAsc, { ascension: 6 }) !== null, true, 'duel save accepts Ascension 6 meta (R67)');
+    eq(serializeDuelSave(duelAsc, { ascension: 7 }), null, 'duel save rejects Ascension 7 meta');
     eq(JSON.stringify(normalizeCareer({}).wardenWins), '{}', 'old career saves normalize wardenWins to empty map');
     eq(normalizeCareer({ wardenWins: { fenna: 2, vesper: 3 } }).wardenWins.fenna, 2, 'wardenWins roundtrips valid counts');
     eq(JSON.stringify(normalizeCareer({ wardenWins: { fenna: 'x', vesper: 3, bramble: -2 } }).wardenWins), '{"vesper":3}', 'wardenWins drops malformed entries');
@@ -3325,7 +3327,7 @@ function previewOf(state, kind) {
     eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
-    eq(html65.includes('(9 normal + 5 boss)'), true, 'help relic counts updated (R65)');
+    eq(html65.includes('(10 normal + 5 boss)'), true, 'help relic counts updated (Deep Well R67)');
   }
   // round 66: exhaust pile + Rootcall recycle, duel-save pile,
   // collection reclaim, rival draft exclusion, wiring
@@ -3403,5 +3405,79 @@ function previewOf(state, kind) {
     eq(render66.includes('player.exhaust'), true, 'render deck viewer counts the exhaust pile');
     const html66 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html66.includes('<b>Rootcall:</b>'), true, 'help lists Rootcall');
+  }
+  // round 67: Ossa mantle boss, Ascension 6, Deep Well relic,
+  // Thorn Tithe mutator, codex filter key (F)
+  {
+    eq(loopBossForStage(63, 8).id, 'rhea', 'loop 7 boss still Rhea with 8-boss rotation');
+    eq(LOOP_BOSSES.find((b) => b.id === 'ossa').trait, 'mantle', 'ossa trait is mantle');
+    eq(BOSS_STORY.ossa.intro.length > 20, true, 'ossa story intro substantive');
+    eq(BOSS_STORY.ossa.victory.length > 20, true, 'ossa story victory substantive');
+    const ossaDuel = createDuel(11, { trait: 'mantle' });
+    eq(ossaDuel.rival.shield, 4, 'mantle boss opens with shield 4');
+    const m1 = freshCase();
+    m1.rivalTrait = 'mantle';
+    m1.rival.shield = 9;
+    const mEvents = beginTurn(m1, m1.rival);
+    eq(m1.rival.shield, 4, 'mantle re-forms +4 shield after the turn reset');
+    eq(mEvents.some((e) => e.type === 'mantle' && e.amount === 4), true, 'mantle event carries the amount');
+    eq(previewIntent(m1).kind, 'mantle', 'mantle intent warns about the rising shield');
+    eq(previewIntent(m1).text.includes('shield 4'), true, 'mantle intent states the shield');
+    // Deep Well: opening draw +1 for the holder, preview-safe.
+    const w1 = freshCase();
+    applyRelic(w1.player, 'deepWell');
+    w1.player.hand = [];
+    const wDeck = w1.player.deck.length;
+    beginTurn(w1, w1.player);
+    eq(w1.player.hand.length, 5, 'deepWell opening draw is 5');
+    eq(w1.player.deck.length, wDeck - 5, 'deepWell draw consumed from deck');
+    const w2 = freshCase();
+    w2.player.hand = [];
+    beginTurn(w2, w2.player);
+    eq(w2.player.hand.length, 4, 'without deepWell the opening draw stays 4');
+    // Thorn Tithe: +1 energy for the holder; her thorn bites −1.
+    const tt1 = freshCase();
+    applyRelic(tt1.player, 'thornTithe');
+    const ttEvents = beginTurn(tt1, tt1.player);
+    eq(tt1.player.energy, 4, 'thornTithe grants +1 energy (round 1: 3+1)');
+    eq(ttEvents.some((e) => e.type === 'thorn-tithe'), true, 'thorn-tithe event fires');
+    const tt2 = freshCase();
+    tt2.rival.thorns = 3;
+    const ttCard = makeCard('emberSnap');
+    tt2.player.hand = [ttCard];
+    playCard(tt2, tt2.player, ttCard.uid);
+    eq(tt2.player.hp, 27, 'thorn bite 3 without the tithe');
+    const tt3 = freshCase();
+    tt3.rival.thorns = 3;
+    applyRelic(tt3.rival, 'thornTithe');
+    const tt3Card = makeCard('emberSnap');
+    tt3.player.hand = [tt3Card];
+    playCard(tt3, tt3.player, tt3Card.uid);
+    eq(tt3.player.hp, 28, 'thorn bite 2 with thornTithe on the defender');
+    // Ascension 6 honour from the derived clear level.
+    eq(achievementsForCareer({ bestAscensionClear: 6 }).find((a) => a.id === 'ascension-6').unlocked, true, 'A6 honour unlocked at best clear 6');
+    eq(achievementsForCareer({ bestAscensionClear: 5 }).find((a) => a.id === 'ascension-6').unlocked, false, 'A6 honour locked at best clear 5');
+    // Wiring: mantle event/sound, thorn-tithe event, codex cycle (F),
+    // ossa portrait + intent art, ascension-6 button, new relic/mutator.
+    const main67 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main67.includes("event.type === 'mantle'"), true, 'app narrates the mantle rise');
+    eq(main67.includes("event.type === 'thorn-tithe'"), true, 'app narrates thorn tithe');
+    eq(main67.includes('function cycleCodexFilter'), true, 'app cycles the codex filter');
+    const fx67 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx67.includes("case 'mantle'"), true, 'fx has the mantle sound');
+    const in67 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(in67.includes("key === 'f'"), true, 'input binds F to the codex cycle');
+    const render67 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render67.includes("'ossa'"), true, 'render toggles the ossa portrait class');
+    eq(render67.includes("mantle: ['anchorstone', 'stone']"), true, 'render intent art for mantle');
+    const html67 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html67.includes('id="pv-ossa"'), true, 'ossa portrait variant exists');
+    eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
+    eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
+    eq(html67.includes('Ossa mantle (+4 shield/turn)'), true, 'help lists the ossa boss');
+    eq(html67.includes('(10 normal + 5 boss)'), true, 'help relic counts include Deep Well');
+    const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
+    eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
+    eq(cards67.includes('thornTithe'), true, 'thornTithe mutator defined');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

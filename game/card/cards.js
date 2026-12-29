@@ -1002,6 +1002,23 @@ export const RELIC_LIBRARY = {
     text: 'Ashen Archive and Ash Phoenix deal +2.',
     icon: '<path d="M9 38h28v6H9zM12 27h28v7H12zM15 16h28v7H15z"/><circle cx="24" cy="24" r="4" fill="#ffffff"/>',
   },
+  // Normal-pool relic (round 67): a deeper opening draw — preview-
+  // safe because every badge reads the live hand (beginTurn draws
+  // 4 + this bonus for the holder, rival included).
+  deepWell: {
+    id: 'deepWell',
+    name: 'Deep Well',
+    text: 'Your opening draw each turn is +1 card.',
+    icon: '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#ffffff"/>',
+  },
+  // Sixth loop mutator (round 67): +1 energy like its kin; the bite
+  // drawback is applied in dealDamage (unbadged secondary).
+  thornTithe: {
+    id: 'thornTithe',
+    name: 'Thorn Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your Thorns bite 1 less.',
+    icon: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><path d="M12 10l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
@@ -1010,7 +1027,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe'];
 
 let nextCardUid = 1;
 

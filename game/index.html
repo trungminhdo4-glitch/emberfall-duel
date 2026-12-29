@@ -110,6 +110,13 @@
               <circle cx="37" cy="26" r="9" fill="none" stroke="#5ec8e8" stroke-width="2.5"/>
               <path d="M25 23h4M33 23h4M27 41h10" stroke="#dff4ff" stroke-width="2.2" stroke-linecap="round"/>
             </g>
+            <g class="portrait-variant" id="pv-ossa">
+              <path d="M32 6c10 4 16 12 16 26 0 12-7 20-16 24C23 52 16 44 16 32c0-14 6-22 16-26z" fill="#3d3648"/>
+              <path d="M14 26c6-4 12-4 18 0s12 4 18 0l-2 8c-5 4-11 4-16 0s-11-4-16 0z" fill="#8a7f9e"/>
+              <path d="M16 38c5-3 11-3 16 0s11 3 16 0l-1 6c-5 3-10 3-15 0s-10-3-15 0z" fill="#6b5f85"/>
+              <path d="M32 12l6 8-6 8-6-8z" fill="#cfc4e8"/>
+              <circle cx="26" cy="34" r="2.4" fill="#efe8ff"/><circle cx="38" cy="34" r="2.4" fill="#efe8ff"/>
+            </g>
           </svg>
         </div>
         <div class="duelist-info">
@@ -227,6 +234,7 @@
         <button type="button" class="diff-btn asc-btn" data-asc="3">Cruel<span>rival +12 HP · relic start</span></button>
         <button type="button" class="diff-btn asc-btn" data-asc="4">Brutal<span>rival +16 HP · relic start</span></button>
         <button type="button" class="diff-btn asc-btn" data-asc="5">Severe<span>rival +20 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="6">Dreadful<span>rival +24 HP · relic start</span></button>
       </div>
       <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
       <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
@@ -375,7 +383,7 @@
       <li><b>Delayed:</b> Dawnseed/Dawnward next turn · Banked Spark +1◆ then · Chill/Thorns too.</li>
       <li><b>Echo Sigil:</b> copies your first played card at half damage.</li>
       <li><b>Tithe:</b> heals per self-Burn · Slow Study draws next turn.</li>
-      <li><b>Relics:</b> draft every 2nd round (9 normal + 5 boss). Rival takes one unseen.</li>
+      <li><b>Relics:</b> draft every 2nd round (10 normal + 5 boss). Rival takes one unseen.</li>
       <li><b>Ladder:</b> 7 in order. Deck/foil/relics kept, 60% mend between falls, shop service.</li>
       <li><b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).</li>
       <li><b>Undo</b> (U): take back last play, your turn only.</li>
@@ -383,13 +391,13 @@
       <li><b>Discard</b> (D): 1×/turn swap a card for a draw. Undoable.</li>
       <li><b>Sort</b> (O): draw / cost / element. Keys 1–5 follow display.</li>
       <li><b>Pause</b> (Esc/P): stats + seed. <b>C</b> FX · <b>S</b> sound · <b>T</b> timer · <b>G</b> speed · <b>Y</b> seed · <b>K</b> contrast.</li>
-      <li><b>Detail:</b> right-click / long-press a card. Esc closes.</li>
-      <li><b>Deploy bar:</b> hover a card → cost, preview, sequencing hint.</li>
+      <li><b>Detail:</b> right-click/long-press. Esc closes.</li>
+      <li><b>Deploy:</b> hover → cost/preview/hint.</li>
       <li><b>Drag:</b> drag card to rival/table to play. Drop back = cancel.</li>
       <li><b>Difficulty:</b> Apprentice −4 HP rival · Adept fair · Archon +4 HP.</li>
       <li><b>Ascension:</b> +4 rival HP/level. Keen+ = relic start for you.</li>
-      <li><b>Bosses:</b> Maela enrage (&lt;½ HP: +1◆) · Mirren mirror (+1◆/+2 shield) · Varro crowned (2 relics, first card +1◆) · Kettil bell · Ysolt hush · Maren tithe · Rhea echo. Boss win → relic + mutator.</li>
-      <li><b>Mutators:</b> Glass Table (hits +1, heal ½) · Ember Debt (+1◆, Burn 1) · Iron Tithe (+1◆, shield −2) · Sun Tithe (+1◆, Sun −1) · Pale Tithe (+1◆, shield −1).</li>
+      <li><b>Bosses:</b> Maela enrage · Mirren mirror · Varro crowned · Kettil bell · Ysolt hush · Maren tithe · Rhea echo · Ossa mantle (+4 shield/turn). Boss win → relic + mutator.</li>
+      <li><b>Mutators:</b> Glass Table (hits +1, heal ½) · Ember Debt (+1◆, Burn 1) · Iron Tithe (+1◆, shield −2) · Sun Tithe (+1◆, Sun −1) · Pale Tithe (+1◆, shield −1) · Thorn Tithe (+1◆, bites −1).</li>
       <li><b>Saved run:</b> auto-saves between falls. Title → Continue. Death/new Ladder clears it.</li>
       <li><b>Duel save:</b> auto-saves at your turn start → Title → Resume duel.</li>
     </ul>

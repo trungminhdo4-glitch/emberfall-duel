@@ -144,6 +144,11 @@ export function playSound(kind, element) {
       tone(392, 0.14, 'sine', 0.06, 0, 659);
       tone(784, 0.12, 'triangle', 0.05, 0.1);
       break;
+    case 'mantle':
+      // Ossa (round 67): a low iron clang as the mantle re-forms.
+      tone(196, 0.16, 'square', 0.06, 0, 147);
+      tone(98, 0.22, 'triangle', 0.07, 0.02, 73);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

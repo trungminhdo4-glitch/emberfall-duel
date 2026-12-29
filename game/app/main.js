@@ -629,6 +629,12 @@ function describeBurnTick(side, events) {
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
       continue;
     }
+    if (event.type === 'mantle') {
+      floatOver(els.rivalPortrait, 'MANTLE +4 SHIELD', 'shield');
+      playSound('mantle');
+      addLog(state, rivalName() + "'s mantle rises — +4 shield.", 'rival');
+      continue;
+    }
     if (event.type === 'boss-echo') {
       if (event.hpDamage > 0) floatOver(els.playerPortrait, '-' + event.hpDamage + ' ECHO', 'bad');
       playSound('echo');
@@ -656,6 +662,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'pale-tithe') {
       floatOver(els.playerPortrait, 'PALE TITHE +1 ENERGY', 'shield');
       addLog(state, 'Pale Tithe: +1 energy this turn.', 'player');
+      continue;
+    }
+    if (event.type === 'thorn-tithe') {
+      floatOver(els.playerPortrait, 'THORN TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Thorn Tithe: +1 energy, but your Thorns bite 1 less.', 'player');
       continue;
     }
     if (event.type === 'delayed-weak') {
@@ -1952,6 +1963,7 @@ bindDuelControls({
   onPauseSaveTitle: () => { pauseSaveTitle(); },
   onCopySeedLink: () => { copySeedLink(); },
   onToggleContrast: () => { toggleContrast(); },
+  onCycleCodexFilter: () => { cycleCodexFilter(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {
     ui.paused = false;
@@ -2300,6 +2312,17 @@ function buildElementSpirits() {
 
 // Codex element filter (round 48): hide cells outside the chosen
 // element; 'all' shows everything. Buttons mirror the state.
+// F cycles the same filter from the keyboard (round 67) — only
+// meaningful while the help panel (and its codex) is open.
+const CODEX_FILTERS = ['all', 'flame', 'tide', 'grove', 'stone'];
+function cycleCodexFilter() {
+  if (!els.helpPanel || els.helpPanel.hidden) return;
+  const next = CODEX_FILTERS[(CODEX_FILTERS.indexOf(ui.codexFilter) + 1) % CODEX_FILTERS.length];
+  ui.codexFilter = next;
+  applyCodexFilter();
+  playSound('hover');
+}
+
 function applyCodexFilter() {
   const grid = document.getElementById('codex-grid');
   if (grid) {
