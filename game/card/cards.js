@@ -1172,6 +1172,16 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your opening draw is 1 less.',
     icon: '<path d="M10 10h28M14 6h20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M16 18h16M13 10l11 16 11-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   },
+  // Ninth loop mutator (round 74): +1 energy; the hit tithe sits in
+  // dealDamage after Glass Table and before the Weakness cut
+  // (preview wrapper, NEXT-hit branch and the Slow Ember freeze
+  // mirror the same order).
+  dimTithe: {
+    id: 'dimTithe',
+    name: 'Dim Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your hits deal 1 less.',
+    icon: '<path d="M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 10l28 28" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
@@ -1180,7 +1190,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe'];
 
 let nextCardUid = 1;
 

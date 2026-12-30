@@ -126,6 +126,7 @@
         </div>
         <div class="pile-card"><span>Deck</span><strong id="rival-deck-count">21</strong></div>
       </div>
+      <div id="intent-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
       <div id="intent-box" class="intent intent-strike">
         <span class="intent-kicker" id="intent-kicker">Vesper intends</span>
         <span id="intent-icon" class="intent-icon" aria-hidden="true"></span>
@@ -357,7 +358,7 @@
     <h4 class="help-sub" data-lang-key="helpSpirits">The four table spirits</h4>
     <div id="element-spirits" class="spirits-grid"></div>
     <ul>
-      <li><b>The Rite:</b> 8 Wardens, 8 Sparks. Ladder = all 8 → Emberheart lights. Fenna chills -1 energy.</li>
+      <li><b>The Rite:</b> 8 Wardens, 8 Sparks. Ladder = all 8 → Emberheart lights. Fenna −1◆/turn.</li>
       <li><b>Resonance:</b> +1 opening shield per 3 Sparks (max +3).</li>
       <li><b>Goal:</b> foe HP 0 first. You: 30 HP.</li>
       <li><b>Energy:</b> refills 3→6 each turn. 0-cost = free.</li>
@@ -370,36 +371,36 @@
       <li><b>Advantage:</b> Flame▸Grove▸Stone▸Tide▸Flame = +2 vs her last element.</li>
       <li><b>Spirits:</b> Kindra/Ondine/Brael/Petra show the live element + beats arrow.</li>
       <li><b>Locations:</b> seat shifts each round (banner). Badges already include it.</li>
-      <li><b>Draft:</b> after each round pick 1 of 3 (foil). Rival drafts too.</li>
+      <li><b>Draft:</b> each round pick 1 of 3 (foil). Rival drafts too.</li>
       <li><b>Spark Lance</b> (Q): 3 dmg, 1×/turn.</li>
-      <li><b>Rekindle:</b> last played returns (Sigil → draw). <b>Rootcall:</b> exhausted returns/draws. <b>Rootanchor:</b> retain 2. <b>Ash:</b> +1/exhausted.</li>
+      <li><b>Rekindle:</b> last played returns (Sigil → draw). <b>Rootcall:</b> returns/draws. <b>Rootanchor:</b> retain 2. <b>Ash:</b> +1/exhausted.</li>
       <li><b>Ashen Pact:</b> −3 HP → +2 energy + draw. <b>Wardbreaker</b> strips shield.</li>
       <li><b>Archive:</b> +1/discard (max +6). <b>Ledger</b> relic: +1 per 3 discards.</li>
       <li><b>Cinder Waltz:</b> late (2+ played) = +4 &amp; Burn 2.</li>
-      <li><b>Badges</b> on cards = exact preview numbers. Trust them.</li>
+      <li><b>Badges</b> = exact preview numbers. Trust them.</li>
       <li><b>Thorns:</b> Thornwick/Molten/Briar grow them; hits bite back. Thornbloom/Heartthorn cash them in.</li>
       <li><b>Syphon:</b> steal 2 shield (or draw). <b>Highwater:</b> hit = hand size (max 8).</li>
       <li><b>Witherbloom:</b> hits +1 per foe Burn (max +4).</li>
       <li><b>New verbs:</b> Weakened = next hit −3 · Ember Tithe = self-Burn payoff · Rainbow Prism = +2/element · Ember Cut: discard→hit 3+cost · Reweave: discard→deck top.</li>
       <li><b>Desperate:</b> HP ≤10 empowers Last Ember / Last Tide.</li>
-      <li><b>Delayed:</b> Dawnseed/Dawnward next turn · Banked Spark +1◆ then · Chill/Thorns too.</li>
+      <li><b>Delayed:</b> Dawnseed/Dawnward next turn · Banked Spark +1◆ · Chill/Thorns too.</li>
       <li><b>Echo Sigil:</b> copies your first played card at half damage.</li>
       <li><b>Tithe:</b> heals per self-Burn · Slow Study draws next turn.</li>
       <li><b>Relics:</b> draft every 2nd round (11 normal + 7 boss). Rival takes one unseen.</li>
-      <li><b>Ladder:</b> 7 in order. Deck/foil/relics kept, 60% mend between falls, shop service.</li>
+      <li><b>Ladder:</b> 8 in order. Deck/foil/relics kept, 60% mend between falls.</li>
       <li><b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).</li>
       <li><b>Undo</b> (U): take back last play.</li>
       <li><b>Mulligan:</b> 1×/duel, mark ≤2 → redraw.</li>
       <li><b>Discard</b> (D): 1×/turn swap a card for a draw. Undoable.</li>
       <li><b>Sort</b> (O): draw/cost/element.</li>
-      <li><b>Pause</b> (Esc/P): stats + seed. <b>C</b> FX · <b>S</b> sound · <b>T</b> timer · <b>G</b> speed · <b>Y</b> seed · <b>K</b> contrast.</li>
+      <li><b>Pause</b> (Esc/P): stats + seed. <b>C</b> FX · <b>S</b> sound · <b>T</b> timer · <b>G</b> speed · <b>Y</b> seed · <b>K</b> contrast · <b>V</b> intent.</li>
       <li><b>Detail:</b> right-click/long-press. Esc closes.</li>
       <li><b>Deploy:</b> hover → cost/preview/hint.</li>
       <li><b>Drag:</b> drag card to rival/table to play. Drop back = cancel.</li>
       <li><b>Difficulty:</b> Apprentice −4 HP rival · Adept fair · Archon +4 HP.</li>
       <li><b>Ascension:</b> +4 rival HP/level. Keen+ = relic start for you.</li>
       <li><b>Bosses:</b> Maela enrage · Mirren mirror · Varro crowned · Kettil bell · Ysolt hush · Maren tithe · Rhea echo · Ossa mantle (+4 shield/turn). Boss win → relic + mutator.</li>
-      <li><b>Mutators:</b> Glass Table (hits +1, heal ½) · Ember Debt (+1◆, Burn 1) · Iron Tithe (+1◆, shield −2) · Sun Tithe (+1◆, Sun −1) · Pale Tithe (+1◆, shield −1) · Thorn Tithe (+1◆, bites −1) · Mend Tithe (+1◆, heals −1).</li>
+      <li><b>Mutators:</b> Glass Table (hits +1, heal ½) · Ember Debt (+1◆, Burn 1) · Iron Tithe (+1◆, shield −2) · Sun Tithe (+1◆, Sun −1) · Pale Tithe (+1◆, shield −1) · Thorn Tithe (+1◆, bites −1) · Mend Tithe (+1◆, heals −1) · Dim Tithe (+1◆, hits −1).</li>
       <li><b>Saved run:</b> auto-saves between falls. Title → Continue. Death/new Ladder clears it.</li>
       <li><b>Duel save:</b> auto-saves at your turn start → Title → Resume duel.</li>
     </ul>

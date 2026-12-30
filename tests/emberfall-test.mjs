@@ -1,6 +1,7 @@
 import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, seedForFall, useHeroPower } from '../game/engine/engine.js';
 import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
+import { intentAnnouncementText } from '../game/render/render.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
@@ -8,7 +9,7 @@ import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayed
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
-import { LANG_STRINGS } from '../game/app/i18n.js';
+import { HELP_STRINGS, LANG_STRINGS } from '../game/app/i18n.js';
 let assertions = 0;
 function eq(actual, expected, label) {
   assertions++;
@@ -1329,7 +1330,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 8, 'eight mutators (Iron Discard R71)');
+  eq(MUTATOR_IDS.length, 9, 'nine mutators (Dim Tithe R74)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -3991,5 +3992,65 @@ function previewOf(state, kind) {
     const main73 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
     eq(main73.includes('renderEndOverlay(els, state, challengeSeed)'), true, 'app passes the challenge seed to the end screen');
     eq(main73.includes('loopBossMarksLine(career.bossWinsById)'), true, 'app shows gauntlet marks in the career line');
+  }
+  // round 74: Dim Tithe mutator, DE help body seam, aria-live intent
+  {
+    // Dim Tithe: hits -1 after Glass, before Weakness (preview=play).
+    const dt1 = freshCase();
+    applyRelic(dt1.player, 'dimTithe');
+    eq(previewOf(dt1, 'emberSnap').amount, 2, 'dimTithe preview emberSnap 3-1=2');
+    eq(actualDamage(dt1, 'emberSnap'), 2, 'dimTithe actual == preview');
+    const dt2 = freshCase();
+    applyRelic(dt2.player, 'dimTithe');
+    applyRelic(dt2.player, 'glassTable');
+    eq(previewOf(dt2, 'emberSnap').amount, 3, 'dimTithe+glass preview 3+1-1=3');
+    eq(actualDamage(dt2, 'emberSnap'), 3, 'dimTithe+glass actual == preview');
+    const dt3 = freshCase();
+    applyRelic(dt3.player, 'dimTithe');
+    dt3.player.weak = 1;
+    eq(previewOf(dt3, 'emberSnap').amount, 0, 'dimTithe then weakness floors at 0 (3-1-3)');
+    const dt4 = freshCase();
+    applyRelic(dt4.player, 'dimTithe');
+    eq(previewOf(dt4, 'slowEmber').amount, 5, 'dimTithe NEXT preview slowEmber 6-1=5');
+    const dt4Card = makeCard('slowEmber');
+    dt4.player.hand = [dt4Card];
+    playCard(dt4, dt4.player, dt4Card.uid);
+    eq(dt4.player.pendingNext[0].amount, 5, 'dimTithe frozen NEXT amount == preview');
+    const dt5 = freshCase();
+    applyRelic(dt5.player, 'dimTithe');
+    dt5.player.hand = [];
+    const dtEvents = beginTurn(dt5, dt5.player);
+    eq(dt5.player.energy, 4, 'dimTithe grants +1 energy at turn start');
+    eq(dtEvents.some((e) => e.type === 'dim-tithe'), true, 'dim-tithe event fires');
+    eq(previewOf(freshCase(), 'emberSnap').amount, 3, 'emberSnap unaffected without dimTithe');
+    // Help body seam: parity + HTML line count + render wiring.
+    eq(HELP_STRINGS.en.length, HELP_STRINGS.de.length, 'help en/de parity');
+    eq(HELP_STRINGS.en.every((s) => typeof s === 'string' && s.length > 0), true, 'help en lines non-empty');
+    eq(HELP_STRINGS.de.every((s) => typeof s === 'string' && s.length > 0), true, 'help de lines non-empty');
+    const html74 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    const ul74 = html74.slice(html74.indexOf('<div id="element-spirits"'), html74.indexOf('</ul>', html74.indexOf('<div id="element-spirits"')));
+    const liCount74 = ul74.split('<li>').length - 1;
+    eq(liCount74, 45, 'help panel has 45 lines');
+    eq(HELP_STRINGS.en.length, liCount74, 'help arrays match the HTML line count');
+    eq(HELP_STRINGS.en[0].includes('The Rite'), true, 'help en[0] mirrors the static fallback');
+    eq(HELP_STRINGS.de[0].includes('Der Ritus'), true, 'help de[0] is German');
+    eq(HELP_STRINGS.de.some((s) => s.includes('Dim Tithe')), true, 'help de lists Dim Tithe');
+    eq(html74.includes('id="intent-live"'), true, 'aria-live intent region exists');
+    eq(html74.includes('aria-live="polite"'), true, 'intent region is polite live');
+    eq(html74.includes('Dim Tithe (+1◆, hits −1)'), true, 'help lists Dim Tithe');
+    const render74 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render74.includes('#help-panel ul li'), true, 'render swaps help lines by index');
+    eq(render74.includes("intentLive: byId('intent-live')"), true, 'render caches the live region');
+    eq(render74.includes('function intentAnnouncementText'), true, 'render builds the announcement text');
+    eq(render74.includes('previewIntent(state)'), true, 'announcement reads the same intent source');
+    const input74 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input74.includes("key === 'v'"), true, 'input binds V to the intent announcement');
+    eq(input74.includes('onAnnounceIntent'), true, 'input forwards the announce handler');
+    const main74 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main74.includes('HELP_STRINGS'), true, 'app passes HELP_STRINGS to applyLanguage');
+    eq(main74.includes("event.type === 'dim-tithe'"), true, 'app narrates Dim Tithe');
+    eq(main74.includes('onAnnounceIntent'), true, 'app handles the V announcement');
+    eq(intentAnnouncementText(freshCase()).includes('intends:'), true, 'announcement names the intent');
+    eq(intentAnnouncementText(null), '', 'announcement empty without state');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

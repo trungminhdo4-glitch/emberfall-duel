@@ -5,7 +5,7 @@
 
 import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from '../card/cards.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from '../engine/engine.js';
-import { RIVAL_PERSONAS, deploymentHint, isEliteStage } from '../rival/rival.js';
+import { RIVAL_PERSONAS, deploymentHint, isEliteStage, previewIntent } from '../rival/rival.js';
 
 // Render caches: rebuilding a hand every refresh replays its deal-in
 // animation and flickers the table. Each zone rebuilds only when the
@@ -91,16 +91,35 @@ export function applyContrastMode(on) {
 // i18n.js) to every element carrying data-lang-key. Only static
 // chrome is keyed — dynamic texts (daily rival name, timers) and
 // all game-data strings stay untouched by design.
-export function applyLanguage(lang, strings) {
+export function applyLanguage(lang, strings, helpStrings) {
   const dict = (strings && strings[lang]) || (strings && strings.en) || {};
   try {
     document.querySelectorAll('[data-lang-key]').forEach((el) => {
       const value = dict[el.getAttribute('data-lang-key')];
       if (typeof value === 'string') el.innerHTML = value;
     });
+    // Help body (round 74): the <ul> lines carry no per-line keys —
+    // the HTML attribute budget cannot afford 45 more at <4200 raw
+    // chars — so the lines swap by index from HELP_STRINGS (same
+    // order as the static EN fallback in index.html).
+    const lines = helpStrings && (helpStrings[lang] || helpStrings.en);
+    if (Array.isArray(lines)) {
+      document.querySelectorAll('#help-panel ul li').forEach((el, i) => {
+        if (typeof lines[i] === 'string') el.innerHTML = lines[i];
+      });
+    }
   } catch {
     // non-DOM contexts (tests) simply skip
   }
+}
+
+// Intent announcement (round 74): the plain-text read of the rival
+// intent for the aria-live region — same previewIntent source the
+// visible banner uses, so ears and eyes hear the same threat.
+export function intentAnnouncementText(state) {
+  if (!state) return '';
+  const intent = previewIntent(state);
+  return intent ? (state.rivalName || 'Vesper') + ' intends: ' + intent.text : '';
 }
 
 // Turn timer clock face (main.js owns the countdown; this only formats).
@@ -163,6 +182,7 @@ export function cacheElements() {
     chainMeter: byId('chain-meter'),
     intentBox: byId('intent-box'),
     intentText: byId('intent-text'),
+    intentLive: byId('intent-live'),
     endTurnBtn: byId('end-turn-btn'),
     titleScreen: byId('title-screen'),
     endScreen: byId('end-screen'),
@@ -619,6 +639,8 @@ export function renderAll(els, state, ui) {
   if (intentKey !== lastIntentKey) {
     if (ui.intent) {
       els.intentText.textContent = ui.intent.text;
+      // aria-live mirror (round 74): polite announcement on change.
+      if (els.intentLive) els.intentLive.textContent = (state.rivalName || 'Vesper') + ' intends: ' + ui.intent.text;
       els.intentBox.className = 'intent intent-' + ui.intent.kind;
       els.intentBox.style.display = '';
       if (els.intentIcon) {

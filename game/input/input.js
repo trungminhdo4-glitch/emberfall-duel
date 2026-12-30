@@ -78,6 +78,9 @@ export function bindDuelControls(handlers) {
     } else if (key === 'k' || key === 'K') {
       // Round 65: K toggles high-contrast mode (class in render.js).
       if (handlers.onToggleContrast) handlers.onToggleContrast();
+    } else if (key === 'v' || key === 'V') {
+      // Round 74: V re-announces the rival intent (aria-live region).
+      if (handlers.onAnnounceIntent) handlers.onAnnounceIntent();
     } else if (key === 'y' || key === 'Y') {
       // Round 64: Y copies the challenge-seed link for this duel.
       if (handlers.onCopySeedLink) handlers.onCopySeedLink();

@@ -27,8 +27,8 @@ import {
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
-import { applyContrastMode, applyLanguage, cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
-import { LANG_STRINGS } from './i18n.js';
+import { applyContrastMode, applyLanguage, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { HELP_STRINGS, LANG_STRINGS } from './i18n.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
   burstAt,
@@ -154,7 +154,7 @@ function paintLangButton() {
   els.langBtn.textContent = ui.lang === 'de' ? 'EN' : 'DE';
   els.langBtn.setAttribute('aria-label', ui.lang === 'de' ? 'Switch language to English' : 'Switch language to Deutsch');
 }
-applyLanguage(ui.lang, LANG_STRINGS);
+applyLanguage(ui.lang, LANG_STRINGS, HELP_STRINGS);
 paintLangButton();
 
 function toggleLanguage() {
@@ -164,10 +164,20 @@ function toggleLanguage() {
   } catch {
     // storage unavailable: the language lasts for this page only
   }
-  applyLanguage(ui.lang, LANG_STRINGS);
+  applyLanguage(ui.lang, LANG_STRINGS, HELP_STRINGS);
   paintLangButton();
   playSound('hover');
   refresh();
+}
+
+// Re-announce the rival intent (round 74, V key): clear first so an
+// unchanged intent still re-reads aloud; the live region also mirrors
+// every intent change in renderAll.
+function announceIntent() {
+  if (!els.intentLive || !state) return;
+  const text = intentAnnouncementText(state);
+  els.intentLive.textContent = '';
+  setTimeout(() => { els.intentLive.textContent = text; }, 30);
 }
 
 function toggleContrast() {
@@ -714,6 +724,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'iron-discard') {
       floatOver(els.playerPortrait, 'IRON DISCARD +1 ENERGY', 'shield');
       addLog(state, 'Iron Discard: +1 energy, but your opening draw is 1 less.', 'player');
+      continue;
+    }
+    if (event.type === 'dim-tithe') {
+      floatOver(els.playerPortrait, 'DIM TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Dim Tithe: +1 energy, but your hits deal 1 less.', 'player');
       continue;
     }
     if (event.type === 'mend-tithe') {
@@ -2021,6 +2036,7 @@ bindDuelControls({
   onCopySeedLink: () => { copySeedLink(); },
   onToggleContrast: () => { toggleContrast(); },
   onToggleLang: () => { toggleLanguage(); },
+  onAnnounceIntent: () => { announceIntent(); },
   onCycleCodexFilter: () => { cycleCodexFilter(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {

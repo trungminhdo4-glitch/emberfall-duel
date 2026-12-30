@@ -147,6 +147,15 @@ body {
 .pile-card span { display: block; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
 .pile-card strong { font-size: 18px; }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* ---------- intent banner ---------- */
 .intent {
   display: flex;

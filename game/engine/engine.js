@@ -461,6 +461,8 @@ export function previewCardImpact(state, side, card, discardCard) {
   // counts >=1 prior card for the same >=2 threshold.
   if (isHit && card.element === 'flame' && locKind === 'ashen-court' && side.ctx.played.length >= 1) amount += 1;
   if (isHit && hasRelic(side, 'glassTable')) amount += 1;
+  // Dim Tithe (round 74): after Glass, before the Weakness cut.
+  if (isHit && hasRelic(side, 'dimTithe')) amount = Math.max(0, amount - 1);
   if (isHit && side.weak > 0) amount = Math.max(0, amount - 3);
   // Order mirrors gainShield (round 43): stoneHeart is included in
   // base, then Rune Circle +1, Iron Tithe -2, upgrade ◆ +1 LAST.
@@ -489,6 +491,7 @@ export function previewCardImpact(state, side, card, discardCard) {
     if (card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
     if (card.element === 'flame' && locKind === 'ashen-court' && side.ctx.played.length >= 1) amount += 1;
     if (hasRelic(side, 'glassTable')) amount += 1;
+    if (hasRelic(side, 'dimTithe')) amount = Math.max(0, amount - 1);
     if (side.weak > 0) amount = Math.max(0, amount - 3);
   }
   if (base.label === 'NEXT' && HEAL_UPGRADEABLE_SET.has(card.kind)) {
@@ -530,6 +533,8 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (state && state.location && state.location.kind === 'ashen-court' && sourceElement === 'flame' && attacker.ctx.played.length >= 2) amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
+  // Dim Tithe (round 74): +hit tax after Glass, before Weakness.
+  if (hasRelic(attacker, 'dimTithe')) amount = Math.max(0, amount - 1);
   // Weakened next hit (round 38): spent on the first damaging hit the
   // weakened side deals, even if the cut swallows it whole.
   if (attacker.weak > 0 && amount > 0) {
@@ -1128,6 +1133,7 @@ export function playCard(state, side, cardUid, discardUid) {
       if (atLocationOf(state, 'cinder-stage')) amount += 1;
       if (atLocationOf(state, 'ashen-court') && side.ctx.played.length >= 2) amount += 1;
       if (hasRelic(side, 'glassTable')) amount += 1;
+      if (hasRelic(side, 'dimTithe')) amount = Math.max(0, amount - 1);
       if (side.weak > 0 && amount > 0) {
         const cut = Math.min(3, amount);
         amount -= cut;
@@ -1481,6 +1487,11 @@ export function beginTurn(state, side) {
   if (side === state.player && hasRelic(side, 'ironDiscard')) {
     side.energy += 1;
     events.push({ type: 'iron-discard', sourceKind: 'ironDiscard', amount: 1 });
+  }
+  // Dim Tithe (round 74): +1 energy; the hit cut lives in dealDamage.
+  if (side === state.player && hasRelic(side, 'dimTithe')) {
+    side.energy += 1;
+    events.push({ type: 'dim-tithe', sourceKind: 'dimTithe', amount: 1 });
   }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
