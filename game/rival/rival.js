@@ -271,6 +271,25 @@ export const LOOP_BOSSES = [
       'Ossa: "Every turn I am heavier than your last mistake."',
     ],
   },
+  // Ninth loop boss (round 77): the undertow keeper — at her turn
+  // start up to 3 of your standing shield drains across to her.
+  // Preview-safe like Hush (no badge reads future shield), intent
+  // warns with the live drain amount.
+  {
+    id: 'sef',
+    name: 'Sef',
+    title: 'the Undertow Keeper',
+    hp: 36,
+    aggression: 3,
+    trait: 'drainward',
+    blurb: '36 HP · drainward: your shield feeds her (3/turn)',
+    lines: [
+      'Sef: "Everything you raise, the tide takes its share."',
+      'Sef: "Your shield looks warmer over here."',
+      'Sef: "I keep what the undertow brings me."',
+      'Sef: "Brace all you like. I collect in threes."',
+    ],
+  },
 ];
 
 // The boss closing a Gauntlet loop, or null on non-boss stages. Loop
@@ -460,6 +479,12 @@ export function previewIntent(state) {
     return {
       kind: 'mantle',
       text: rivalName + ' mantle — shield 4 each turn!',
+    };
+  }
+  if (state.rivalTrait === 'drainward' && player.shield > 0) {
+    return {
+      kind: 'drainward',
+      text: rivalName + ' drains — your ' + Math.min(3, player.shield) + ' shield feeds her!',
     };
   }
   if (state.rivalTrait === 'echo') {
@@ -664,8 +689,8 @@ function scoreRivalCard(state, card) {
     case 'rampart':
       // Round 76: shield scaler — cash it behind a real wall.
       return previewAmount >= 6 ? 18 : 9;
-    // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge have no
-    // rival branch: the rival draft excludes all seven (player-only
+    // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge/undertow have no
+    // rival branch: the rival draft excludes all eight (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
     default:
       return 5;
@@ -868,6 +893,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'dredge') {
     return card.name + ' - oldest discard returns to hand (else draw).';
+  }
+  if (card.kind === 'undertow') {
+    return card.name + ' - top card sinks; draw the next one.';
   }
   if (card.kind === 'galebreaker') {
     const foe = opponentOf(state, side);

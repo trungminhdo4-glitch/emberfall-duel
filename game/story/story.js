@@ -76,6 +76,10 @@ export const BOSS_STORY = {
     intro: 'Ossa wears the mountain. Every turn her mantle rises anew.',
     victory: 'The mantle cracks. Ossa bows to the road.',
   },
+  sef: {
+    intro: 'Sef keeps the undertow. Your shield braces her instead.',
+    victory: 'The undertow slackens. Sef bows to still water.',
+  },
 };
 
 function rosterLength(rosterLength) {
@@ -166,6 +170,8 @@ export function eliteStageLine(stage, len) {
 // dressing over the same derived number, no new stored field.
 export function levelTitle(level) {
   const lvl = Number.isFinite(level) ? Math.floor(level) : 1;
+  if (lvl >= 20) return 'Emberheart Saint';
+  if (lvl >= 15) return 'Ember Saint';
   if (lvl >= 10) return 'Emberheart Keeper';
   if (lvl >= 7) return 'Ashen Warden';
   if (lvl >= 4) return 'Flame Keeper';
@@ -199,6 +205,11 @@ export function loopBossMarksLine(bossWinsById) {
 
 // Dredge line (round 75): the oldest discard card hauled back to
 // hand by name — log-only, like the Reweave line.
+// Undertow line (round 77): the deck top sank — fixed log line.
+export function undertowLine() {
+  return 'Undertow sinks the top card — draw 1.';
+}
+
 export function dredgeLine(cardName) {
   return cardName ? 'Dredge hauls ' + cardName + ' from the deep discard.' : '';
 }

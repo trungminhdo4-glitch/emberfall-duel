@@ -948,6 +948,20 @@ export function playCard(state, side, cardUid, discardUid) {
       }
       break;
     }
+    case 'undertow': {
+      // Round 77: the deck top sinks to the bottom (drawCards pops
+      // the end), then 1 draws — the card under it. Empty deck:
+      // the draw reshuffles the discard as usual. No badge.
+      let sank = false;
+      if (side.deck.length > 0) {
+        side.deck.unshift(side.deck.pop());
+        sank = true;
+      }
+      const drawn = drawCards(side, 1);
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      if (sank) events.push({ type: 'undertow', sourceKind: card.kind, amount: 1 });
+      break;
+    }
     case 'dredge': {
       // Round 75: the OLDEST discard card except this one (it sits
       // newest on the pile) returns to hand; else draw 1 (Reweave
@@ -1351,7 +1365,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1439,6 +1453,18 @@ export function beginTurn(state, side) {
   if (side === state.rival && state.rivalTrait === 'mantle') {
     side.shield += 4;
     events.push({ type: 'mantle', sourceKind: 'mantle', amount: 4 });
+  }
+  // Sef's Drainward (round 77): up to 3 of your standing shield
+  // drains across to her at her turn start — preview-safe like
+  // Hush (no badge reads future shield), intent-warned.
+  if (side === state.rival && state.rivalTrait === 'drainward') {
+    const foe = opponentOf(state, side);
+    const drained = Math.min(3, foe.shield);
+    if (drained > 0) {
+      foe.shield -= drained;
+      side.shield += drained;
+      events.push({ type: 'drainward', sourceKind: 'drainward', amount: drained });
+    }
   }
   if (side === state.rival && state.rivalTrait === 'smolder') {
     opponentOf(state, side).burn += 1;

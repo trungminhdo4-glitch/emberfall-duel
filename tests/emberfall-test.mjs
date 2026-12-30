@@ -5,7 +5,7 @@ import { badgeSymbol, cardHtml, intentAnnouncementText } from '../game/render/re
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -771,7 +771,7 @@ function previewOf(state, kind) {
 
 // loop bosses rotation + identity (R33)
 {
-  eq(LOOP_BOSSES.length, 8, 'eight loop bosses (Ossa R67)');
+  eq(LOOP_BOSSES.length, 9, 'nine loop bosses (Sef R77)');
   eq(loopBossForStage(6, 7), null, 'ladder finale stage 6 is not a loop boss');
   eq(loopBossForStage(7, 7), null, 'stage 7 opens gauntlet, not boss');
   eq(loopBossForStage(15, 8).id, 'maela', 'loop 1 boss is Maela (roster 8, R56)');
@@ -785,7 +785,7 @@ function previewOf(state, kind) {
     eq(typeof boss.trait, 'string', 'boss trait named ' + boss.id);
     eq(boss.hp > 0, true, 'boss hp positive ' + boss.id);
   }
-  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,echo,enrage,hush,mantle,mirror,tithe', 'boss traits incl. mantle (Ossa R67)');
+  eq(LOOP_BOSSES.map((b)=>b.trait).sort().join(','), 'bell,crowned,drainward,echo,enrage,hush,mantle,mirror,tithe', 'boss traits incl. mantle (Ossa R67)');
 }
 // enrage trait: inactive above half, active at/below half (+1 energy)
 {
@@ -1595,7 +1595,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 34, 'ach count 34 (wins-50 honour R76)');
+  eq(empty.length, 35, 'ach count 35 (level-20 honour R77)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1614,7 +1614,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 100, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2579,7 +2579,7 @@ function previewOf(state, kind) {
     eq(loopBossForStage(55, 8).id, 'maren', 'loop 6 boss is Maren (R60)');
     eq(loopBossForStage(63, 8).id, 'rhea', 'loop 7 boss is Rhea (R63)');
     eq(loopBossForStage(71, 8).id, 'ossa', 'loop 8 boss is Ossa (R67)');
-    eq(loopBossForStage(79, 8).id, 'maela', 'loop 9 boss rotates back to Maela');
+    eq(loopBossForStage(87, 8).id, 'maela', 'loop 10 boss rotates back to Maela (nine bosses R77)');
     eq(BOSS_STORY.ysolt.intro.length > 20, true, 'ysolt story intro substantive');
     eq(BOSS_STORY.ysolt.victory.length > 20, true, 'ysolt story victory substantive');
     const hs = createDuel(11, { trait: 'hush', personaId: 'ysolt', rivalName: 'Ysolt' });
@@ -2707,7 +2707,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 34, 'thirty-four honours after wins-50 (R76)');
+    eq(achievementsForCareer({}).length, 35, 'thirty-five honours after level-20 (R77)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3477,7 +3477,7 @@ function previewOf(state, kind) {
     eq(html67.includes('id="pv-ossa"'), true, 'ossa portrait variant exists');
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
-    eq(html67.includes('Ossa mantle (+4 shield/turn)'), true, 'help lists the ossa boss');
+    eq(html67.includes('Ossa mantle (+4/Rd)'), true, 'help lists the ossa boss (compressed R77)');
     eq(html67.includes('(11 normal + 8 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
@@ -3978,7 +3978,7 @@ function previewOf(state, kind) {
     const sweep7 = { ...sweep8 }; delete sweep7.ossa;
     eq(achievementsForCareer({ bossWinsById: sweep7 }).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep honour locked at 7 bosses');
     eq(achievementsForCareer({}).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep locked on an old save');
-    eq(loopBossMarksLine({ maela: 1, mirren: 2 }).includes('2/8'), true, 'loopBossMarksLine counts distinct bosses');
+    eq(loopBossMarksLine({ maela: 1, mirren: 2 }).includes('2/9'), true, 'loopBossMarksLine counts distinct bosses (nine R77)');
     eq(loopBossMarksLine({}), '', 'loopBossMarksLine empty without marks');
     eq(loopBossMarksLine(null), '', 'loopBossMarksLine empty without a map');
     // Hints + wiring + end-seed row.
@@ -4221,5 +4221,83 @@ function previewOf(state, kind) {
     const html76 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html76.includes('Rampart: +1/2 shield'), true, 'help lists Rampart');
     eq(html76.includes('<b>B</b> text'), true, 'help lists the B text key');
+  }
+  // round 77: Sef drainward boss, Undertow verb, level titles, wheel
+  {
+    const sef = LOOP_BOSSES.find((b) => b.id === 'sef');
+    eq(sef !== undefined && sef.trait === 'drainward' && sef.hp === 36, true, 'sef is the ninth loop boss');
+    eq(loopBossForStage(79, 8).id, 'sef', 'loop 9 boss is Sef (stage 79)');
+    eq(loopBossForStage(71, 8).id, 'ossa', 'loop 8 boss stays Ossa with nine bosses');
+    eq(bossChapterForStage(79, 8).bossId, 'sef', 'sef chapter opens at stage 79');
+    // Drainward: up to 3 player shield feeds the rival at her start.
+    const dw1 = createDuel(3, { rivalName: 'Sef', personaId: 'sef', trait: 'drainward', rivalHp: 36 });
+    dw1.player.shield = 5;
+    dw1.rival.shield = 0;
+    const dwEvents = beginTurn(dw1, dw1.rival);
+    eq(dw1.player.shield, 2, 'drainward drains 3 of 5 player shield');
+    eq(dw1.rival.shield, 3, 'drainward feeds the rival guard');
+    eq(dwEvents.some((e) => e.type === 'drainward' && e.amount === 3), true, 'drainward event fires with the amount');
+    const dw2 = createDuel(3, { rivalName: 'Sef', personaId: 'sef', trait: 'drainward', rivalHp: 36 });
+    dw2.player.shield = 0;
+    const dw2Events = beginTurn(dw2, dw2.rival);
+    eq(dw2Events.some((e) => e.type === 'drainward'), false, 'drainward idle without player shield');
+    const dwIntent = previewIntent(dw1);
+    dw1.player.shield = 2;
+    eq(previewIntent(dw1).kind, 'drainward', 'intent warns about the drain');
+    eq(previewIntent(dw1).text.includes('drains'), true, 'drainward intent text');
+    eq(previewIntent(dw1).text.length <= 44, true, 'drainward intent text short');
+    // Undertow: deck top sinks, next card draws.
+    const ut1 = freshCase();
+    const utA = makeCard('emberSnap');
+    const utB = makeCard('stoneGuard');
+    const utC = makeCard('tideMend');
+    ut1.player.deck = [utA, utB, utC];
+    const utCard = makeCard('undertow');
+    ut1.player.hand = [utCard];
+    const utRes = playCard(ut1, ut1.player, utCard.uid);
+    eq(utRes.ok, true, 'undertow plays');
+    eq(ut1.player.hand.some((c) => c.uid === utB.uid), true, 'undertow draws the card under the top');
+    eq(ut1.player.deck[0].uid, utC.uid, 'the sunk top card rests at the deck bottom');
+    eq(utRes.events.some((e) => e.type === 'undertow'), true, 'undertow event fires');
+    const ut2 = freshCase();
+    eq(previewOf(ut2, 'undertow'), null, 'undertow preview null (never guesses)');
+    const ut3 = freshCase();
+    ut3.player.deck = [];
+    const utD = makeCard('emberSnap');
+    ut3.player.discard = [utD];
+    const ut3Card = makeCard('undertow');
+    ut3.player.hand = [ut3Card];
+    playCard(ut3, ut3.player, ut3Card.uid);
+    eq(ut3.player.hand.some((c) => c.uid === utD.uid), true, 'undertow on empty deck draws via reshuffle');
+    let sawUndertow = false;
+    for (let seed = 1; seed <= 120 && !sawUndertow; seed++) {
+      if (draftChoices(createDuel(seed * 29 + 13)).includes('undertow')) sawUndertow = true;
+    }
+    eq(sawUndertow, true, 'undertow appears in the player draft pool');
+    eq(typeof CARD_ART.undertow === 'string' && CARD_ART.undertow.length > 10, true, 'undertow has card art');
+    eq(undertowLine().includes('Undertow'), true, 'undertowLine narrates the sink');
+    const hint77 = freshCase();
+    eq(deploymentHint(hint77, hint77.player, makeCard('undertow')).includes('sinks'), true, 'undertow deployment hint');
+    const main77 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main77.includes("'undertow']"), true, 'app excludes undertow from the rival draft');
+    eq(main77.includes("case 'undertow'"), true, 'app narrates the undertow');
+    eq(main77.includes("event.type === 'drainward'"), true, 'app narrates the drainward');
+    eq(main77.includes('cycleHoverCard(dir)'), true, 'app cycles hover on wheel');
+    const fx77 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx77.includes("case 'drainward'") && fx77.includes("case 'undertow'"), true, 'fx has drainward and undertow sounds');
+    const render77 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render77.includes("drainward: ['syphon', 'stone']"), true, 'render intent glyph for drainward');
+    const input77 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input77.includes("'wheel'"), true, 'input binds the mouse wheel on the hand');
+    eq(input77.includes('onWheelDir'), true, 'input forwards the wheel direction');
+    // Level titles + honour.
+    eq(levelTitle(14), 'Emberheart Keeper', 'level 14 title unchanged');
+    eq(levelTitle(15), 'Ember Saint', 'level 15 title');
+    eq(levelTitle(20), 'Emberheart Saint', 'level 20 title');
+    eq(levelTitle(99), 'Emberheart Saint', 'level 99 title caps at saint');
+    eq(achievementsForCareer({ wins: 95 }).find((a) => a.id === 'level-20').unlocked, true, 'level-20 honour at 95 wins');
+    eq(achievementsForCareer({ wins: 90 }).find((a) => a.id === 'level-20').unlocked, false, 'level-20 honour locked at level 19');
+    const html77 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html77.includes('Sef drainward'), true, 'help lists Sef');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

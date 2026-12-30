@@ -758,6 +758,17 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Hit 2 +1 per 2 shield (max +6).',
   },
+  // Scry-lite verb (round 77): draft-only — the rival draft
+  // excludes it (main.js), so no rival scoring. The deck top sinks
+  // to the bottom, then 1 draws (the card under it): deck order
+  // rides the duel save already, so no new save field. No badge.
+  undertow: {
+    kind: 'undertow',
+    name: 'Undertow',
+    element: 'tide',
+    cost: 1,
+    text: 'Top card sinks to deck bottom. Draw 1.',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -868,6 +879,7 @@ export const CARD_ART = {
   soulCairn: '<circle cx="24" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 42h24M15 34h18M18 26h12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   dredge: '<path d="M8 12h32M14 12v14a10 10 0 0 0 20 0V12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 36h12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   rampart: '<path d="M6 40h36M10 40V22l3-5 3 5v18M20 40V22l3-5 3 5v18M30 40V22l3-5 3 5v18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+  undertow: '<path d="M14 8a16 16 0 1 1-5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M6 12l2 10 10-4z"/><path d="M20 40h18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {

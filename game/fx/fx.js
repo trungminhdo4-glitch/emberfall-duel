@@ -165,6 +165,14 @@ export function playSound(kind, element) {
       tone(330, 0.18, 'triangle', 0.06, 0, 196);
       tone(523, 0.12, 'sine', 0.05, 0.12);
       break;
+    case 'drainward':
+      // Sef (round 77): a sucking downward sweep as shield drains.
+      tone(523, 0.22, 'sine', 0.06, 0, 175);
+      break;
+    case 'undertow':
+      // Undertow card (round 77): a falling glide as the top sinks.
+      tone(659, 0.2, 'triangle', 0.06, 0, 220);
+      break;
     case 'rampart':
       // Rampart (round 76): a low stone clang as the wall pays out.
       tone(147, 0.2, 'square', 0.06, 0, 98);

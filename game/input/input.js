@@ -102,11 +102,18 @@ export function bindDuelControls(handlers) {
   });
 }
 
-export function bindHandClicks(handElement, onPickUid, onDetailUid) {
+export function bindHandClicks(handElement, onPickUid, onDetailUid, onWheelDir) {
   handElement.addEventListener('click', (event) => {
     const cardElement = event.target.closest('[data-card-uid]');
     if (cardElement) onPickUid(cardElement.getAttribute('data-card-uid'));
   });
+  // Mouse-wheel hover cycle (round 77): scrolling over the hand
+  // walks the deployment-bar read like the arrow keys do.
+  handElement.addEventListener('wheel', (event) => {
+    if (!onWheelDir) return;
+    event.preventDefault();
+    onWheelDir(event.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
   // Middle-click detail (round 75): the mouse sibling of the
   // right-click/long-press detail views (main.js opens the same).
   handElement.addEventListener('auxclick', (event) => {

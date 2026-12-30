@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -622,6 +622,10 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, dredgeLine(event.cardName), toneFor(actorSide));
         playSound('dredge');
         break;
+      case 'undertow':
+        addLog(state, undertowLine(), toneFor(actorSide));
+        playSound('undertow');
+        break;
       case 'exhaust-bloom':
         addLog(state, exhaustBloomLine(event.amount), toneFor(actorSide));
         playSound('bloom');
@@ -712,6 +716,12 @@ function describeBurnTick(side, events) {
     if (event.type === 'mirror') {
       floatOver(els.rivalPortrait, 'MIRROR +1 ENERGY · +2 SHIELD', 'shield');
       addLog(state, rivalName() + ' mirrors your last element — +1 energy and +2 shield.', 'rival');
+      continue;
+    }
+    if (event.type === 'drainward') {
+      floatOver(els.rivalPortrait, 'DRAINED ' + event.amount, 'shield');
+      playSound('drainward');
+      addLog(state, rivalName() + ' drains ' + event.amount + ' shield into her guard.', 'rival');
       continue;
     }
     if (event.type === 'mantle') {
@@ -1261,7 +1271,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor', 'reweave', 'dredge'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor', 'reweave', 'dredge', 'undertow'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
@@ -2084,7 +2094,7 @@ bindHandClicks(els.playerHand, (uid) => {
     return;
   }
   void playPlayerCard(uid);
-}, (uid) => { openHandDetail(uid); });
+}, (uid) => { openHandDetail(uid); }, (dir) => { cycleHoverCard(dir); });
 // Deployment bar (round 35): hovering or focusing a hand card reads
 // its live cost/preview and sequencing hint in the center column.
 els.playerHand.addEventListener('mouseover', (event) => {
