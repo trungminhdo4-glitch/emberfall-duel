@@ -186,6 +186,12 @@ export function retainLine(amount) {
   return n > 0 ? 'Roots hold fast — ' + n + ' card' + (n === 1 ? '' : 's') + ' retained.' : '';
 }
 
+// Reweave line (round 71): the discard card threaded back on top
+// of the deck by name.
+export function reweaveLine(cardName) {
+  return cardName ? 'Reweave threads ' + cardName + ' back to the top.' : '';
+}
+
 // Challenge-seed line (round 64): a ?seed=N table announces itself
 // at duel start — the same link deals every opener the same sparks.
 export function seededLine(seed) {

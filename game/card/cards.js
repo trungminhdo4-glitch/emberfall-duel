@@ -699,6 +699,20 @@ export const CARD_LIBRARY = {
     fused: true,
     components: ['runeWard', 'anchorstone'],
   },
+  // Deck-top recycle verb (round 71): draft-only — the rival draft
+  // excludes it (main.js), so no rival scoring. The NEWEST discard
+  // card (physical card, flags intact) goes back on top of the deck
+  // (drawCards pops the end, so appending is drawing next); with an
+  // empty discard it draws 1 instead — always playable, never a
+  // guessed preview (no badge, Rekindle/Rootcall pattern). Deck and
+  // discard piles already ride the duel save; no new save field.
+  reweave: {
+    kind: 'reweave',
+    name: 'Reweave',
+    element: 'tide',
+    cost: 1,
+    text: 'Newest discard to your deck top. Else draw.',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -775,6 +789,7 @@ export const CARD_ART = {
   rootcall: '<path d="M24 42V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 22c-8-2-12-8-12-16 8 1 12 7 12 16zM24 18c0-8 4-14 12-15-1 8-5 13-12 15z"/><path d="M24 42c-6-1-10-5-11-9M24 42c6-1 10-5 11-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   rootanchor: '<circle cx="24" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 18v14M14 26h20M24 32c-4 4-9 5-13 3M24 32c4 4 9 5 13 3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   runeAnchor: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><circle cx="24" cy="18" r="5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M24 23v12M15 29h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  reweave: '<path d="M8 30a16 16 0 1 1 5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M7 20l2 11 10-5z"/><path d="M16 38c5-4 11-4 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -1052,6 +1067,15 @@ export const RELIC_LIBRARY = {
     text: 'Your opening draw each turn is +1 card.',
     icon: '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="3" fill="#ffffff"/>',
   },
+  // Normal-pool relic (round 71): first-card discount in
+  // effectiveCost (the Crown of Embers position, every turn) —
+  // costs are read live everywhere, so previews stay exact.
+  openerCharm: {
+    id: 'openerCharm',
+    name: "Opener's Charm",
+    text: 'Your first card each turn costs 1 less.',
+    icon: '<path d="M24 4l16 10v20L24 44 8 34V14z" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 14v20M16 24h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  },
   // Sixth boss relic (round 68): charge gains run +1 hotter —
   // applied centrally in grantSunCharge (engine), preview-safe
   // because no badge reads charge gains (only the 3/3 readiness).
@@ -1060,6 +1084,16 @@ export const RELIC_LIBRARY = {
     name: 'Sunheart',
     text: 'Sun Charge gains charge +1 faster.',
     icon: '<circle cx="24" cy="24" r="10"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#ffffff"/>',
+  },
+  // Seventh boss relic (round 71): the Ferryman's Rest seat as a
+  // relic — heals +2 while HP ≤15, at the exact Ferryman position
+  // in healSide / preview wrapper (after Pearl, before upgrade).
+  // Delayed NEXT heals keep their documented no-seat-bonus rule.
+  ferryheart: {
+    id: 'ferryheart',
+    name: 'Ferryheart',
+    text: 'Healing restores +2 more while your HP is 15 or less.',
+    icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M10 40c5-3 9-3 14 0s9 3 14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
   // Sixth loop mutator (round 67): +1 energy like its kin; the bite
   // drawback is applied in dealDamage (unbadged secondary).
@@ -1078,15 +1112,23 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your heals are 1 less.',
     icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M12 12l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/>',
   },
+  // Eighth loop mutator (round 71): +1 energy; the drawback thins
+  // the opening draw (beginTurn count, Deep Well seat).
+  ironDiscard: {
+    id: 'ironDiscard',
+    name: 'Iron Discard',
+    text: 'Loop mutator: +1 energy each turn, but your opening draw is 1 less.',
+    icon: '<path d="M10 10h28M14 6h20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M16 18h16M13 10l11 16 11-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard'];
 
 let nextCardUid = 1;
 

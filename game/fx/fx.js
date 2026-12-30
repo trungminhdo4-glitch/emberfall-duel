@@ -153,6 +153,12 @@ export function playSound(kind, element) {
       // Rootanchor (round 68): a rooted low pluck as cards are held.
       tone(262, 0.16, 'triangle', 0.06, 0, 330);
       break;
+    case 'weave':
+      // Reweave (round 71): a quick two-note thread as the card is
+      // woven back onto the deck.
+      tone(659, 0.1, 'triangle', 0.06, 0);
+      tone(880, 0.14, 'triangle', 0.06, 0.08);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

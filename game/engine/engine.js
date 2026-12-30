@@ -176,6 +176,9 @@ export function effectiveCost(state, side, card) {
   if (hasRelic(side, 'crownOfEmbers') && side.stats.cardsPlayed === 0) return 0;
   let cost = card.cost;
   if (state && state.location && card.element === state.location.element) cost = Math.max(0, cost - 1);
+  // Opener's Charm (round 71): the turn's first card costs 1 less,
+  // after the location discount and before the Crown tax below.
+  if (hasRelic(side, 'openerCharm') && side.ctx && side.ctx.played.length === 0) cost = Math.max(0, cost - 1);
   // Crown tax (round 33, Varro): the player's first card each turn
   // costs +1 while the crowned boss holds the table. Kindled Flame
   // stays free above, but kindled is only set by a card already
@@ -453,6 +456,7 @@ export function previewCardImpact(state, side, card, discardCard) {
   // +2 (round 47), upgrade ✚ +1, then Glass halving. Delayed NEXT
   // gifts keep their play-time freeze and never gain this seat bonus.
   if (base.label === 'HEALS' && locKind === 'ferryman-rest' && side.hp <= 15) amount += 2;
+  if (base.label === 'HEALS' && hasRelic(side, 'ferryheart') && side.hp <= 15) amount += 2;
   if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
   if (base.label === 'HEALS' && hasRelic(side, 'mendTithe')) amount = Math.max(0, amount - 1);
   if (base.label === 'HEALS' && hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
@@ -549,6 +553,9 @@ function healSide(side, amount, events, sourceKind, upBonus, state) {
   // Ferryman's Rest (round 47): +2 while HP ≤15, after Pearl and
   // before the upgrade/Glass steps, like the preview wrapper.
   if (state && state.location && state.location.kind === 'ferryman-rest' && side.hp <= 15) amount += 2;
+  // Ferryheart (round 71): the Ferryman seat as a boss relic, at the
+  // same position (after Pearl/Ferryman, before upgrade/Mend Tithe).
+  if (hasRelic(side, 'ferryheart') && side.hp <= 15) amount += 2;
   // Round-43 upgrade bonus sits after Pearl and before Glass halving,
   // exactly like the preview wrapper.
   if (upBonus) amount += upBonus;
@@ -881,6 +888,25 @@ export function playCard(state, side, cardUid, discardUid) {
       // Round 68: arm the retain for this side's next beginTurn.
       side.retainNext = Math.max(side.retainNext || 0, 2);
       events.push({ type: 'retain-set', sourceKind: card.kind, amount: 2 });
+      break;
+    }
+    case 'reweave': {
+      // Round 71: the newest discard card EXCEPT this card itself
+      // (it joined the pile above) goes back on the deck top —
+      // drawCards pops the deck end, so push = drawn next. Empty
+      // pile (only Reweave itself) falls back to a draw.
+      let reweaveIndex = -1;
+      for (let i = side.discard.length - 1; i >= 0; i--) {
+        if (side.discard[i].uid !== card.uid) { reweaveIndex = i; break; }
+      }
+      const rewoven = reweaveIndex >= 0 ? side.discard.splice(reweaveIndex, 1)[0] : null;
+      if (rewoven) {
+        side.deck.push(rewoven);
+        events.push({ type: 'rewoven', sourceKind: card.kind, cardName: rewoven.name });
+      } else {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
       break;
     }
     case 'rootcall': {
@@ -1226,7 +1252,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1393,6 +1419,12 @@ export function beginTurn(state, side) {
     side.energy += 1;
     events.push({ type: 'mend-tithe', sourceKind: 'mendTithe', amount: 1 });
   }
+  // Iron Discard (round 71): +1 energy; the thinner opening draw
+  // is applied in the draw step below.
+  if (side === state.player && hasRelic(side, 'ironDiscard')) {
+    side.energy += 1;
+    events.push({ type: 'iron-discard', sourceKind: 'ironDiscard', amount: 1 });
+  }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
     side.energy += 1;
@@ -1430,7 +1462,8 @@ export function beginTurn(state, side) {
     // Deep Well (round 67): +1 opening draw - badges stay exact
     // because every preview reads the live hand (Highwater incl.).
     // Drowned Bell (round 69): the seat itself deepens the draw.
-    drawCards(side, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0));
+    // Iron Discard (round 71): the mutator thins the opening draw.
+    drawCards(side, Math.max(1, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0) - (side === state.player && hasRelic(side, 'ironDiscard') ? 1 : 0)));
     if (keptCountFinal > 0) {
       events.push({ type: 'retained', sourceKind: 'rootanchor', amount: keptCountFinal });
     }

@@ -109,6 +109,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'gauntlet-8', glyph: '♜', label: 'Gauntlet · 8', unlocked: career.bestLadder >= 8 },
     { id: 'gauntlet-15', glyph: '♞', label: 'Gauntlet · 15', unlocked: career.bestLadder >= 15 },
     { id: 'gauntlet-22', glyph: '♝', label: 'Gauntlet · 22', unlocked: career.bestLadder >= 22 },
+    { id: 'gauntlet-30', glyph: '♜♜', label: 'Gauntlet · 30', unlocked: career.bestLadder >= 30 },
     { id: 'boss-win', glyph: '⚑', label: 'Boss win', unlocked: career.bossWins >= 1 },
     { id: 'boss-3', glyph: '⚑', label: 'Boss ×3', unlocked: career.bossWins >= 3 },
     { id: 'boss-5', glyph: '⚑⚑', label: 'Boss ×5', unlocked: career.bossWins >= 5 },

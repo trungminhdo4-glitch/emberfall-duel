@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -580,6 +580,10 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, 'Rootanchor sets roots — 2 cards will be retained.', toneFor(actorSide));
         playSound('retain');
         break;
+      case 'rewoven':
+        addLog(state, reweaveLine(event.cardName), toneFor(actorSide));
+        playSound('weave');
+        break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
         addLog(state, (isPlayerSide(actorSide) ? 'You pay' : rivalName() + ' pays') + ' 3 HP for power!', toneFor(actorSide));
@@ -701,6 +705,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'pale-tithe') {
       floatOver(els.playerPortrait, 'PALE TITHE +1 ENERGY', 'shield');
       addLog(state, 'Pale Tithe: +1 energy this turn.', 'player');
+      continue;
+    }
+    if (event.type === 'iron-discard') {
+      floatOver(els.playerPortrait, 'IRON DISCARD +1 ENERGY', 'shield');
+      addLog(state, 'Iron Discard: +1 energy, but your opening draw is 1 less.', 'player');
       continue;
     }
     if (event.type === 'mend-tithe') {
@@ -1201,7 +1210,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor', 'reweave'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);

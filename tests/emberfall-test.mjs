@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -1329,7 +1329,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 7, 'seven mutators (Mend Tithe R69)');
+  eq(MUTATOR_IDS.length, 8, 'eight mutators (Iron Discard R71)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1594,7 +1594,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 29, 'ach count 29 (daily-30 honour R70)');
+  eq(empty.length, 30, 'ach count 30 (gauntlet-30 honour R71)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1613,7 +1613,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 7, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2706,7 +2706,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 29, 'twenty-nine honours after daily-30 (R70)');
+    eq(achievementsForCareer({}).length, 30, 'thirty honours after gauntlet-30 (R71)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3264,7 +3264,7 @@ function previewOf(state, kind) {
   // round 65: Bulwark Heart boss relic, rival incoming intent,
   // warden-sweep honour, loop-recap roster fix, high contrast (K)
   {
-    eq(BOSS_RELIC_IDS.length, 6, 'boss relic pool has six (Sunheart R68)');
+    eq(BOSS_RELIC_IDS.length, 7, 'boss relic pool has seven (Ferryheart R71)');
     eq(BOSS_RELIC_IDS.includes('bulwarkHeart'), true, 'bulwarkHeart in boss pool');
     // Bulwark preview == play at the Stone Heart position.
     const b1 = freshCase();
@@ -3329,7 +3329,7 @@ function previewOf(state, kind) {
     eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
-    eq(html65.includes('(10 normal + 6 boss)'), true, 'help relic counts updated (Sunheart R68)');
+    eq(html65.includes('(11 normal + 7 boss)'), true, 'help relic counts updated (Ferryheart/Opener R71)');
   }
   // round 66: exhaust pile + Rootcall recycle, duel-save pile,
   // collection reclaim, rival draft exclusion, wiring
@@ -3477,7 +3477,7 @@ function previewOf(state, kind) {
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
     eq(html67.includes('Ossa mantle (+4 shield/turn)'), true, 'help lists the ossa boss');
-    eq(html67.includes('(10 normal + 6 boss)'), true, 'help relic counts include Deep Well + Sunheart');
+    eq(html67.includes('(11 normal + 7 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
     eq(cards67.includes('thornTithe'), true, 'thornTithe mutator defined');
@@ -3748,5 +3748,98 @@ function previewOf(state, kind) {
     eq(html70.includes('id="lang-btn"'), true, 'title card has the lang button');
     eq(html70.split('data-lang-key').length - 1 >= 49, true, 'at least 49 keyed chrome elements');
     eq(html70.includes('>Begin the duel</button>') || html70.includes('Begin the duel</button>'), true, 'static EN begin text retained for the default path');
+  }
+  // round 71: Reweave deck-top recycle, Ferryheart boss relic,
+  // Opener's Charm, Iron Discard mutator, gauntlet-30 honour
+  {
+    // Reweave: newest discard (not itself) onto the deck top.
+    const rw1 = freshCase();
+    const discA = makeCard('emberSnap');
+    const discB = makeCard('stoneGuard');
+    rw1.player.discard = [discA, discB];
+    const rwCard = makeCard('reweave');
+    rw1.player.hand = [rwCard];
+    const rwDeckBefore = rw1.player.deck.length;
+    const rwRes = playCard(rw1, rw1.player, rwCard.uid);
+    eq(rwRes.ok, true, 'reweave plays');
+    eq(rw1.player.deck.length, rwDeckBefore + 1, 'reweave returns a card to the deck');
+    eq(rw1.player.deck[rw1.player.deck.length - 1].uid, discB.uid, 'newest discard sits on the deck top (drawn next)');
+    eq(rw1.player.discard.some((c) => c.uid === discB.uid), false, 'rewoven card left the discard pile');
+    eq(rw1.player.discard.some((c) => c.uid === rwCard.uid), true, 'reweave itself stays in the discard');
+    eq(rwRes.events.some((e) => e.type === 'rewoven' && e.cardName === 'Stone Guard'), true, 'rewoven event names the card');
+    // Empty pile (only itself): fallback draw, preview stays null.
+    const rw2 = freshCase();
+    eq(previewOf(rw2, 'reweave'), null, 'reweave preview null (never guesses)');
+    const rw2Card = makeCard('reweave');
+    rw2.player.hand = [rw2Card];
+    const rw2Res = playCard(rw2, rw2.player, rw2Card.uid);
+    eq(rw2Res.ok, true, 'reweave plays with empty discard');
+    eq(rw2.player.hand.length, 1, 'reweave fallback draws 1');
+    let sawReweave = false;
+    for (let seed = 1; seed <= 60 && !sawReweave; seed++) {
+      if (draftChoices(createDuel(seed * 13 + 5)).includes('reweave')) sawReweave = true;
+    }
+    eq(sawReweave, true, 'reweave appears in the player draft pool');
+    // Ferryheart: Ferryman position in healSide + wrapper.
+    const fh1 = freshCase();
+    fh1.player.hp = 10;
+    applyRelic(fh1.player, 'ferryheart');
+    eq(previewOf(fh1, 'tideMend').amount, 6, 'ferryheart preview tideMend 4+2 at HP 10');
+    const fhCard = makeCard('tideMend');
+    fh1.player.hand = [fhCard];
+    const fhRes = playCard(fh1, fh1.player, fhCard.uid);
+    eq(fhRes.events.some((e) => e.type === 'heal' && e.amount === 6), true, 'ferryheart actual heal 6 == preview');
+    const fh2 = freshCase();
+    fh2.player.hp = 20;
+    applyRelic(fh2.player, 'ferryheart');
+    eq(previewOf(fh2, 'tideMend').amount, 4, 'ferryheart idle above 15 HP (preview 4)');
+    const fh3 = freshCase();
+    fh3.player.hp = 10;
+    applyRelic(fh3.player, 'ferryheart');
+    fh3.location = LOCATIONS.find((l) => l.kind === 'ferryman-rest');
+    eq(previewOf(fh3, 'tideMend').amount, 8, 'ferryheart stacks with the Ferryman seat (4+2+2)');
+    // Opener's Charm: first card each turn costs 1 less.
+    const oc1 = freshCase();
+    const sg1 = makeCard('stoneGuard');
+    eq(effectiveCost(oc1, oc1.player, sg1), 1, 'plain first stoneGuard costs 1 at ember-spring');
+    applyRelic(oc1.player, 'openerCharm');
+    eq(effectiveCost(oc1, oc1.player, sg1), 0, 'openerCharm makes the first card free');
+    oc1.player.ctx.played = [{ kind: 'galeStep', element: 'tide' }];
+    eq(effectiveCost(oc1, oc1.player, sg1), 1, 'openerCharm only discounts the first card');
+    const oc2 = freshCase();
+    oc2.rivalTrait = 'crowned';
+    applyRelic(oc2.player, 'openerCharm');
+    eq(effectiveCost(oc2, oc2.player, makeCard('stoneGuard')), 1, 'opener discount then crown tax: 1-1+1=1');
+    // Iron Discard: +1 energy, opening draw 3.
+    const id1 = freshCase();
+    applyRelic(id1.player, 'ironDiscard');
+    id1.player.hand = [];
+    const idEvents = beginTurn(id1, id1.player);
+    eq(id1.player.energy, 4, 'ironDiscard grants +1 energy (round 1: 3+1)');
+    eq(idEvents.some((e) => e.type === 'iron-discard'), true, 'iron-discard event fires');
+    eq(id1.player.hand.length, 3, 'ironDiscard opening draw is 3');
+    const id2 = freshCase();
+    applyRelic(id2.player, 'ironDiscard');
+    applyRelic(id2.player, 'deepWell');
+    id2.player.hand = [];
+    beginTurn(id2, id2.player);
+    eq(id2.player.hand.length, 4, 'deepWell +1 offsets ironDiscard at draw 4');
+    // Gauntlet-30 honour.
+    eq(achievementsForCareer({ bestLadder: 30 }).find((a) => a.id === 'gauntlet-30').unlocked, true, 'gauntlet-30 honour at best 30');
+    eq(achievementsForCareer({ bestLadder: 29 }).find((a) => a.id === 'gauntlet-30').unlocked, false, 'gauntlet-30 honour locked at best 29');
+    // Story + hint + wiring.
+    eq(reweaveLine('Stone Guard').includes('Stone Guard'), true, 'reweaveLine names the card');
+    eq(reweaveLine(''), '', 'reweaveLine empty without a name');
+    const hint71 = freshCase();
+    eq(deploymentHint(hint71, hint71.player, makeCard('reweave')).includes('deck top'), true, 'reweave deployment hint');
+    const main71 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main71.includes("'reweave'"), true, 'app excludes reweave from the rival draft');
+    eq(main71.includes("case 'rewoven'"), true, 'app narrates the reweave');
+    eq(main71.includes("event.type === 'iron-discard'"), true, 'app narrates iron discard');
+    const fx71 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx71.includes("case 'weave'"), true, 'fx has the weave sound');
+    const html71 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html71.includes('Reweave: discard'), true, 'help lists Reweave');
+    eq(html71.includes('(11 normal + 7 boss)'), true, 'help relic counts updated (R71)');
   }
 console.log(`ALL PASS (${assertions} assertions)`);
