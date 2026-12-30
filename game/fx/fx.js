@@ -173,6 +173,12 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'bulwark':
+      // Bulwark Bloom (round 81): a woody thock as the briar wall
+      // thickens.
+      tone(196, 0.14, 'triangle', 0.06, 0, 147);
+      tone(392, 0.12, 'sine', 0.05, 0.08);
+      break;
     case 'feast':
       // Feastbloom (round 80): a warm rising bloom over embers.
       tone(330, 0.16, 'sine', 0.06, 0, 495);

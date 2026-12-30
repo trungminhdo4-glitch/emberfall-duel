@@ -96,6 +96,9 @@ export const LOCATIONS = [
   // here — an unbadged secondary (its NEXT heal badge is frozen
   // exactly at the Dawnseed formula, Moonwell pattern).
   { kind: 'ebbwell', name: 'Ebbwell', element: 'tide', text: 'Dawnbriar draws +1.' },
+  // Sixth flame seat (round 81): the Deep Well draw slot under a
+  // flame banner — badges read the live hand, so it stays exact.
+  { kind: 'ember-deep', name: 'Ember Deep', element: 'flame', text: 'Opening draw +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -803,6 +806,15 @@ export const CARD_LIBRARY = {
   // Foe-burn feast (round 80): the heal-axis mirror of Witherbloom
   // — live foe burn read in preview and play alike (nothing here
   // removes foe burn first), upgradeable heal.
+  // Thorn-wall shield (round 81): stands behind a grown briar —
+  // shield 2 +1 per Thorn (max +4), frozen pre-play count.
+  bulwarkBloom: {
+    kind: 'bulwarkBloom',
+    name: 'Bulwark Bloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Shield 2 +1/Thorn (max +4).',
+  },
   feastbloom: {
     kind: 'feastbloom',
     name: 'Feastbloom',
@@ -924,6 +936,7 @@ export const CARD_ART = {
   prismward: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 14v14" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   attune: '<circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="3" fill="#ffffff"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
   feastbloom: '<circle cx="24" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 42c-3-6-8-9-12-9 2-3 6-5 12-4 6-1 10 1 12 4-4 0-9 3-12 9z"/>',
+  bulwarkBloom: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 34C22 27 28 21 34 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 28l-1-6 6 3zM28 22l0-6 5 3z" fill="#ffffff"/>',
 };
 
 const DECK_COUNTS = {
@@ -1017,7 +1030,7 @@ export const UPGRADEABLE_KINDS = [
 // runeWard, frostSnare) and the multi-effect tidalRequital stay out
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
-  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward',
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom',
   'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
@@ -1250,6 +1263,15 @@ export const RELIC_LIBRARY = {
   // Tenth boss relic (round 80): kindled hits +1 harder still —
   // applied centrally in kindlePower (preview bases and plays
   // both read it), stacking with Ember Charm's +1.
+  // Eleventh boss relic (round 81): every Flame hit +1 harder —
+  // central in dealDamage (preview HITS/NEXT wrappers + the
+  // Slow Ember freeze mirror the same position).
+  flamheart: {
+    id: 'flamheart',
+    name: 'Flamheart',
+    text: 'Flame hits land +1 harder.',
+    icon: '<path d="M24 4c3 9 14 13 14 24a14 14 0 1 1-28 0c0-9 5-13 9-18 1 5 3 8 6 9-1-6 0-11-1-15z"/><path d="M24 44C16 37 13 31 18 25c2-2 4-2 6 0 2-2 4-2 6 0 5 6 2 12-6 19z" fill="#ffffff" opacity="0.85"/>',
+  },
   emberheart: {
     id: 'emberheart',
     name: 'Emberheart',
@@ -1303,7 +1325,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart', 'flamheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

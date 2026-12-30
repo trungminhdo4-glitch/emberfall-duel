@@ -436,6 +436,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'bulwarkBloom':
+      // Round 81: thorn-axis shield — frozen live Thorn count
+      // (this card grows none), shieldRelicBonus in base.
+      return { label: '+SHIELD', amount: 2 + Math.min(4, side.thorns) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'feastbloom':
       return { label: 'HEALS', amount: 2 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'rampart':
@@ -480,6 +484,9 @@ export function previewCardImpact(state, side, card, discardCard) {
   // +2 instead of +1 (live read on both paths; player badges
   // never include the rival-only bonus).
   if (isHit && side === state.rival && state.rivalTrait === 'emberwitch' && card.element === 'flame') amount += (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+  // Flamheart (round 81): boss-relic Flame +1, after witch-fire
+  // and before Cinder Stage — dealDamage mirrors this position.
+  if (isHit && card.element === 'flame' && hasRelic(side, 'flamheart')) amount += 1;
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   // Ashen Court (round 47): late Flame hits +1 — at resolution the
   // current card is already in ctx.played, so preview (pre-play)
@@ -515,6 +522,7 @@ export function previewCardImpact(state, side, card, discardCard) {
     if (card.up) amount += upBonusOf(card);
     if (card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
     if (card.element === 'flame' && locKind === 'ashen-court' && side.ctx.played.length >= 1) amount += 1;
+    if (card.element === 'flame' && hasRelic(side, 'flamheart')) amount += 1;
     if (hasRelic(side, 'glassTable')) amount += 1;
     if (hasRelic(side, 'dimTithe')) amount = Math.max(0, amount - 1);
     if (side.weak > 0) amount = Math.max(0, amount - 3);
@@ -555,6 +563,9 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   const sourceElement = CARD_LIBRARY[sourceKind] ? CARD_LIBRARY[sourceKind].element : null;
   // Vesper's witch-fire (round 51): her Flame hits land +1 harder.
   if (state && state.rivalTrait === 'emberwitch' && attacker === state.rival && sourceElement === 'flame') amount += (attacker.maxHp > 0 && attacker.hp * 2 <= attacker.maxHp) ? 2 : 1;
+  // Flamheart (round 81): boss-relic Flame +1 — the preview
+  // wrapper (HITS/NEXT) and the Slow Ember freeze mirror it.
+  if (state && sourceElement === 'flame' && hasRelic(attacker, 'flamheart')) amount += 1;
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (state && state.location && state.location.kind === 'ashen-court' && sourceElement === 'flame' && attacker.ctx.played.length >= 2) amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
@@ -1140,6 +1151,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'bulwarkBloom': {
+      // Round 81: frozen Thorn count (before this play), pairing
+      // the preview exactly; bonus event feeds story/fx.
+      const wallBonus = Math.min(4, thornsBeforePlay);
+      gainShield(side, 2 + wallBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (wallBonus > 0) events.push({ type: 'thorn-bloom', sourceKind: card.kind, amount: wallBonus });
+      break;
+    }
     case 'feastbloom': {
       // Round 80: foe burn read live (nothing removes it first);
       // Pearl/Ferryman/upgrade/Glass sit inside healSide/wrapper.
@@ -1225,6 +1244,7 @@ export function playCard(state, side, cardUid, discardUid) {
       if (card.up) amount += upBonusOf(card);
       if (atLocationOf(state, 'cinder-stage')) amount += 1;
       if (atLocationOf(state, 'ashen-court') && side.ctx.played.length >= 2) amount += 1;
+      if (card.element === 'flame' && hasRelic(side, 'flamheart')) amount += 1;
       if (hasRelic(side, 'glassTable')) amount += 1;
       if (hasRelic(side, 'dimTithe')) amount = Math.max(0, amount - 1);
       if (side.weak > 0 && amount > 0) {
@@ -1414,7 +1434,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1499,7 +1519,11 @@ export function beginTurn(state, side) {
   if (side === state.rival && state.rivalTrait === 'thorns') {
     side.thorns = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
   }
-  if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
+  // Odile phase (round 81): below half HP her ward re-forms
+  // +3 instead of +2 (future shield — no badge reads it).
+  if (side === state.rival && state.rivalTrait === 'warded') {
+    side.shield += (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 3 : 2;
+  }
   // Ossa's Mantle (round 67): +4 shield re-forms at her turn start
   // (after the reset above) — preview-safe (no badge reads her
   // future shield), intent-warned, event for sound/log.
@@ -1652,7 +1676,7 @@ export function beginTurn(state, side) {
     // because every preview reads the live hand (Highwater incl.).
     // Drowned Bell (round 69): the seat itself deepens the draw.
     // Iron Discard (round 71): the mutator thins the opening draw.
-    drawCards(side, Math.max(1, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0) + (atLocationOf(state, 'canopy-deep') ? 1 : 0) - (side === state.player && hasRelic(side, 'ironDiscard') ? 1 : 0)));
+    drawCards(side, Math.max(1, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0) + (atLocationOf(state, 'canopy-deep') ? 1 : 0) + (atLocationOf(state, 'ember-deep') ? 1 : 0) - (side === state.player && hasRelic(side, 'ironDiscard') ? 1 : 0)));
     if (keptCountFinal > 0) {
       events.push({ type: 'retained', sourceKind: 'rootanchor', amount: keptCountFinal });
     }

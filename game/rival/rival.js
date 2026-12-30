@@ -483,6 +483,14 @@ export function previewIntent(state) {
       text: rivalName + ' frostbites — your turn -1 energy!',
     };
   }
+  // Odile phase (round 81): below half HP her ward re-forms
+  // +3 — mirror in beginTurn.
+  if (state.rivalTrait === 'warded' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'warded',
+      text: rivalName + ' wards deep — shield 3/turn!',
+    };
+  }
   if (state.rivalTrait === 'tithe') {
     return {
       kind: 'tithe',
@@ -715,6 +723,10 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 19 : 9;
     case 'feastbloom':
       return previewAmount >= 5 ? 20 : 9;
+    case 'bulwarkBloom': {
+      const thornWaiting = rival.thorns === 0 && rival.hand.some((held) => held.uid !== card.uid && (held.kind === 'thornwick' || held.kind === 'moltenCore' || held.kind === 'briarPatch' || held.kind === 'briarwick' || held.kind === 'moltenWall') && canPlayCard(state, rival, held));
+      return (previewAmount >= 5 ? 19 : 10) + bias - (!lethalNow && thornWaiting ? 6 : 0);
+    }
     case 'attune':
       return rival.hand.some((held) => held.uid !== card.uid && held.cost >= 2 && canPlayCard(state, rival, held)) ? 11 : 6;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge/undertow have no
@@ -932,6 +944,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'bulwarkBloom') {
+    return card.name + ' - +' + Math.min(4, side.thorns) + ' from ' + side.thorns + ' Thorns.';
   }
   if (card.kind === 'feastbloom') {
     const foe = opponentOf(state, side);

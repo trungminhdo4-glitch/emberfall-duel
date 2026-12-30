@@ -226,6 +226,13 @@ export function reweaveLine(cardName) {
 // Attune line (round 79): the cost attunement hums into place.
 // Feast-bloom line (round 80): the bonus Feastbloom drew from
 // the foe's Burning.
+// Thorn-wall line (round 81): the bonus Bulwark Bloom drank
+// from the standing briar.
+export function thornWallLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Bulwark Bloom thickens — +' + n + ' shield.' : '';
+}
+
 export function feastBloomLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Feastbloom drinks deep — +' + n + ' healing.' : '';

@@ -109,9 +109,9 @@ body {
 }
 .status-row { display: flex; gap: 6px; margin-top: 3px; min-height: 18px; }
 .chip {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 9px;
   letter-spacing: 0.04em;
 }
@@ -121,6 +121,7 @@ body {
 .chip-relic { background: #8a5a28; color: #ffe9c4; }
 .chip-weak { background: #5b4a8a; color: #ece6ff; }
 .chip-icon { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.location-icon { width: 14px; height: 14px; vertical-align: -3px; margin-right: 4px; }
 .card-el-icon { width: 14px; height: 14px; vertical-align: -3px; margin-right: 3px; }
 .intent-icon { display: inline-flex; margin-left: -4px; }
 .intent-icon svg { width: 20px; height: 20px; }
@@ -180,6 +181,7 @@ body {
 .intent-lethal { border-color: #ff5a3c; color: #ffd9cf; animation: burnPulse 0.8s ease-in-out infinite; }
 .intent-incoming { border-color: #7cc4ff; color: #d9efff; animation: burnPulse 1.1s ease-in-out infinite; }
 .intent-drainward { border-color: #b06fd0; color: #f3e2ff; }
+.intent-warded { border-color: #5ec8e8; color: #e0f6ff; }
 .intent-mend { border-color: #57c46a; }
 .intent-counter { border-color: #a78bff; color: #e9e2ff; }
 .intent-guard { border-color: #9d8cff; }

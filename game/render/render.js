@@ -282,6 +282,24 @@ function chipIconSvg(artKey, color) {
   return '<svg class="chip-icon" viewBox="0 0 48 48" aria-hidden="true" style="color:' + color + '"><g fill="currentColor">' + art + '</g></svg>';
 }
 
+// NEXT-chip glyphs (round 81): one sigil per pending kind so the
+// dawn gifts read by shape before the NEXT label does.
+const PENDING_ART = {
+  damage: ['emberSnap', '#ffe3d3'],
+  heal: ['tideMend', '#dff2ff'],
+  shield: ['stoneGuard', '#bfe0ff'],
+  draw: ['galeStep', '#ffe9c4'],
+  weak: ['syphon', '#e4e0ff'],
+  thorns: ['briarPatch', '#dcf3df'],
+  burn: ['emberSnap', '#ffe3d3'],
+  energy: ['bankedSpark', '#fff3c4'],
+};
+
+function pendingChipIcon(kind) {
+  const art = PENDING_ART[kind];
+  return art ? chipIconSvg(art[0], art[1]) : '';
+}
+
 function statusChipsHtml(side) {
   let chips = '';
   if (side.shield > 0) chips += '<span class="chip chip-shield">' + chipIconSvg('stoneGuard', '#bfe0ff') + 'Shield ' + side.shield + '</span>';
@@ -289,7 +307,7 @@ function statusChipsHtml(side) {
   if (side.thorns > 0) chips += '<span class="chip chip-thorns">' + chipIconSvg('briarPatch', '#dcf3df') + 'Thorns ' + side.thorns + '</span>';
   if (side.weak > 0) chips += '<span class="chip chip-weak">' + chipIconSvg('syphon', '#e4e0ff') + 'Weakened ' + side.weak + '</span>';
   for (const pending of side.pendingNext || []) {
-    chips += '<span class="chip chip-pending">NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : pending.kind === 'weak' ? ' WEAK' : pending.kind === 'thorns' ? ' THORNS' : pending.kind === 'burn' ? ' BURN' : ' ◆') + '</span>';
+    chips += '<span class="chip chip-pending">' + pendingChipIcon(pending.kind) + 'NEXT ' + (pending.kind === 'damage' ? '−' : '+') + pending.amount + (pending.kind === 'heal' ? ' HP' : pending.kind === 'damage' ? ' HIT' : pending.kind === 'draw' ? ' CARD' : pending.kind === 'weak' ? ' WEAK' : pending.kind === 'thorns' ? ' THORNS' : pending.kind === 'burn' ? ' BURN' : ' ◆') + '</span>';
   }
   for (const relicId of side.relics || []) {
     const def = RELIC_LIBRARY[relicId];
@@ -333,6 +351,7 @@ const INTENT_ART = {
   crowned: ['runeWard', 'stone'],
   mantle: ['anchorstone', 'stone'],
   drainward: ['syphon', 'stone'],
+  warded: ['tideMend', 'tide'],
   briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],
@@ -688,7 +707,9 @@ export function renderAll(els, state, ui) {
     // key carries the language so a toggle repaints the banner.
     const locationKey = state.location.kind + '|' + (ui.lang || 'en');
     if (locationKey !== lastLocationKey) {
-      els.locationBanner.textContent = state.location.name + ' — ' + locationTextFor(state.location, ui.lang);
+      // Element glyph (round 81): the banner leads with the seat's
+      // element sigil so the table reads before the name does.
+      els.locationBanner.innerHTML = elementIconSvg(state.location.element, 'location-icon') + '<span>' + state.location.name + ' — ' + locationTextFor(state.location, ui.lang) + '</span>';
       els.locationBanner.style.borderColor = elementDef(state.location.element).color;
       lastLocationKey = locationKey;
     }
