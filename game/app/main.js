@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -583,6 +583,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'rewoven':
         addLog(state, reweaveLine(event.cardName), toneFor(actorSide));
         playSound('weave');
+        break;
+      case 'exhaust-bloom':
+        addLog(state, exhaustBloomLine(event.amount), toneFor(actorSide));
+        playSound('bloom');
         break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');

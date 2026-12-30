@@ -410,6 +410,16 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 2 };
     case 'ashenMend':
       return { label: 'HEALS', amount: 2 + Math.min(6, side.discard.length) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    case 'gravebloom': {
+      // Round 72: exhaust-axis scaler — the pile count as it stands
+      // before the play (this card does not exhaust itself).
+      const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+      return { label: 'HITS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) };
+    }
+    case 'cairnMend': {
+      const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+      return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    }
     case 'dawnbriar':
       // Round 64: Dawnseed's frozen heal exactly (the draw-1 half is
       // the unbadged secondary, like Slowfire's burn). The NEXT-heal
@@ -657,6 +667,10 @@ export function playCard(state, side, cardUid, discardUid) {
   // captured before the splice/push/charge mutations below.
   const discardSizeBeforePlay = side.discard.length;
   const thornsBeforePlay = side.thorns;
+  // Same freeze for the exhaust pile (round 72): captured before
+  // the played card joins its pile, so Gravebloom/Cairn Mend read
+  // the count the preview showed.
+  const exhaustSizeBeforePlay = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
   side.energy -= cost;
   const playedRecord = { ...card, chainCount, kindledBonus, veiledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
@@ -1200,6 +1214,20 @@ export function playCard(state, side, cardUid, discardUid) {
       healSide(side, 2 + Math.min(6, discardSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
       break;
     }
+    case 'gravebloom': {
+      // Round 72: frozen exhaust count (before this play), mirroring
+      // the preview exactly; bonus event feeds story/fx narration.
+      const bloomBonus = Math.min(6, exhaustSizeBeforePlay);
+      dealDamage(side, foe, 2 + bloomBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (bloomBonus > 0) events.push({ type: 'exhaust-bloom', sourceKind: card.kind, amount: bloomBonus });
+      break;
+    }
+    case 'cairnMend': {
+      const bloomBonus = Math.min(6, exhaustSizeBeforePlay);
+      healSide(side, 2 + bloomBonus + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      if (bloomBonus > 0) events.push({ type: 'exhaust-bloom', sourceKind: card.kind, amount: bloomBonus });
+      break;
+    }
     case 'dawnbriar': {
       // Round 64: Dawnseed's frozen heal (advance/Pearl/✚/Glass in
       // preview-wrapper order) plus one immediate draw.
@@ -1252,7 +1280,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

@@ -713,6 +713,27 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Newest discard to your deck top. Else draw.',
   },
+  // Exhaust-scaling verbs (round 72): draft-only kinds that cash in
+  // the exhaust pile Rootcall can reclaim — the exhaust-axis mirror
+  // of Ashen Archive/Ashen Mend (discard axis). The count freezes
+  // before any mutation (preview reads the pile as-is; neither card
+  // exhausts itself, so its own play never inflates the number).
+  // Rival drafts and plays them too — preview carries the bonus
+  // openly, so no rival-draft exclusion (unlike Rootcall).
+  gravebloom: {
+    kind: 'gravebloom',
+    name: 'Gravebloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Hit 2 +1/exhausted (max +6).',
+  },
+  cairnMend: {
+    kind: 'cairnMend',
+    name: 'Cairn Mend',
+    element: 'stone',
+    cost: 1,
+    text: 'Heal 2 +1/exhausted (max +6).',
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -790,6 +811,8 @@ export const CARD_ART = {
   rootanchor: '<circle cx="24" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 18v14M14 26h20M24 32c-4 4-9 5-13 3M24 32c4 4 9 5 13 3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   runeAnchor: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><circle cx="24" cy="18" r="5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M24 23v12M15 29h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   reweave: '<path d="M8 30a16 16 0 1 1 5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M7 20l2 11 10-5z"/><path d="M16 38c5-4 11-4 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  gravebloom: '<circle cx="24" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 22v12M12 42h24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M16 34h16M19 28h10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>',
+  cairnMend: '<path d="M10 42h28M13 34h22M17 26h14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 8v10M19 13h10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -874,7 +897,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil', 'gravebloom',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the
@@ -888,7 +911,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut', 'dawnbriar',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut', 'dawnbriar', 'cairnMend',
 ];
 
 export function upgradeSymbolForKind(kind) {

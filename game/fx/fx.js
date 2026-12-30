@@ -159,6 +159,12 @@ export function playSound(kind, element) {
       tone(659, 0.1, 'triangle', 0.06, 0);
       tone(880, 0.14, 'triangle', 0.06, 0.08);
       break;
+    case 'bloom':
+      // Gravebloom/Cairn Mend (round 72): a soft low bloom as the
+      // exhausted pile pays out.
+      tone(294, 0.16, 'sine', 0.06, 0, 392);
+      tone(587, 0.12, 'triangle', 0.05, 0.09);
+      break;
     case 'echo':
       // Rhea (round 63): the last turn repeats, quieter and lower.
       tone(659, 0.14, 'sine', 0.06, 0);

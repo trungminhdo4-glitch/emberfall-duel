@@ -656,6 +656,11 @@ function scoreRivalCard(state, card) {
       return 10;
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
+    case 'gravebloom':
+      // Round 72: exhaust scaler — cash it once the pile feeds it.
+      return previewAmount >= 5 ? 20 : 8;
+    case 'cairnMend':
+      return previewAmount >= 5 ? 22 : 9;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave have no
     // rival branch: the rival draft excludes all six (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
@@ -857,6 +862,10 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'reweave') {
     return card.name + ' - newest discard to your deck top (draws next).';
+  }
+  if (card.kind === 'gravebloom' || card.kind === 'cairnMend') {
+    const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+    return card.name + ' - +' + Math.min(6, exhausted) + ' from ' + exhausted + ' exhausted.';
   }
   if (card.kind === 'echoSigil') {
     return card.name + ' - copies first card at half.';

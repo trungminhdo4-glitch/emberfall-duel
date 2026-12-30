@@ -192,6 +192,13 @@ export function reweaveLine(cardName) {
   return cardName ? 'Reweave threads ' + cardName + ' back to the top.' : '';
 }
 
+// Exhaust-bloom lines (round 72): the bonus Gravebloom/Cairn Mend
+// drew from the exhaust pile, narrated when it actually paid out.
+export function exhaustBloomLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Ash blooms — +' + n + ' from the exhausted.' : '';
+}
+
 // Challenge-seed line (round 64): a ?seed=N table announces itself
 // at duel start — the same link deals every opener the same sparks.
 export function seededLine(seed) {
