@@ -863,6 +863,14 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'reweave') {
     return card.name + ' - newest discard to your deck top (draws next).';
   }
+  if (card.kind === 'galebreaker') {
+    const foe = opponentOf(state, side);
+    return card.name + ' - strips ' + (foe ? foe.shield : 0) + ' shield; chain draws.';
+  }
+  if (card.kind === 'soulCairn') {
+    const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+    return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
   if (card.kind === 'gravebloom' || card.kind === 'cairnMend') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - +' + Math.min(6, exhausted) + ' from ' + exhausted + ' exhausted.';

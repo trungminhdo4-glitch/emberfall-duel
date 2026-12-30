@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -837,7 +837,7 @@ async function finishDuel() {
   refresh();
   await sleep(850);
   if (generation !== duelGeneration) return;
-  renderEndOverlay(els, state);
+  renderEndOverlay(els, state, challengeSeed);
   els.endScreen.hidden = false;
   if (state.winner === state.player) {
     playSound('win');
@@ -1927,7 +1927,7 @@ function applyShotMode() {
     const playerWon = shotMode === 'win';
     stageEndState(playerWon);
     refresh();
-    renderEndOverlay(els, state);
+    renderEndOverlay(els, state, challengeSeed);
     els.endScreen.hidden = false;
     if (playerWon) spawnEmbers(endEmbers, 46, true);
   } else {
@@ -2556,7 +2556,7 @@ function refreshCareerLine() {
   const streak = dailyStreak(career.daily || {});
   const resonance = resonanceShield(claimedSparkCount());
   el.textContent = career.duels > 0
-    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '') + (career.seededWins > 0 ? ' · Seeded wins ' + career.seededWins : '')
+    ? 'Duels ' + career.duels + ' · Wins ' + career.wins + ' · Ladder clears ' + career.ladderClears + ((career.sparks || []).length > 0 ? ' · Sparks ' + career.sparks.length + '/' + RIVAL_PERSONAS.length : '') + (resonance > 0 ? ' · Resonance +' + resonance + ' shield' : '') + (career.bestLadder > RIVAL_PERSONAS.length ? ' · Gauntlet best ' + career.bestLadder : '') + (career.bestAscensionClear > 0 ? ' · Ascension clear A' + career.bestAscensionClear : '') + (streak >= 2 ? ' · Daily streak ' + streak : '') + (career.seededWins > 0 ? ' · Seeded wins ' + career.seededWins : '') + loopBossMarksLine(career.bossWinsById)
     : '';
 }
 

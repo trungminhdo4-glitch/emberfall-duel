@@ -420,6 +420,14 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
       return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     }
+    case 'galebreaker':
+      // Round 73: Wardbreaker's hit exactly (strip + chain draw are
+      // unbadged secondaries, mirrored in play below).
+      return { label: 'HITS', amount: 3 + (hasAdvantage ? 2 : 0) };
+    case 'soulCairn':
+      // Round 73: Soul Spark's shield exactly (exhaust-scaling heal
+      // is the unbadged secondary, Tide Mend pattern).
+      return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'dawnbriar':
       // Round 64: Dawnseed's frozen heal exactly (the draw-1 half is
       // the unbadged secondary, like Slowfire's burn). The NEXT-heal
@@ -1226,6 +1234,27 @@ export function playCard(state, side, cardUid, discardUid) {
       const bloomBonus = Math.min(6, exhaustSizeBeforePlay);
       healSide(side, 2 + bloomBonus + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
       if (bloomBonus > 0) events.push({ type: 'exhaust-bloom', sourceKind: card.kind, amount: bloomBonus });
+      break;
+    }
+    case 'galebreaker': {
+      // Round 73: Wardbreaker order (strip, then hit like its parent)
+      // plus Gale Step's chain draw; strip/draw are unbadged.
+      const stripped = foe.shield;
+      foe.shield = 0;
+      events.push({ type: 'shield-stripped', sourceKind: card.kind, amount: stripped });
+      dealDamage(side, foe, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (chainCount > 0) {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
+    case 'soulCairn': {
+      // Round 73: Soul Spark order (shield, Sun), then Cairn Mend's
+      // frozen-count heal; only the shield is badged (preview above).
+      gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      grantSunCharge(side, events, card.kind);
+      healSide(side, 2 + Math.min(6, exhaustSizeBeforePlay) + (hasAdvantage ? 2 : 0), events, card.kind, 0, state);
       break;
     }
     case 'dawnbriar': {

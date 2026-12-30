@@ -4,7 +4,7 @@ import { draftChoices } from '../game/engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -642,7 +642,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 15, 'fifteen fusion recipes offered (Rune Anchor R70)');
+  eq(opts.length, 17, 'seventeen fusion recipes offered (Galebreaker+Soul Cairn R73)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -1594,7 +1594,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 30, 'ach count 30 (gauntlet-30 honour R71)');
+  eq(empty.length, 32, 'ach count 32 (boss-8 + boss-sweep honours R73)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1613,7 +1613,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2706,7 +2706,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 30, 'thirty honours after gauntlet-30 (R71)');
+    eq(achievementsForCareer({}).length, 32, 'thirty-two honours after boss-8+sweep (R73)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3927,5 +3927,69 @@ function previewOf(state, kind) {
     const html72 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html72.includes('+1/exhausted'), true, 'help lists the exhaust scalers');
     eq(html72.includes('(11 normal + 7 boss)'), true, 'help relic counts unchanged (R72)');
+  }
+  // round 73: Galebreaker + Soul Cairn fusions, boss honours, end-seed
+  {
+    eq(findFusionRecipe('wardbreaker', 'galeStep'), 'galebreaker', 'fuse recipe wardbreaker+galeStep');
+    eq(findFusionRecipe('galeStep', 'wardbreaker'), 'galebreaker', 'galebreaker recipe order-insensitive');
+    eq(findFusionRecipe('soulSpark', 'cairnMend'), 'soulCairn', 'fuse recipe soulSpark+cairnMend');
+    eq(findFusionRecipe('wardbreaker', 'soulSpark'), null, 'fusion cross-element rejected (R73)');
+    // Galebreaker: strip, hit 3, chain draw.
+    const gbk1 = freshCase();
+    gbk1.rival.shield = 5;
+    eq(previewOf(gbk1, 'galebreaker').amount, 3, 'galebreaker preview strips to hit 3');
+    const gbk1Card = gbk1.player.hand[0];
+    const gbk1Res = playCard(gbk1, gbk1.player, gbk1Card.uid);
+    eq(gbk1.rival.shield, 0, 'galebreaker strips the ward');
+    eq(gbk1Res.events.some((e) => e.type === 'damage' && e.amount === 3), true, 'galebreaker actual hit == preview');
+    eq(gbk1.player.hand.length, 0, 'galebreaker no chain: no draw');
+    const gbk2 = freshCase();
+    gbk2.player.ctx.played = [playedOf('galeStep')];
+    const gbk2Card = makeCard('galebreaker');
+    gbk2.player.hand = [gbk2Card];
+    playCard(gbk2, gbk2.player, gbk2Card.uid);
+    eq(gbk2.player.hand.length, 1, 'galebreaker chain draws 1');
+    const gbk3 = freshCase();
+    gbk3.rival.lastPlayedElement = 'flame';
+    eq(previewOf(gbk3, 'galebreaker').amount, 5, 'galebreaker advantage preview 3+2');
+    eq(upgradeSymbolForKind('galebreaker'), '▲', 'galebreaker is strike-upgradeable');
+    // Soul Cairn: shield+Sun badged, exhaust heal secondary, exhausts.
+    const sc1 = freshCase();
+    sc1.player.hp = 10;
+    sc1.player.exhaust = [makeCard('phoenixSigil'), makeCard('heartthorn')];
+    eq(previewOf(sc1, 'soulCairn').amount, 3, 'soulCairn shield preview 3');
+    eq(previewOf(sc1, 'soulCairn').label, '+SHIELD', 'soulCairn preview label is shield');
+    const sc1Card = sc1.player.hand[0];
+    playCard(sc1, sc1.player, sc1Card.uid);
+    eq(sc1.player.shield, 3, 'soulCairn actual shield == preview');
+    eq(sc1.player.charge, 1, 'soulCairn grants Sun charge');
+    eq(sc1.player.hp, 14, 'soulCairn heal secondary 2+2 exhausted == 4');
+    eq(sc1.player.exhaust.some((c) => c.kind === 'soulCairn'), true, 'soulCairn exhausts itself');
+    eq(sc1.player.exhaust.length, 3, 'soulCairn heal used the frozen pre-play count');
+    eq(upgradeSymbolForKind('soulCairn'), '', 'soulCairn multi-effect stays un-upgradeable');
+    eq(typeof CARD_ART.galebreaker === 'string' && CARD_ART.galebreaker.length > 10, true, 'galebreaker has card art');
+    eq(typeof CARD_ART.soulCairn === 'string' && CARD_ART.soulCairn.length > 10, true, 'soulCairn has card art');
+    // Boss honours: total and all-bosses sweep from existing fields.
+    eq(achievementsForCareer({ bossWins: 8 }).find((a) => a.id === 'boss-8').unlocked, true, 'boss-8 honour at 8 boss wins');
+    eq(achievementsForCareer({ bossWins: 7 }).find((a) => a.id === 'boss-8').unlocked, false, 'boss-8 honour locked at 7');
+    const sweep8 = { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 };
+    eq(achievementsForCareer({ bossWinsById: sweep8 }).find((a) => a.id === 'boss-sweep').unlocked, true, 'boss-sweep honour at 8 distinct bosses');
+    const sweep7 = { ...sweep8 }; delete sweep7.ossa;
+    eq(achievementsForCareer({ bossWinsById: sweep7 }).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep honour locked at 7 bosses');
+    eq(achievementsForCareer({}).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep locked on an old save');
+    eq(loopBossMarksLine({ maela: 1, mirren: 2 }).includes('2/8'), true, 'loopBossMarksLine counts distinct bosses');
+    eq(loopBossMarksLine({}), '', 'loopBossMarksLine empty without marks');
+    eq(loopBossMarksLine(null), '', 'loopBossMarksLine empty without a map');
+    // Hints + wiring + end-seed row.
+    const hint73 = freshCase();
+    hint73.rival.shield = 4;
+    eq(deploymentHint(hint73, hint73.player, makeCard('galebreaker')).includes('strips 4'), true, 'galebreaker deployment hint');
+    eq(deploymentHint(hint73, hint73.player, makeCard('soulCairn')).includes('heals'), true, 'soulCairn deployment hint');
+    const render73 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render73.includes('Challenge seed'), true, 'render end screen carries the challenge seed row');
+    eq(render73.includes('challengeSeed > 0'), true, 'seed row only on challenge tables');
+    const main73 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main73.includes('renderEndOverlay(els, state, challengeSeed)'), true, 'app passes the challenge seed to the end screen');
+    eq(main73.includes('loopBossMarksLine(career.bossWinsById)'), true, 'app shows gauntlet marks in the career line');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

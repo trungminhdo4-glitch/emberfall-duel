@@ -734,6 +734,33 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Heal 2 +1/exhausted (max +6).',
   },
+  // Element-balance fusions (round 73): tide and stone sat at three
+  // recipes while flame had five. Galebreaker mirrors Wardbreaker's
+  // preview exactly (the strip and the chain draw are its unbadged
+  // secondaries, like Second Wind's draw); Soul Cairn mirrors Soul
+  // Spark's shield preview (the exhaust-scaling heal is its unbadged
+  // secondary, Tide Mend pattern) and exhausts like its parent. The
+  // fusion tax (a consumed ingredient + the shop slot) keeps either
+  // from strictly dominating an ingredient.
+  galebreaker: {
+    kind: 'galebreaker',
+    name: 'Galebreaker',
+    element: 'tide',
+    cost: 2,
+    text: 'Strip shield. Hit 3. Chain: draw 1.',
+    fused: true,
+    components: ['wardbreaker', 'galeStep'],
+  },
+  soulCairn: {
+    kind: 'soulCairn',
+    name: 'Soul Cairn',
+    element: 'stone',
+    cost: 1,
+    text: 'Shield 3 · Sun +1. Heal 2 +1 per exhausted.',
+    exhaust: true,
+    fused: true,
+    components: ['soulSpark', 'cairnMend'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -813,6 +840,8 @@ export const CARD_ART = {
   reweave: '<path d="M8 30a16 16 0 1 1 5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M7 20l2 11 10-5z"/><path d="M16 38c5-4 11-4 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   gravebloom: '<circle cx="24" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 22v12M12 42h24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M16 34h16M19 28h10" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>',
   cairnMend: '<path d="M10 42h28M13 34h22M17 26h14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 8v10M19 13h10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  galebreaker: '<path d="M6 22h24a8 8 0 1 0-8-8M6 34h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 8l10 12-4 12-8-4z"/>',
+  soulCairn: '<circle cx="24" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 42h24M15 34h18M18 26h12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -897,7 +926,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil', 'gravebloom',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil', 'gravebloom', 'galebreaker',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the

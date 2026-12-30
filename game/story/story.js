@@ -188,6 +188,15 @@ export function retainLine(amount) {
 
 // Reweave line (round 71): the discard card threaded back on top
 // of the deck by name.
+// Gauntlet marks (round 73): distinct loop bosses beaten, for the
+// career line — derived from the per-boss win map, empty at zero.
+export function loopBossMarksLine(bossWinsById) {
+  const marks = bossWinsById && typeof bossWinsById === 'object'
+    ? Object.keys(bossWinsById).filter((id) => bossWinsById[id] > 0).length
+    : 0;
+  return marks > 0 ? ' · Loop bosses ' + marks + '/' + LOOP_BOSSES.length : '';
+}
+
 export function reweaveLine(cardName) {
   return cardName ? 'Reweave threads ' + cardName + ' back to the top.' : '';
 }

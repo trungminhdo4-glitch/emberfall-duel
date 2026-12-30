@@ -909,7 +909,7 @@ export function renderAll(els, state, ui) {
   if (els.pauseScreen) els.pauseScreen.hidden = !ui.paused;
 }
 
-export function renderEndOverlay(els, state) {
+export function renderEndOverlay(els, state, challengeSeed) {
   const playerWon = state.winner === state.player;
   els.endTitle.textContent = playerWon ? 'VICTORY' : 'DEFEAT';
   els.endSub.textContent = playerWon
@@ -923,6 +923,9 @@ export function renderEndOverlay(els, state) {
     ['Best turn', stats.bestTurnCards + ' cards in one turn'],
     ['Healing used', String(stats.healsUsed)],
     ['Element advantages', String(stats.advantages || 0)],
+    // Challenge seed (round 73): the shared-table number on the end
+    // screen too, so a seeded run can be re-dealt from the finish.
+    ...(challengeSeed > 0 ? [['Challenge seed', String(state.seed)]] : []),
   ];
   els.endStats.innerHTML = rows
     .map((row) => '<div class="stat-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>')
