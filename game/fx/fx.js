@@ -173,6 +173,12 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'prism':
+      // Prismward (round 78): a bright split shimmer.
+      tone(1046, 0.12, 'sine', 0.05, 0);
+      tone(784, 0.12, 'sine', 0.05, 0.06);
+      tone(1319, 0.16, 'triangle', 0.05, 0.12);
+      break;
     case 'rampart':
       // Rampart (round 76): a low stone clang as the wall pays out.
       tone(147, 0.2, 'square', 0.06, 0, 98);

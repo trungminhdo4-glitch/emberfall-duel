@@ -464,6 +464,14 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'frostbite') {
+    // Fenna phase (round 78): below half HP the deep frost also
+    // taxes your turn opener — mirror in effectiveCost.
+    if (rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+      return {
+        kind: 'frostbite',
+        text: rivalName + ' frostbites deep — first card +1◆!',
+      };
+    }
     return {
       kind: 'frostbite',
       text: rivalName + ' frostbites — your turn -1 energy!',
@@ -689,6 +697,8 @@ function scoreRivalCard(state, card) {
     case 'rampart':
       // Round 76: shield scaler — cash it behind a real wall.
       return previewAmount >= 6 ? 18 : 9;
+    case 'prismward':
+      return previewAmount >= 6 ? 19 : 9;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge/undertow have no
     // rival branch: the rival draft excludes all eight (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
@@ -904,6 +914,10 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'prismward') {
+    const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
+    return card.name + ' - +' + 2 * Math.min(3, distinct) + ' from ' + distinct + ' elements played.';
   }
   if (card.kind === 'rampart') {
     return card.name + ' - +' + Math.min(6, Math.floor(side.shield / 2)) + ' from your shield (' + side.shield + ').';

@@ -40,7 +40,11 @@ export function bindDuelControls(handlers) {
     const tag = target && target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
     const key = event.key;
-    if (key >= '1' && key <= '9') {
+    if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'Z')) {
+      // Round 78: Ctrl/Cmd+Z mirrors the U undo key.
+      event.preventDefault();
+      if (handlers.onUndo) handlers.onUndo();
+    } else if (key >= '1' && key <= '9') {
       handlers.onCardKey(Number(key) - 1);
     } else if (key === ' ' || key === 'Enter') {
       event.preventDefault();

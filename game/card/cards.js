@@ -769,6 +769,17 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Top card sinks to deck bottom. Draw 1.',
   },
+  // Variety shield (round 78): Rainbow Prism's shield-axis twin —
+  // distinct elements played BEFORE it this turn (itself excluded,
+  // slice in engine), frozen exactly like the Prism preview.
+  // Rival drafts and plays it too.
+  prismward: {
+    kind: 'prismward',
+    name: 'Prismward',
+    element: 'stone',
+    cost: 2,
+    text: 'Shield 2 +2/element played (max +6).',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -880,6 +891,7 @@ export const CARD_ART = {
   dredge: '<path d="M8 12h32M14 12v14a10 10 0 0 0 20 0V12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 36h12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   rampart: '<path d="M6 40h36M10 40V22l3-5 3 5v18M20 40V22l3-5 3 5v18M30 40V22l3-5 3 5v18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
   undertow: '<path d="M14 8a16 16 0 1 1-5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M6 12l2 10 10-4z"/><path d="M20 40h18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  prismward: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 14v14" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -973,7 +985,7 @@ export const UPGRADEABLE_KINDS = [
 // runeWard, frostSnare) and the multi-effect tidalRequital stay out
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
-  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore',
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward',
   'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
@@ -1194,6 +1206,15 @@ export const RELIC_LIBRARY = {
     text: 'Chain plays grant +1 shield.',
     icon: '<path d="M15 18a5 5 0 0 1 7-7l2 2a5 5 0 0 1 0 7l-1 1M33 30a5 5 0 0 1-7 7l-2-2a5 5 0 0 1 0-7l1-1" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M19 19l10 10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Ninth boss relic (round 78): opening shield +2, granted by
+  // main.js next to Spark Resonance / level shield at duel start
+  // — preview-safe (no badge reads starting shield).
+  wardheart: {
+    id: 'wardheart',
+    name: 'Wardheart',
+    text: 'Begin each duel with +2 shield.',
+    icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z" fill="#ffffff" opacity="0.85"/>',
+  },
   // Sixth loop mutator (round 67): +1 energy like its kin; the bite
   // drawback is applied in dealDamage (unbadged secondary).
   thornTithe: {
@@ -1232,7 +1253,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

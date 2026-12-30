@@ -222,6 +222,12 @@ export function reweaveLine(cardName) {
 // drew from the exhaust pile, narrated when it actually paid out.
 // Shield-bloom line (round 76): the bonus Rampart drew from the
 // live shield, narrated when it actually paid out.
+// Prism-bloom line (round 78): the variety bonus Prismward drew.
+export function prismBloomLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Prismward catches light — +' + n + ' shield.' : '';
+}
+
 export function shieldBloomLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Rampart surges — +' + n + ' from your shield.' : '';

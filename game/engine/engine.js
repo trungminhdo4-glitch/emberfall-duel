@@ -186,6 +186,12 @@ export function effectiveCost(state, side, card) {
   if (state && side === state.player && state.rivalTrait === 'crowned' && side.ctx.played.length === 0) {
     cost += 1;
   }
+  // Fenna's deep frost (round 78): below half HP her frostbite
+  // also taxes your turn opener +1. Costs are read live by every
+  // badge/hint/canPlay path, so previews stay exact.
+  if (state && side === state.player && state.rivalTrait === 'frostbite' && state.rival.maxHp > 0 && state.rival.hp * 2 <= state.rival.maxHp && side.ctx.played.length === 0) {
+    cost += 1;
+  }
   return cost;
 }
 
@@ -419,6 +425,12 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'cairnMend': {
       const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
       return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+    }
+    case 'prismward': {
+      // Round 78: Rainbow Prism's shield twin — distinct elements
+      // already played this turn (preview reads the same set).
+      const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
+      return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
     case 'rampart':
       // Round 76: shield-axis scaler — the frozen pre-play shield,
@@ -1108,6 +1120,15 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'prismward': {
+      // Round 78: frozen distinct count (this card excluded by the
+      // slice), mirroring the preview exactly.
+      const distinct = new Set(side.ctx.played.slice(0, playedBeforeThisTurn).map((played) => played.element)).size;
+      const prismBonus = 2 * Math.min(3, distinct);
+      gainShield(side, 2 + prismBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (prismBonus > 0) events.push({ type: 'prism-bloom', sourceKind: card.kind, amount: prismBonus });
+      break;
+    }
     case 'emberCut': {
       // Validated above: discardUid names another hand card. It moves
       // to the discard pile (counts it read were frozen before play).
@@ -1365,7 +1386,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

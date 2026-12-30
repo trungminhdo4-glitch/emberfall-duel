@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, prismBloomLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -633,6 +633,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'shield-bloom':
         addLog(state, shieldBloomLine(event.amount), toneFor(actorSide));
         playSound('rampart');
+        break;
+      case 'prism-bloom':
+        addLog(state, prismBloomLine(event.amount), toneFor(actorSide));
+        playSound('prism');
         break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
@@ -1577,6 +1581,13 @@ function startDuel(seed, options) {
   if (lvlBonus > 0) {
     state.player.shield += lvlBonus;
     stageNotes.push('Level ' + careerLevel(loadCareer()) + ': +' + lvlBonus + ' starting shield.');
+  }
+  // Wardheart (round 78): the boss-relic starting shield, granted
+  // next to Resonance/level at duel start (player side only —
+  // boss relics never enter the rival relic pool).
+  if (state.player.relics && state.player.relics.includes('wardheart')) {
+    state.player.shield += 2;
+    stageNotes.push('Wardheart: +2 starting shield.');
   }
   if (ui.mode === 'ladder') {
     ui.runSnapshot = {
