@@ -159,6 +159,12 @@ export function playSound(kind, element) {
       tone(659, 0.1, 'triangle', 0.06, 0);
       tone(880, 0.14, 'triangle', 0.06, 0.08);
       break;
+    case 'dredge':
+      // Dredge (round 75): a low dragging sweep as the oldest card
+      // is hauled up from the deep discard.
+      tone(330, 0.18, 'triangle', 0.06, 0, 196);
+      tone(523, 0.12, 'sine', 0.05, 0.12);
+      break;
     case 'bloom':
       // Gravebloom/Cairn Mend (round 72): a soft low bloom as the
       // exhausted pile pays out.

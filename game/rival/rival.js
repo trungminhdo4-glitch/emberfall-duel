@@ -661,8 +661,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 5 ? 20 : 8;
     case 'cairnMend':
       return previewAmount >= 5 ? 22 : 9;
-    // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave have no
-    // rival branch: the rival draft excludes all six (player-only
+    // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge have no
+    // rival branch: the rival draft excludes all seven (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
     default:
       return 5;
@@ -862,6 +862,9 @@ export function deploymentHint(state, side, card) {
   }
   if (card.kind === 'reweave') {
     return card.name + ' - newest discard to your deck top (draws next).';
+  }
+  if (card.kind === 'dredge') {
+    return card.name + ' - oldest discard returns to hand (else draw).';
   }
   if (card.kind === 'galebreaker') {
     const foe = opponentOf(state, side);

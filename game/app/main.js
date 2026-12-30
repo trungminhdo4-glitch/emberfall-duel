@@ -28,7 +28,7 @@ import {
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
 import { applyContrastMode, applyLanguage, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
-import { HELP_STRINGS, LANG_STRINGS } from './i18n.js';
+import { HELP_STRINGS, LANG_STRINGS, relicTextFor } from './i18n.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
   burstAt,
@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -165,6 +165,7 @@ function toggleLanguage() {
     // storage unavailable: the language lasts for this page only
   }
   applyLanguage(ui.lang, LANG_STRINGS, HELP_STRINGS);
+  buildRelicCodex();
   paintLangButton();
   playSound('hover');
   refresh();
@@ -593,6 +594,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'rewoven':
         addLog(state, reweaveLine(event.cardName), toneFor(actorSide));
         playSound('weave');
+        break;
+      case 'dredged':
+        addLog(state, dredgeLine(event.cardName), toneFor(actorSide));
+        playSound('dredge');
         break;
       case 'exhaust-bloom':
         addLog(state, exhaustBloomLine(event.amount), toneFor(actorSide));
@@ -1229,7 +1234,7 @@ async function runRivalTurn() {
   }
 
   endTurn(state.rival);
-  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor', 'reweave'])[0]);
+  const rivalDraft = applyDraftChoice(state.rival, draftChoices(state, ['dullmist', 'emberCut', 'titheCut', 'rootcall', 'rootanchor', 'reweave', 'dredge'])[0]);
   addLog(state, rivalName() + ' drafts ' + rivalDraft.name + '.', 'rival');
   state.round += 1;
   const newLocation = rollLocation(state);
@@ -2051,7 +2056,7 @@ bindHandClicks(els.playerHand, (uid) => {
     return;
   }
   void playPlayerCard(uid);
-});
+}, (uid) => { openHandDetail(uid); });
 // Deployment bar (round 35): hovering or focusing a hand card reads
 // its live cost/preview and sequencing hint in the center column.
 els.playerHand.addEventListener('mouseover', (event) => {
@@ -2439,7 +2444,7 @@ function buildRelicCodex() {
     .map((def) =>
       '<span class="relic-codex-cell">' +
       '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
-      '<b>' + def.name + '</b><small>' + def.text + '</small></span>'
+      '<b>' + def.name + '</b><small>' + relicTextFor(def, ui.lang) + '</small></span>'
     )
     .join('');
 }

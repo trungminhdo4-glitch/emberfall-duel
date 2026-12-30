@@ -99,9 +99,16 @@ export function bindDuelControls(handlers) {
   });
 }
 
-export function bindHandClicks(handElement, onPickUid) {
+export function bindHandClicks(handElement, onPickUid, onDetailUid) {
   handElement.addEventListener('click', (event) => {
     const cardElement = event.target.closest('[data-card-uid]');
     if (cardElement) onPickUid(cardElement.getAttribute('data-card-uid'));
+  });
+  // Middle-click detail (round 75): the mouse sibling of the
+  // right-click/long-press detail views (main.js opens the same).
+  handElement.addEventListener('auxclick', (event) => {
+    if (event.button !== 1 || !onDetailUid) return;
+    const cardElement = event.target.closest('[data-card-uid]');
+    if (cardElement) onDetailUid(cardElement.getAttribute('data-card-uid'));
   });
 }

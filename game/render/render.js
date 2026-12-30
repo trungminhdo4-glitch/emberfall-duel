@@ -4,6 +4,7 @@
 // every number here comes from engine.js state or rival.js intent.
 
 import { CARD_ART, CARD_LIBRARY, ELEMENT_SPIRITS, RELIC_LIBRARY, SHOP_SERVICES, elementDef, upgradeSymbolForKind } from '../card/cards.js';
+import { locationTextFor, relicTextFor } from '../app/i18n.js';
 import { canPlayCard, effectiveCost, energyForRound, previewCardImpact } from '../engine/engine.js';
 import { RIVAL_PERSONAS, deploymentHint, isEliteStage, previewIntent } from '../rival/rival.js';
 
@@ -654,10 +655,13 @@ export function renderAll(els, state, ui) {
   }
 
   if (state.location && els.locationBanner) {
-    if (state.location.kind !== lastLocationKey) {
-      els.locationBanner.textContent = state.location.name + ' — ' + state.location.text;
+    // Location text follows the UI language (round 75); the cache
+    // key carries the language so a toggle repaints the banner.
+    const locationKey = state.location.kind + '|' + (ui.lang || 'en');
+    if (locationKey !== lastLocationKey) {
+      els.locationBanner.textContent = state.location.name + ' — ' + locationTextFor(state.location, ui.lang);
       els.locationBanner.style.borderColor = elementDef(state.location.element).color;
-      lastLocationKey = state.location.kind;
+      lastLocationKey = locationKey;
     }
     els.locationBanner.style.display = '';
   } else if (els.locationBanner) {
@@ -782,7 +786,7 @@ export function renderAll(els, state, ui) {
 
   if (ui.relicChoices && ui.relicChoices.length > 0) {
     els.relicScreen.hidden = false;
-    const relicKey = ui.relicChoices.join(',');
+    const relicKey = ui.relicChoices.join(',') + '|' + (ui.lang || 'en');
     if (relicKey !== lastRelicKey) {
       els.relicChoices.innerHTML = ui.relicChoices
         .map((relicId) => {
@@ -790,7 +794,7 @@ export function renderAll(els, state, ui) {
           return (
             '<button type="button" class="relic-choice" data-relic-id="' + relicId + '" aria-label="Take ' + def.name + '">' +
             '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
-            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + relicTextFor(def, ui.lang) + '</span></button>'
           );
         })
         .join('');
@@ -813,7 +817,7 @@ export function renderAll(els, state, ui) {
           return (
             '<button type="button" class="relic-choice" data-shop-id="' + shopId + '" aria-label="' + def.name + '">' +
             '<svg class="relic-icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="#b8862e">' + def.icon + '</g></svg>' +
-            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + def.text + '</span></button>'
+            '<span class="relic-name">' + def.name + '</span><span class="relic-text">' + relicTextFor(def, ui.lang) + '</span></button>'
           );
         })
         .join('');

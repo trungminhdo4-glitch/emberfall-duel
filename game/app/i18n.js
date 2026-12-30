@@ -5,9 +5,11 @@
 // below (index swap, since the HTML help budget cannot carry 45
 // more attributes). Game data stays English for now: every
 // card/relic/location text, intent and log line (badge labels such
-// as HITS/HEALS/NEXT are engine/test contract strings). A full
-// data-string switch needs its own dedicated rounds; this file is
-// the seam it will extend (same key style, same apply path).
+// as HITS/HEALS/NEXT are engine/test contract strings). Round 75
+// deepens the seam to relic and location texts (render lookup by
+// id/kind below); card texts stay English. A full data-string
+// switch needs its own dedicated rounds; this file is the seam it
+// will extend (same key style, same apply path).
 // Pure data: no DOM access at import time, so the Node suite can
 // assert key parity between en and de.
 
@@ -120,7 +122,7 @@ export const LANG_STRINGS = {
 
 export const HELP_STRINGS = {
   en: [
-    "<b>The Rite:</b> 8 Wardens, 8 Sparks. Ladder = all 8 → Emberheart lights. Fenna −1◆/turn.",
+    "<b>The Rite:</b> 8 Wardens, 8 Sparks. Ladder = all 8 → Emberheart. Fenna −1◆/turn.",
     "<b>Resonance:</b> +1 opening shield per 3 Sparks (max +3).",
     "<b>Goal:</b> foe HP 0 first. You: 30 HP.",
     "<b>Energy:</b> refills 3→6 each turn. 0-cost = free.",
@@ -128,19 +130,19 @@ export const HELP_STRINGS = {
     "<b>Kindle:</b> next Flame free, +3 hit.",
     "<b>Burning:</b> ticks at turn start. Tide Mend cleanses.",
     "<b>Shield:</b> soaks hits, fades at your next turn.",
-    "<b>Counterwave:</b> reflects 5 — only after her hit. Intent warns you.",
-    "<b>Sun:</b> 3/3 → Sunfall Sigil (9). Phoenix: 6 + Burn 3, exhausts.",
+    "<b>Counterwave:</b> reflects 5 after her hit only. Intent warns.",
+    "<b>Sun:</b> 3/3 → Sunfall Sigil (9). Phoenix: 6+Burn 3, exhausts.",
     "<b>Advantage:</b> Flame▸Grove▸Stone▸Tide▸Flame = +2 vs her last element.",
     "<b>Spirits:</b> Kindra/Ondine/Brael/Petra show the live element + beats arrow.",
     "<b>Locations:</b> seat shifts each round (banner). Badges already include it.",
     "<b>Draft:</b> each round pick 1 of 3 (foil). Rival drafts too.",
     "<b>Spark Lance</b> (Q): 3 dmg, 1×/turn.",
-    "<b>Rekindle:</b> last played returns (Sigil → draw). <b>Rootcall:</b> returns/draws. <b>Rootanchor:</b> retain 2. <b>Ash:</b> +1/exhausted.",
+    "<b>Rekindle:</b> last played returns (Sigil → draw). <b>Rootcall:</b> returns/draws. <b>Rootanchor:</b> retain 2. <b>Ash:</b> +1/exhausted. <b>Dredge:</b> oldest→hand.",
     "<b>Ashen Pact:</b> −3 HP → +2 energy + draw. <b>Wardbreaker</b> strips shield.",
     "<b>Archive:</b> +1/discard (max +6). <b>Ledger</b> relic: +1 per 3 discards.",
     "<b>Cinder Waltz:</b> late (2+ played) = +4 &amp; Burn 2.",
     "<b>Badges</b> = exact preview numbers. Trust them.",
-    "<b>Thorns:</b> Thornwick/Molten/Briar grow them; hits bite back. Thornbloom/Heartthorn cash them in.",
+    "<b>Thorns:</b> Thornwick/Molten/Briar grow them; bites return. Thornbloom/Heartthorn cash in.",
     "<b>Syphon:</b> steal 2 shield (or draw). <b>Highwater:</b> hit = hand size (max 8).",
     "<b>Witherbloom:</b> hits +1 per foe Burn (max +4).",
     "<b>New verbs:</b> Weakened = next hit −3 · Ember Tithe = self-Burn payoff · Rainbow Prism = +2/element · Ember Cut: discard→hit 3+cost · Reweave: discard→deck top.",
@@ -148,7 +150,7 @@ export const HELP_STRINGS = {
     "<b>Delayed:</b> Dawnseed/Dawnward next turn · Banked Spark +1◆ · Chill/Thorns too.",
     "<b>Echo Sigil:</b> copies your first played card at half damage.",
     "<b>Tithe:</b> heals per self-Burn · Slow Study draws next turn.",
-    "<b>Relics:</b> draft every 2nd round (11 normal + 7 boss). Rival takes one unseen.",
+    "<b>Relics:</b> draft every 2nd round (11 normal + 8 boss). Rival: one unseen.",
     "<b>Ladder:</b> 8 in order. Deck/foil/relics kept, 60% mend between falls.",
     "<b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).",
     "<b>Undo</b> (U): take back last play.",
@@ -156,7 +158,7 @@ export const HELP_STRINGS = {
     "<b>Discard</b> (D): 1×/turn swap a card for a draw. Undoable.",
     "<b>Sort</b> (O): draw/cost/element.",
     "<b>Pause</b> (Esc/P): stats + seed. <b>C</b> FX · <b>S</b> sound · <b>T</b> timer · <b>G</b> speed · <b>Y</b> seed · <b>K</b> contrast · <b>V</b> intent.",
-    "<b>Detail:</b> right-click/long-press. Esc closes.",
+    "<b>Detail:</b> right/middle-click/long-press. Esc closes.",
     "<b>Deploy:</b> hover → cost/preview/hint.",
     "<b>Drag:</b> drag card to rival/table to play. Drop back = cancel.",
     "<b>Difficulty:</b> Apprentice −4 HP rival · Adept fair · Archon +4 HP.",
@@ -167,7 +169,7 @@ export const HELP_STRINGS = {
     "<b>Duel save:</b> auto-saves at your turn start → Title → Resume duel.",
   ],
   de: [
-    "<b>Der Ritus:</b> 8 Hüter, 8 Funken. Leiter = alle 8 → Emberheart leuchtet. Fenna −1◆/Runde.",
+    "<b>Der Ritus:</b> 8 Hüter, 8 Funken. Leiter = alle 8 → Emberheart. Fenna −1◆/Runde.",
     "<b>Resonanz:</b> +1 Startschild je 3 Funken (max. +3).",
     "<b>Ziel:</b> Gegner-HP zuerst auf 0. Du: 30 HP.",
     "<b>Energie:</b> füllt sich auf 3→6 je Runde. 0-Kosten = gratis.",
@@ -175,19 +177,19 @@ export const HELP_STRINGS = {
     "<b>Entzünden:</b> nächste Flamme gratis, +3 Treffer.",
     "<b>Brennen:</b> tickt bei Zugstart. Tide Mend reinigt.",
     "<b>Schild:</b> schluckt Treffer, schwindet bei deinem nächsten Zug.",
-    "<b>Counterwave:</b> reflektiert 5 — nur nach ihrem Treffer. Der Intent warnt dich.",
-    "<b>Sun:</b> 3/3 → Sunfall Sigil (9). Phoenix: 6 + Brennen 3, erschöpft.",
+    "<b>Counterwave:</b> reflektiert 5 nur nach ihrem Treffer. Intent warnt.",
+    "<b>Sun:</b> 3/3 → Sunfall Sigil (9). Phoenix: 6+Brennen 3, erschöpft.",
     "<b>Vorteil:</b> Flame▸Grove▸Stone▸Tide▸Flame = +2 gegen ihr letztes Element.",
     "<b>Geister:</b> Kindra/Ondine/Brael/Petra zeigen das Live-Element + den Beats-Pfeil.",
     "<b>Orte:</b> Sitz wechselt je Runde (Banner). Badges enthalten ihn schon.",
     "<b>Draft:</b> je Runde 1 von 3 wählen (foil). Rivalin draftet auch.",
     "<b>Spark Lance</b> (Q): 3 Schaden, 1×/Runde.",
-    "<b>Rekindle:</b> zuletzt Gespieltes kehrt zurück (Sigil → Ziehen). <b>Rootcall:</b> kehrt zurück/zieht. <b>Rootanchor:</b> 2 behalten. <b>Ash:</b> +1/Erschöpftem.",
+    "<b>Rekindle:</b> zuletzt Gespieltes kehrt zurück (Sigil → Ziehen). <b>Rootcall:</b> kehrt zurück/zieht. <b>Rootanchor:</b> 2 behalten. <b>Ash:</b> +1/Erschöpftem. <b>Dredge:</b> Ältestes→Hand.",
     "<b>Ashen Pact:</b> −3 HP → +2 Energie + Ziehen. <b>Wardbreaker</b> bricht Schild.",
     "<b>Archive:</b> +1/Ablage (max. +6). <b>Ledger</b>-Relic: +1 je 3 Ablagen.",
     "<b>Cinder Waltz:</b> spät (2+ gespielt) = +4 &amp; Brennen 2.",
     "<b>Badges</b> = exakte Vorschau-Zahlen. Vertrau ihnen.",
-    "<b>Dornen:</b> Thornwick/Molten/Briar lassen sie wachsen; Treffer beißen zurück. Thornbloom/Heartthorn verwerten sie.",
+    "<b>Dornen:</b> Thornwick/Molten/Briar lassen sie wachsen; Bisse kehren zurück. Thornbloom/Heartthorn verwerten.",
     "<b>Syphon:</b> 2 Schild klauen (oder ziehen). <b>Highwater:</b> Treffer = Handgröße (max. 8).",
     "<b>Witherbloom:</b> Treffer +1 je Gegner-Brennen (max. +4).",
     "<b>Neue Verben:</b> Geschwächt = nächster Treffer −3 · Ember Tithe = Selbst-Brennen-Auszahlung · Rainbow Prism = +2/Element · Ember Cut: Ablage→Treffer 3+Kosten · Reweave: Ablage→Deckspitze.",
@@ -195,7 +197,7 @@ export const HELP_STRINGS = {
     "<b>Verzögert:</b> Dawnseed/Dawnward nächste Runde · Banked Spark +1◆ · Chill/Dornen auch.",
     "<b>Echo Sigil:</b> kopiert deine erste gespielte Karte mit halbem Schaden.",
     "<b>Tithe:</b> heilt je Selbst-Brennen · Slow Study zieht nächste Runde.",
-    "<b>Relics:</b> Draft jede 2. Runde (11 normal + 7 Boss). Rivalin nimmt eins ungesehen.",
+    "<b>Relics:</b> Alle 2 Runden (11 normal + 8 Boss). Rivalin: eins ungesehen.",
     "<b>Leiter:</b> 8 in Reihenfolge. Deck/Foil/Relics bleiben, 60% Heilung zwischen Fällen.",
     "<b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).",
     "<b>Undo</b> (U): letzten Zug zurücknehmen.",
@@ -203,7 +205,7 @@ export const HELP_STRINGS = {
     "<b>Verwerfen</b> (D): 1×/Runde Karte gegen Ziehen tauschen. Undo-fähig.",
     "<b>Sortieren</b> (O): Ziehen/Kosten/Element.",
     "<b>Pause</b> (Esc/P): Stats + Seed. <b>C</b> FX · <b>S</b> Ton · <b>T</b> Timer · <b>G</b> Tempo · <b>Y</b> Seed · <b>K</b> Kontrast · <b>V</b> Intent Stimme.",
-    "<b>Detail:</b> Rechtsklick/langes Drücken. Esc schließt.",
+    "<b>Detail:</b> Rechts-/Mittelklick/langes Drücken. Esc schließt.",
     "<b>Einsatz:</b> Hover → Kosten/Vorschau/Hint.",
     "<b>Ziehen:</b> Karte auf Rivalin/Tisch ziehen zum Spielen. Zurück fallen lassen = abbrechen.",
     "<b>Schwierigkeit:</b> Apprentice Rivalin −4 HP · Adept fair · Archon +4 HP.",
@@ -214,3 +216,69 @@ export const HELP_STRINGS = {
     "<b>Duell-Speicher:</b> speichert automatisch bei deinem Zugstart → Titel → Duell fortsetzen.",
   ],
 };
+
+// Relic + location texts in German (round 75): render-side lookup
+// by id/kind (relicTextFor/locationTextFor) — the engine and save
+// layers keep the English library texts untouched. Card texts
+// stay English for now (badge labels are test contract).
+export const RELIC_TEXT_DE = {
+  emberCharm: 'Entzündete Treffer landen +1 härter.',
+  stoneHeart: 'Jeder Schildgewinn ist +2 stärker.',
+  tidePearl: 'Heilung stellt +2 mehr wieder her.',
+  thornCrown: 'Deine Dornen sind +1 stärker.',
+  ashVial: 'Brennen, das du zufügst, tickt +1 Schaden.',
+  wardLens: 'Element-Vorteil spielen gibt +1 Schild.',
+  mirrorCharm: 'Deine Reflexionen treffen +2 härter.',
+  dawnFlask: 'Ketten-Züge laden Sun Charge +2 statt +1.',
+  ashenLedger: 'Ashen Archive und Ash Phoenix +1 je 3 Ablage-Karten.',
+  briarHeart: 'Deine Dornen beißen +2 härter.',
+  crownOfEmbers: 'Deine erste Karte je Duell kostet 0.',
+  bulwarkHeart: 'Jeder Schildgewinn ist +1 stärker.',
+  sunheart: 'Sun-Charge-Gewinne laden +1 schneller.',
+  ferryheart: 'Heilung +2 mehr, solange deine HP ≤15 sind.',
+  chainheart: 'Ketten-Züge geben +1 Schild.',
+  glassTable: 'Loop-Mutator: Treffer +1, Heilung halbiert.',
+  emberDebt: 'Loop-Mutator: +1 Energie je Runde, aber +1 Brennen bei Zugstart.',
+  ironTithe: 'Loop-Mutator: +1 Energie je Runde, aber Schildgewinne −2.',
+  sunTithe: 'Loop-Mutator: +1 Energie je Runde, aber Sun Charge schwindet um 1.',
+  paleTithe: 'Loop-Mutator: +1 Energie je Runde, aber Schildgewinne −1.',
+  thornTithe: 'Loop-Mutator: +1 Energie je Runde, aber Dornenbisse −1.',
+  mendTithe: 'Loop-Mutator: +1 Energie je Runde, aber Heilung −1.',
+  ironDiscard: 'Loop-Mutator: +1 Energie je Runde, aber Start-Ziehen −1.',
+  dimTithe: 'Loop-Mutator: +1 Energie je Runde, aber Treffer −1.',
+  briarLens: 'Thornbloom und Heartthorn +2 Schaden.',
+  ashLens: 'Ashen Archive und Ash Phoenix +2 Schaden.',
+  deepWell: 'Dein Start-Ziehen je Runde ist +1 Karte.',
+  openerCharm: 'Deine erste Karte je Runde kostet 1 weniger.',
+};
+
+export const LOCATION_TEXT_DE = {
+  'ember-spring': 'Flammen-Kosten −1.',
+  'grove-hollow': 'Grove Bloom zieht +1 · Burst +2.',
+  'stone-shrine': 'Stone Guard-Schild +3.',
+  'tide-pool': 'Tide-Heilungen +3.',
+  'cinder-stage': 'Flammen-Treffer +1.',
+  'moonlit-tide': 'Reflexionen +3.',
+  'thorn-garden': 'Dornen wachsen +1.',
+  'rune-circle': 'Stone-Schild +1.',
+  'ashen-court': 'Späte Flammen-Treffer +1.',
+  'ferryman-rest': 'Heilungen +2 bei HP ≤15.',
+  'bramble-court': 'Dornen +1 mit Schild.',
+  'thornforge': 'Stone-Schild +1 mit Dornen.',
+  'wyrmrest': 'Brennen tickt +1.',
+  'moonwell': 'Slow Study zieht +1.',
+  'ember-orchard': 'Heilungen lassen 1 Dornen wachsen.',
+  'gravemound': 'Dornenbisse +1.',
+  'ember-vault': 'Ketten-Sun-Charge +1.',
+  'drowned-bell': 'Start-Ziehen +1.',
+  'starpool': 'Grove Bloom zieht +1.',
+  'deepforge': 'Stone-Schild +1.',
+};
+
+export function relicTextFor(def, lang) {
+  return lang === 'de' && def && RELIC_TEXT_DE[def.id] ? RELIC_TEXT_DE[def.id] : def ? def.text : '';
+}
+
+export function locationTextFor(loc, lang) {
+  return lang === 'de' && loc && LOCATION_TEXT_DE[loc.kind] ? LOCATION_TEXT_DE[loc.kind] : loc ? loc.text : '';
+}

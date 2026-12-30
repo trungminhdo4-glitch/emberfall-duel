@@ -698,6 +698,11 @@ export function playCard(state, side, cardUid, discardUid) {
   if (chainCount > 0 && card.kind !== 'sunfallSigil') {
     // Ember Vault (round 69): chain charges +1 hotter at this seat.
     grantSunCharge(side, events, card.kind, (hasRelic(side, 'dawnFlask') ? 2 : 1) + (atLocationOf(state, 'ember-vault') ? 1 : 0));
+    // Chainheart (round 75): chain plays shield +1 at the Ward Lens
+    // position — unbadged, mirrored by construction (no preview).
+    if (hasRelic(side, 'chainheart')) {
+      gainShield(side, 1, events, 'chainheart', state);
+    }
   }
   events.push({ type: 'played', card: playedRecord, costPaid: cost });
   if (advantageApplies) {
@@ -930,6 +935,24 @@ export function playCard(state, side, cardUid, discardUid) {
       if (rewoven) {
         side.deck.push(rewoven);
         events.push({ type: 'rewoven', sourceKind: card.kind, cardName: rewoven.name });
+      } else {
+        const drawn = drawCards(side, 1);
+        events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      }
+      break;
+    }
+    case 'dredge': {
+      // Round 75: the OLDEST discard card except this one (it sits
+      // newest on the pile) returns to hand; else draw 1 (Reweave
+      // fallback shape). Physical card, flags intact.
+      let dredgeIndex = -1;
+      for (let i = 0; i < side.discard.length; i++) {
+        if (side.discard[i].uid !== card.uid) { dredgeIndex = i; break; }
+      }
+      const dredged = dredgeIndex >= 0 ? side.discard.splice(dredgeIndex, 1)[0] : null;
+      if (dredged) {
+        side.hand.push(dredged);
+        events.push({ type: 'dredged', sourceKind: card.kind, cardName: dredged.name });
       } else {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
@@ -1315,7 +1338,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

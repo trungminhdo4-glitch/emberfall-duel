@@ -132,6 +132,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'daily-14', glyph: '☀☀', label: 'Daily · 14', unlocked: streak >= 14 },
     { id: 'daily-30', glyph: '☀☀☀', label: 'Daily · 30', unlocked: streak >= 30 },
     { id: 'seeded-win', glyph: '#', label: 'Seeded win', unlocked: career.seededWins >= 1 },
+    { id: 'seeded-5', glyph: '##', label: 'Seed ×5', unlocked: career.seededWins >= 5 },
     // All-Wardens sweep (round 65): derived from the per-warden win
     // map (round 59) — every roster Warden beaten at least once.
     { id: 'warden-sweep', glyph: '⚜', label: 'All Wardens', unlocked: Object.keys(career.wardenWins || {}).filter((id) => (career.wardenWins || {})[id] > 0).length >= 8 },

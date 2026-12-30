@@ -197,6 +197,12 @@ export function loopBossMarksLine(bossWinsById) {
   return marks > 0 ? ' · Loop bosses ' + marks + '/' + LOOP_BOSSES.length : '';
 }
 
+// Dredge line (round 75): the oldest discard card hauled back to
+// hand by name — log-only, like the Reweave line.
+export function dredgeLine(cardName) {
+  return cardName ? 'Dredge hauls ' + cardName + ' from the deep discard.' : '';
+}
+
 export function reweaveLine(cardName) {
   return cardName ? 'Reweave threads ' + cardName + ' back to the top.' : '';
 }

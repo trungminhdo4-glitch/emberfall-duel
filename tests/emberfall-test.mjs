@@ -1,15 +1,15 @@
 import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, seedForFall, useHeroPower } from '../game/engine/engine.js';
-import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
+import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, RELIC_LIBRARY, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
 import { intentAnnouncementText } from '../game/render/render.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
-import { HELP_STRINGS, LANG_STRINGS } from '../game/app/i18n.js';
+import { HELP_STRINGS, LANG_STRINGS, LOCATION_TEXT_DE, RELIC_TEXT_DE, locationTextFor, relicTextFor } from '../game/app/i18n.js';
 let assertions = 0;
 function eq(actual, expected, label) {
   assertions++;
@@ -1595,7 +1595,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 32, 'ach count 32 (boss-8 + boss-sweep honours R73)');
+  eq(empty.length, 33, 'ach count 33 (seeded-5 honour R75)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1614,7 +1614,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2707,7 +2707,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 32, 'thirty-two honours after boss-8+sweep (R73)');
+    eq(achievementsForCareer({}).length, 33, 'thirty-three honours after seeded-5 (R75)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3265,7 +3265,7 @@ function previewOf(state, kind) {
   // round 65: Bulwark Heart boss relic, rival incoming intent,
   // warden-sweep honour, loop-recap roster fix, high contrast (K)
   {
-    eq(BOSS_RELIC_IDS.length, 7, 'boss relic pool has seven (Ferryheart R71)');
+    eq(BOSS_RELIC_IDS.length, 8, 'boss relic pool has eight (Chainheart R75)');
     eq(BOSS_RELIC_IDS.includes('bulwarkHeart'), true, 'bulwarkHeart in boss pool');
     // Bulwark preview == play at the Stone Heart position.
     const b1 = freshCase();
@@ -3330,7 +3330,7 @@ function previewOf(state, kind) {
     eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
-    eq(html65.includes('(11 normal + 7 boss)'), true, 'help relic counts updated (Ferryheart/Opener R71)');
+    eq(html65.includes('(11 normal + 8 boss)'), true, 'help relic counts updated (Ferryheart/Opener R71)');
   }
   // round 66: exhaust pile + Rootcall recycle, duel-save pile,
   // collection reclaim, rival draft exclusion, wiring
@@ -3478,7 +3478,7 @@ function previewOf(state, kind) {
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
     eq(html67.includes('Ossa mantle (+4 shield/turn)'), true, 'help lists the ossa boss');
-    eq(html67.includes('(11 normal + 7 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
+    eq(html67.includes('(11 normal + 8 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
     eq(cards67.includes('thornTithe'), true, 'thornTithe mutator defined');
@@ -3841,7 +3841,7 @@ function previewOf(state, kind) {
     eq(fx71.includes("case 'weave'"), true, 'fx has the weave sound');
     const html71 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html71.includes('Reweave: discard'), true, 'help lists Reweave');
-    eq(html71.includes('(11 normal + 7 boss)'), true, 'help relic counts updated (R71)');
+    eq(html71.includes('(11 normal + 8 boss)'), true, 'help relic counts updated (R71)');
   }
   // round 72: exhaust-scaling verbs Gravebloom + Cairn Mend
   {
@@ -3927,7 +3927,7 @@ function previewOf(state, kind) {
     eq(fx72.includes("case 'bloom'"), true, 'fx has the bloom sound');
     const html72 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html72.includes('+1/exhausted'), true, 'help lists the exhaust scalers');
-    eq(html72.includes('(11 normal + 7 boss)'), true, 'help relic counts unchanged (R72)');
+    eq(html72.includes('(11 normal + 8 boss)'), true, 'help relic counts unchanged (R72)');
   }
   // round 73: Galebreaker + Soul Cairn fusions, boss honours, end-seed
   {
@@ -4052,5 +4052,91 @@ function previewOf(state, kind) {
     eq(main74.includes('onAnnounceIntent'), true, 'app handles the V announcement');
     eq(intentAnnouncementText(freshCase()).includes('intends:'), true, 'announcement names the intent');
     eq(intentAnnouncementText(null), '', 'announcement empty without state');
+  }
+  // round 75: Dredge verb, Chainheart boss relic, DE relic/location
+  // texts, middle-click detail, seeded-5 honour
+  {
+    // Dredge: oldest discard (not itself) back to hand.
+    const dg1 = freshCase();
+    const dgA = makeCard('emberSnap');
+    const dgB = makeCard('stoneGuard');
+    dg1.player.discard = [dgA, dgB];
+    const dgCard = makeCard('dredge');
+    dg1.player.hand = [dgCard];
+    const dgRes = playCard(dg1, dg1.player, dgCard.uid);
+    eq(dgRes.ok, true, 'dredge plays');
+    eq(dg1.player.hand.some((c) => c.uid === dgA.uid), true, 'dredge returns the OLDEST discard to hand');
+    eq(dg1.player.hand.some((c) => c.uid === dgB.uid), false, 'dredge does not return the newest discard');
+    eq(dg1.player.discard.some((c) => c.uid === dgCard.uid), true, 'dredge itself stays in the discard');
+    eq(dgRes.events.some((e) => e.type === 'dredged' && e.cardName === 'Ember Snap'), true, 'dredged event names the card');
+    const dg2 = freshCase();
+    eq(previewOf(dg2, 'dredge'), null, 'dredge preview null (never guesses)');
+    const dg2Card = makeCard('dredge');
+    dg2.player.hand = [dg2Card];
+    playCard(dg2, dg2.player, dg2Card.uid);
+    eq(dg2.player.hand.length, 1, 'dredge fallback draws 1 with empty discard');
+    let sawDredge = false;
+    for (let seed = 1; seed <= 120 && !sawDredge; seed++) {
+      if (draftChoices(createDuel(seed * 19 + 7)).includes('dredge')) sawDredge = true;
+    }
+    eq(sawDredge, true, 'dredge appears in the player draft pool');
+    eq(typeof CARD_ART.dredge === 'string' && CARD_ART.dredge.length > 10, true, 'dredge has card art');
+    eq(dredgeLine('Ember Snap').includes('Ember Snap'), true, 'dredgeLine names the card');
+    eq(dredgeLine(''), '', 'dredgeLine empty without a name');
+    const hint75 = freshCase();
+    eq(deploymentHint(hint75, hint75.player, makeCard('dredge')).includes('oldest discard'), true, 'dredge deployment hint');
+    const main75 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main75.includes("'dredge'"), true, 'app excludes dredge from the rival draft');
+    eq(main75.includes("case 'dredged'"), true, 'app narrates the dredge');
+    const fx75 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx75.includes("case 'dredge'"), true, 'fx has the dredge sound');
+    // Chainheart: chain plays shield +1, unbadged (preview unchanged).
+    const ch1 = freshCase();
+    applyRelic(ch1.player, 'chainheart');
+    eq(previewOf(ch1, 'emberSnap').amount, 3, 'chainheart does not change the hit preview');
+    const chSnap = makeCard('emberSnap');
+    const chWaltz = makeCard('cinderWaltz');
+    ch1.player.hand = [chSnap, chWaltz];
+    playCard(ch1, ch1.player, chSnap.uid);
+    eq(ch1.player.shield, 0, 'first flame: no chain shield yet');
+    playCard(ch1, ch1.player, chWaltz.uid);
+    eq(ch1.player.shield, 1, 'chain play grants chainheart shield +1');
+    const ch2 = freshCase();
+    const chSnap2 = makeCard('emberSnap');
+    const chWaltz2 = makeCard('cinderWaltz');
+    ch2.player.hand = [chSnap2, chWaltz2];
+    playCard(ch2, ch2.player, chSnap2.uid);
+    playCard(ch2, ch2.player, chWaltz2.uid);
+    eq(ch2.player.shield, 0, 'no chainheart: no chain shield');
+    eq(BOSS_RELIC_IDS.includes('chainheart'), true, 'chainheart is a boss relic');
+    eq(BOSS_RELIC_IDS.length, 8, 'eight boss relics (Chainheart R75)');
+    // DE relic/location texts: full key parity, fallbacks exact.
+    eq(Object.keys(RELIC_TEXT_DE).length, Object.keys(RELIC_LIBRARY).length, 'DE relic texts cover the whole library');
+    eq(Object.values(RELIC_TEXT_DE).every((s) => typeof s === 'string' && s.length > 0), true, 'DE relic texts non-empty');
+    eq(relicTextFor(RELIC_LIBRARY.emberCharm, 'de').includes('härter'), true, 'relicTextFor de emberCharm');
+    eq(relicTextFor(RELIC_LIBRARY.emberCharm, 'en'), RELIC_LIBRARY.emberCharm.text, 'relicTextFor en falls back to library');
+    eq(relicTextFor(null, 'de'), '', 'relicTextFor null safe');
+    eq(Object.keys(LOCATION_TEXT_DE).length, LOCATIONS.length, 'DE location texts cover every seat');
+    eq(locationTextFor(LOCATIONS[0], 'de').length > 0 && locationTextFor(LOCATIONS[0], 'de') !== LOCATIONS[0].text, true, 'locationTextFor de differs from EN');
+    eq(locationTextFor(LOCATIONS[0], 'en'), LOCATIONS[0].text, 'locationTextFor en falls back');
+    eq(locationTextFor(null, 'de'), '', 'locationTextFor null safe');
+    const render75 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render75.includes('relicTextFor(def, ui.lang)'), true, 'render draft screens use DE relic texts');
+    eq(render75.includes('locationTextFor(state.location, ui.lang)'), true, 'render banner uses DE location texts');
+    eq(render75.includes("join(',') + '|' + (ui.lang || 'en')"), true, 'render relic cache key carries the language');
+    eq(main75.includes('relicTextFor(def, ui.lang)'), true, 'app relic codex uses DE texts');
+    eq(main75.includes('buildRelicCodex();'), true, 'app rebuilds the relic codex on language toggle');
+    // Middle-click detail (input).
+    const input75 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input75.includes("'auxclick'"), true, 'input binds middle-click on hand cards');
+    eq(input75.includes('event.button !== 1'), true, 'middle-click is button 1 only');
+    eq(input75.includes('onDetailUid'), true, 'input forwards the detail handler');
+    eq(main75.includes('openHandDetail(uid)'), true, 'app opens detail on middle-click');
+    // Seeded-5 honour.
+    eq(achievementsForCareer({ seededWins: 5 }).find((a) => a.id === 'seeded-5').unlocked, true, 'seeded-5 honour at 5 seeded wins');
+    eq(achievementsForCareer({ seededWins: 4 }).find((a) => a.id === 'seeded-5').unlocked, false, 'seeded-5 honour locked at 4');
+    const html75 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html75.includes('Dredge:</b> oldest'), true, 'help lists Dredge');
+    eq(html75.includes('(11 normal + 8 boss)'), true, 'help boss relic count updated (R75)');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

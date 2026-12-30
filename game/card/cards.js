@@ -734,6 +734,19 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Heal 2 +1/exhausted (max +6).',
   },
+  // Deep-discard verb (round 75): draft-only — the rival draft
+  // excludes it (main.js), so no rival scoring. Mirrors Reweave on
+  // the hand axis: the OLDEST discard card except this one (it sits
+  // newest on the pile) returns to hand; with no other discard it
+  // draws 1 instead — always playable, never a guessed preview
+  // (no badge, Rootcall pattern). Piles ride the duel save already.
+  dredge: {
+    kind: 'dredge',
+    name: 'Dredge',
+    element: 'grove',
+    cost: 1,
+    text: 'Oldest discard returns to hand. Else draw.',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -842,6 +855,7 @@ export const CARD_ART = {
   cairnMend: '<path d="M10 42h28M13 34h22M17 26h14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 8v10M19 13h10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   galebreaker: '<path d="M6 22h24a8 8 0 1 0-8-8M6 34h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 8l10 12-4 12-8-4z"/>',
   soulCairn: '<circle cx="24" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 42h24M15 34h18M18 26h12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  dredge: '<path d="M8 12h32M14 12v14a10 10 0 0 0 20 0V12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 36h12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -1147,6 +1161,15 @@ export const RELIC_LIBRARY = {
     text: 'Healing restores +2 more while your HP is 15 or less.',
     icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M10 40c5-3 9-3 14 0s9 3 14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Eighth boss relic (round 75): chain plays shield +1 at the
+  // Ward Lens position (playCard chain block, gainShield) —
+  // unbadged, so previews stay exact by construction.
+  chainheart: {
+    id: 'chainheart',
+    name: 'Chainheart',
+    text: 'Chain plays grant +1 shield.',
+    icon: '<path d="M15 18a5 5 0 0 1 7-7l2 2a5 5 0 0 1 0 7l-1 1M33 30a5 5 0 0 1-7 7l-2-2a5 5 0 0 1 0-7l1-1" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M19 19l10 10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
   // Sixth loop mutator (round 67): +1 energy like its kin; the bite
   // drawback is applied in dealDamage (unbadged secondary).
   thornTithe: {
@@ -1185,7 +1208,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
