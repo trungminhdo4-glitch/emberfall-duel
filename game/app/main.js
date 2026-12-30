@@ -27,7 +27,7 @@ import {
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
-import { applyContrastMode, applyLanguage, applyTextMode, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { applyContrastMode, applyLanguage, applyTextMode, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, statusAnnouncementText, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
 import { HELP_STRINGS, LANG_STRINGS, relicTextFor } from './i18n.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, prismBloomLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, attuneLine, prismBloomLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -184,6 +184,15 @@ function toggleLanguage() {
 // Re-announce the rival intent (round 74, V key): clear first so an
 // unchanged intent still re-reads aloud; the live region also mirrors
 // every intent change in renderAll.
+// Table-status announcement (round 79, A key): same live region
+// as the intent mirror, full HP/shield/energy read.
+function announceStatus() {
+  if (!els.intentLive || !state) return;
+  const text = statusAnnouncementText(state);
+  els.intentLive.textContent = '';
+  setTimeout(() => { els.intentLive.textContent = text; }, 30);
+}
+
 function announceIntent() {
   if (!els.intentLive || !state) return;
   const text = intentAnnouncementText(state);
@@ -634,6 +643,10 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, shieldBloomLine(event.amount), toneFor(actorSide));
         playSound('rampart');
         break;
+      case 'attuned':
+        addLog(state, attuneLine(), toneFor(actorSide));
+        playSound('attune');
+        break;
       case 'prism-bloom':
         addLog(state, prismBloomLine(event.amount), toneFor(actorSide));
         playSound('prism');
@@ -770,6 +783,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'iron-discard') {
       floatOver(els.playerPortrait, 'IRON DISCARD +1 ENERGY', 'shield');
       addLog(state, 'Iron Discard: +1 energy, but your opening draw is 1 less.', 'player');
+      continue;
+    }
+    if (event.type === 'briar-tithe') {
+      floatOver(els.playerPortrait, 'BRIAR TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Briar Tithe: +1 energy, but your Thorns grow 1 less.', 'player');
       continue;
     }
     if (event.type === 'dim-tithe') {
@@ -2091,6 +2109,7 @@ bindDuelControls({
   onToggleText: () => { toggleTextMode(); },
   onToggleLang: () => { toggleLanguage(); },
   onAnnounceIntent: () => { announceIntent(); },
+  onAnnounceStatus: () => { announceStatus(); },
   onCycleCodexFilter: () => { cycleCodexFilter(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {

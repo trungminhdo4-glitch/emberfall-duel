@@ -173,6 +173,11 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'attune':
+      // Attune (round 79): a soft tuning hum as the next card
+      // lightens.
+      tone(392, 0.2, 'sine', 0.05, 0, 440);
+      break;
     case 'prism':
       // Prismward (round 78): a bright split shimmer.
       tone(1046, 0.12, 'sine', 0.05, 0);

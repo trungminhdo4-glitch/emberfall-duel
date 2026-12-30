@@ -82,7 +82,7 @@ function freshSide(name) {
     // the next beginTurn discard (Rootanchor arms 2). Duel-save
     // carries it with an old-save default of 0.
     retainNext: 0,
-    ctx: { played: [], kindled: false, veil: false },
+    ctx: { played: [], kindled: false, veil: false, attuned: false },
     pendingNext: [],
     wasHitByFoe: false,
     lastPlayedElement: null,
@@ -176,6 +176,9 @@ export function effectiveCost(state, side, card) {
   if (hasRelic(side, 'crownOfEmbers') && side.stats.cardsPlayed === 0) return 0;
   let cost = card.cost;
   if (state && state.location && card.element === state.location.element) cost = Math.max(0, cost - 1);
+  // Attune (round 79): the next non-Attune card costs 1 less,
+  // after the location discount and before Opener's Charm.
+  if (side.ctx && side.ctx.attuned && card.kind !== 'attune') cost = Math.max(0, cost - 1);
   // Opener's Charm (round 71): the turn's first card costs 1 less,
   // after the location discount and before the Crown tax below.
   if (hasRelic(side, 'openerCharm') && side.ctx && side.ctx.played.length === 0) cost = Math.max(0, cost - 1);
@@ -230,7 +233,8 @@ function shieldRelicBonus(side) {
 function thornGainBonus(state, side) {
   return (hasRelic(side, 'thornCrown') ? 1 : 0)
     + (atLocationOf(state, 'thorn-garden') ? 1 : 0)
-    + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0);
+    + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0)
+    - (hasRelic(side, 'briarTithe') ? 1 : 0);
 }
 
 // Upgrade level (rounds 41/43/51): up = level 1, up2 = level 2 —
@@ -308,7 +312,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'galeStep':
       return chainCount > 0 ? { label: 'DRAWS', amount: 1 } : { label: '+ENERGY', amount: 1 };
     case 'briarPatch':
-      return side.thorns > 0 ? { label: 'DRAWS', amount: 1 } : { label: 'THORNS', amount: 2 + (atLocation('thorn-garden') ? 1 : 0) + (atLocation('bramble-court') && side.shield > 0 ? 1 : 0) };
+      return side.thorns > 0 ? { label: 'DRAWS', amount: 1 } : { label: 'THORNS', amount: 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (atLocation('thorn-garden') ? 1 : 0) + (atLocation('bramble-court') && side.shield > 0 ? 1 : 0) };
     case 'glassDagger':
       return { label: 'HITS', amount: 2 + (playedBefore === 0 ? 3 : 0) + (hasAdvantage ? 2 : 0) };
     case 'anchorstone':
@@ -609,7 +613,7 @@ function healSide(side, amount, events, sourceKind, upBonus, state) {
   // Ember Orchard (round 58): a played heal that lands grows 1 Thorn
   // (secondary, unbadged — the heal number itself is unchanged).
   if (healed > 0 && state && state.location && state.location.kind === 'ember-orchard') {
-    side.thorns = Math.min(4, side.thorns + 1);
+    side.thorns = Math.min(4, side.thorns + 1 - (hasRelic(side, 'briarTithe') ? 1 : 0));
     events.push({ type: 'thorns-set', sourceKind: 'emberOrchard', amount: side.thorns });
   }
 }
@@ -683,6 +687,12 @@ export function playCard(state, side, cardUid, discardUid) {
   if (kindledBonus) side.ctx.kindled = false;
   const veiledBonus = card.element === 'flame' && side.ctx.veil && card.kind !== 'kindling' && card.kind !== 'cinderVeil';
   if (veiledBonus) side.ctx.veil = false;
+  // Attune (round 79): consumed by the next non-Attune card —
+  // unless that play was already free (Kindle waiver above or
+  // Crown of Embers), so the attunement is never wasted on a
+  // 0-cost play. Cost was read before this clear (mirrors Kindle).
+  const attunedBonus = !!(side.ctx && side.ctx.attuned && card.kind !== 'attune' && !kindledBonus && !(hasRelic(side, 'crownOfEmbers') && side.stats.cardsPlayed === 0));
+  if (attunedBonus) side.ctx.attuned = false;
   const hasAdvantage = elementDef(card.element).strongVs === foe.lastPlayedElement;
   side.lastPlayedElement = card.element;
   const advantageApplies = hasAdvantage && card.kind !== 'kindling' && card.kind !== 'rekindle';
@@ -838,7 +848,7 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'thornwick':
       gainShield(side, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
-      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
     case 'witherBloom': {
@@ -858,7 +868,7 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'moltenCore':
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
-      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
     case 'galeStep':
@@ -871,7 +881,7 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     case 'briarPatch': {
       const hadThorns = side.thorns > 0;
-      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       if (hadThorns) {
         const drawn = drawCards(side, 1);
@@ -958,6 +968,11 @@ export function playCard(state, side, cardUid, discardUid) {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       }
+      break;
+    }
+    case 'attune': {
+      side.ctx.attuned = true;
+      events.push({ type: 'attuned', sourceKind: card.kind, amount: 1 });
       break;
     }
     case 'undertow': {
@@ -1063,7 +1078,7 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     case 'moltenWall': {
       gainShield(side, 7 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, upBonusOf(card));
-      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
     }
@@ -1082,7 +1097,7 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'briarwick': {
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
-      side.thorns = Math.min(4, side.thorns + 3 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 3 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       if (thornsBeforePlay > 0) {
         const drawn = drawCards(side, 1);
@@ -1220,7 +1235,7 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'heartwick': {
       dealDamage(side, foe, 4 + 2 * thornsBeforePlay + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'grove-hollow' ? 2 : 0), events, card.kind, state, upBonusOf(card));
       gainShield(side, 3, events, card.kind, state);
-      side.thorns = Math.min(4, side.thorns + 2 + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
+      side.thorns = Math.min(4, side.thorns + 2 - (hasRelic(side, 'briarTithe') ? 1 : 0) + (hasRelic(side, 'thornCrown') ? 1 : 0) + (atLocationOf(state, 'thorn-garden') ? 1 : 0) + (atLocationOf(state, 'bramble-court') && side.shield > 0 ? 1 : 0));
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       break;
     }
@@ -1386,7 +1401,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1466,7 +1481,11 @@ export function beginTurn(state, side) {
   side.thorns = 0;
   // Rival personas hold their trait through the round reset: the Thorn
   // Knight re-grows a thorn, the Tide Oracle re-wards herself.
-  if (side === state.rival && state.rivalTrait === 'thorns') side.thorns = 1;
+  // Bramble phase (round 79): below half HP his briar thickens —
+  // thorns 2 at turn start instead of 1 (bite reads live, exact).
+  if (side === state.rival && state.rivalTrait === 'thorns') {
+    side.thorns = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+  }
   if (side === state.rival && state.rivalTrait === 'warded') side.shield += 2;
   // Ossa's Mantle (round 67): +4 shield re-forms at her turn start
   // (after the reset above) — preview-safe (no badge reads her
@@ -1529,7 +1548,7 @@ export function beginTurn(state, side) {
       checkDuelEnd(state, side, foe);
     }
   }
-  side.ctx = { played: [], kindled: false, veil: false };
+  side.ctx = { played: [], kindled: false, veil: false, attuned: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
   if (side === state.rival && state.rivalTrait === 'surge') {
@@ -1576,6 +1595,12 @@ export function beginTurn(state, side) {
     side.energy += 1;
     events.push({ type: 'dim-tithe', sourceKind: 'dimTithe', amount: 1 });
   }
+  // Briar Tithe (round 79): +1 energy; the growth cut lives at
+  // every thorn-growth site and in thornGainBonus.
+  if (side === state.player && hasRelic(side, 'briarTithe')) {
+    side.energy += 1;
+    events.push({ type: 'briar-tithe', sourceKind: 'briarTithe', amount: 1 });
+  }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {
     side.energy += 1;
@@ -1614,7 +1639,7 @@ export function beginTurn(state, side) {
     // because every preview reads the live hand (Highwater incl.).
     // Drowned Bell (round 69): the seat itself deepens the draw.
     // Iron Discard (round 71): the mutator thins the opening draw.
-    drawCards(side, Math.max(1, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0) - (side === state.player && hasRelic(side, 'ironDiscard') ? 1 : 0)));
+    drawCards(side, Math.max(1, 4 + (hasRelic(side, 'deepWell') ? 1 : 0) + (atLocationOf(state, 'drowned-bell') ? 1 : 0) + (atLocationOf(state, 'canopy-deep') ? 1 : 0) - (side === state.player && hasRelic(side, 'ironDiscard') ? 1 : 0)));
     if (keptCountFinal > 0) {
       events.push({ type: 'retained', sourceKind: 'rootanchor', amount: keptCountFinal });
     }
@@ -1688,7 +1713,7 @@ export function endTurn(side) {
   // Round 63: bank this turn's dealt damage for Rhea's echo (and
   // any future last-turn reads) before the played row resets.
   side.lastTurnDamage = side.ctx.played.reduce((sum, played) => sum + (played.damageDealt || 0), 0);
-  side.ctx = { played: [], kindled: false, veil: false };
+  side.ctx = { played: [], kindled: false, veil: false, attuned: false };
   side.wasHitByFoe = false;
   // The unplayed hand stays on the table: it is discarded at the start
   // of this side's next turn (beginTurn), so the rival's remaining hand

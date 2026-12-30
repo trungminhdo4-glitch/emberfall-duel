@@ -89,6 +89,9 @@ export const LOCATIONS = [
   { kind: 'drowned-bell', name: 'Drowned Bell', element: 'tide', text: 'Opening draw +1.' },
   { kind: 'starpool', name: 'Starpool', element: 'grove', text: 'Grove Bloom draws +1.' },
   { kind: 'deepforge', name: 'Deepforge', element: 'stone', text: 'Stone shield +1.' },
+  // Sixth grove seat (round 79): the Deep Well draw slot under a
+  // grove banner — badges read the live hand, so it stays exact.
+  { kind: 'canopy-deep', name: 'Canopy Deep', element: 'grove', text: 'Opening draw +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -780,6 +783,19 @@ export const CARD_LIBRARY = {
     cost: 2,
     text: 'Shield 2 +2/element played (max +6).',
   },
+  // Cost-attune verb (round 79): draft-only timing verb like
+  // Kindling — arms ctx.attuned; the next non-Attune card this
+  // turn costs 1 less (effectiveCost reads it live; playCard
+  // consumes it unless the play was already free via Kindle or
+  // Crown of Embers). No damage badge (costs are shown live on
+  // every card). Rival drafts and plays it too.
+  attune: {
+    kind: 'attune',
+    name: 'Attune',
+    element: 'stone',
+    cost: 0,
+    text: 'Next card this turn costs 1 less.',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -892,6 +908,7 @@ export const CARD_ART = {
   rampart: '<path d="M6 40h36M10 40V22l3-5 3 5v18M20 40V22l3-5 3 5v18M30 40V22l3-5 3 5v18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
   undertow: '<path d="M14 8a16 16 0 1 1-5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M6 12l2 10 10-4z"/><path d="M20 40h18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   prismward: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 14v14" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  attune: '<circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="3" fill="#ffffff"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
 };
 
 const DECK_COUNTS = {
@@ -1250,6 +1267,15 @@ export const RELIC_LIBRARY = {
     text: 'Loop mutator: +1 energy each turn, but your hits deal 1 less.',
     icon: '<path d="M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 10l28 28" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   },
+  // Tenth loop mutator (round 79): +1 energy; thorn GROWTH -1 at
+  // every growth site (instant formulas, the frozen-gift helper,
+  // the Ember Orchard secondary, Briar Patch preview mirrored).
+  briarTithe: {
+    id: 'briarTithe',
+    name: 'Briar Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your Thorns grow 1 less.',
+    icon: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><path d="M12 10l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
@@ -1258,7 +1284,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe', 'briarTithe'];
 
 let nextCardUid = 1;
 

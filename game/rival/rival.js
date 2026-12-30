@@ -463,6 +463,12 @@ export function previewIntent(state) {
       text: rivalName + ' hushes — your ' + player.shield + ' shield falls!',
     };
   }
+  if (state.rivalTrait === 'thorns' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'briar',
+      text: rivalName + "'s briar thickens — thorns 2!",
+    };
+  }
   if (state.rivalTrait === 'frostbite') {
     // Fenna phase (round 78): below half HP the deep frost also
     // taxes your turn opener — mirror in effectiveCost.
@@ -699,6 +705,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 18 : 9;
     case 'prismward':
       return previewAmount >= 6 ? 19 : 9;
+    case 'attune':
+      return rival.hand.some((held) => held.uid !== card.uid && held.cost >= 2 && canPlayCard(state, rival, held)) ? 11 : 6;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge/undertow have no
     // rival branch: the rival draft excludes all eight (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
@@ -914,6 +922,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'attune') {
+    return card.name + ' - next card this turn costs 1 less.';
   }
   if (card.kind === 'prismward') {
     const distinct = new Set(side.ctx.played.map((played) => played.element)).size;

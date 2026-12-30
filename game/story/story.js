@@ -223,6 +223,11 @@ export function reweaveLine(cardName) {
 // Shield-bloom line (round 76): the bonus Rampart drew from the
 // live shield, narrated when it actually paid out.
 // Prism-bloom line (round 78): the variety bonus Prismward drew.
+// Attune line (round 79): the cost attunement hums into place.
+export function attuneLine() {
+  return 'Attunement hums — next card costs 1 less.';
+}
+
 export function prismBloomLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Prismward catches light — +' + n + ' shield.' : '';

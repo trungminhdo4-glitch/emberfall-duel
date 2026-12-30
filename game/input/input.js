@@ -85,6 +85,9 @@ export function bindDuelControls(handlers) {
     } else if (key === 'k' || key === 'K') {
       // Round 65: K toggles high-contrast mode (class in render.js).
       if (handlers.onToggleContrast) handlers.onToggleContrast();
+    } else if (key === 'a' || key === 'A') {
+      // Round 79: A announces the full table status (aria-live).
+      if (handlers.onAnnounceStatus) handlers.onAnnounceStatus();
     } else if (key === 'v' || key === 'V') {
       // Round 74: V re-announces the rival intent (aria-live region).
       if (handlers.onAnnounceIntent) handlers.onAnnounceIntent();

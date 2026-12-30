@@ -1,11 +1,11 @@
 import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, seedForFall, useHeroPower } from '../game/engine/engine.js';
 import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, RELIC_LIBRARY, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
-import { badgeSymbol, cardHtml, intentAnnouncementText } from '../game/render/render.js';
+import { badgeSymbol, cardHtml, intentAnnouncementText, statusAnnouncementText } from '../game/render/render.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, prismBloomLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, attuneLine, prismBloomLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -1239,9 +1239,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 20, 'twenty table seats (fifth seats R69)');
+  eq(LOCATIONS.length, 21, 'twenty-one table seats (Canopy Deep R79)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 5, 'five seats for ' + elementKey);
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, elementKey === 'grove' ? 6 : 5, 'seats for ' + elementKey + ' (grove six R79)');
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1330,7 +1330,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 9, 'nine mutators (Dim Tithe R74)');
+  eq(MUTATOR_IDS.length, 10, 'ten mutators (Briar Tithe R79)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1595,7 +1595,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 36, 'ach count 36 (duels-100 honour R78)');
+  eq(empty.length, 37, 'ach count 37 (wins-100 honour R79)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1698,7 +1698,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('emberCut'), true, 'emberCut hit-upgradeable');
   eq(upgradeSymbolForKind('emberCut'), '▲', 'emberCut symbol is hit triangle');
   const seenCut = new Set();
-  for (let seed = 1; seed <= 80; seed++) {
+  for (let seed = 1; seed <= 300; seed++) {
     const duel = createDuel(seed * 31 + 7);
     for (const kind of draftChoices(duel)) seenCut.add(kind);
     for (const kind of draftChoices(duel, ['dullmist', 'emberCut'])) eq(kind === 'emberCut', false, 'rival-style draft excludes emberCut');
@@ -2707,7 +2707,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 36, 'thirty-six honours after duels-100 (R78)');
+    eq(achievementsForCareer({}).length, 37, 'thirty-seven honours after wins-100 (R79)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2878,7 +2878,7 @@ function previewOf(state, kind) {
   }
   // round 58: fourth seats per element, Ashen Mend, arrow aliases
   {
-    eq(LOCATIONS.length, 20, 'twenty locations (five seats per element R69)');
+    eq(LOCATIONS.length, 21, 'twenty-one locations (sixth grove seat R79)');
     for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
       eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
     }
@@ -4270,7 +4270,7 @@ function previewOf(state, kind) {
     playCard(ut3, ut3.player, ut3Card.uid);
     eq(ut3.player.hand.some((c) => c.uid === utD.uid), true, 'undertow on empty deck draws via reshuffle');
     let sawUndertow = false;
-    for (let seed = 1; seed <= 120 && !sawUndertow; seed++) {
+    for (let seed = 1; seed <= 400 && !sawUndertow; seed++) {
       if (draftChoices(createDuel(seed * 29 + 13)).includes('undertow')) sawUndertow = true;
     }
     eq(sawUndertow, true, 'undertow appears in the player draft pool');
@@ -4383,5 +4383,127 @@ function previewOf(state, kind) {
     eq(styles78.includes('transparent 0 9px'), true, 'HP bars carry tick stripes');
     const html78 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html78.includes('(11 normal + 9 boss)'), true, 'help boss relic count updated (R78)');
+  }
+  // round 79: Attune verb, Bramble phase, Canopy Deep, Briar Tithe
+  {
+    // Attune: next non-Attune card costs 1 less, consumed on play.
+    const at1 = freshCase();
+    at1.player.energy = 3;
+    const atCard = makeCard('attune');
+    const atGuard = makeCard('stoneGuard');
+    at1.player.hand = [atCard, atGuard];
+    eq(effectiveCost(at1, at1.player, atGuard), 1, 'plain stoneGuard costs 1');
+    const atRes = playCard(at1, at1.player, atCard.uid);
+    eq(atRes.ok, true, 'attune plays for 0');
+    eq(atRes.events.some((e) => e.type === 'attuned'), true, 'attuned event fires');
+    eq(effectiveCost(at1, at1.player, atGuard), 0, 'attuned stoneGuard costs 0');
+    playCard(at1, at1.player, atGuard.uid);
+    eq(at1.player.ctx.attuned, false, 'attunement consumed by the next card');
+    // Kindle-free plays do not waste the attunement.
+    const at2 = freshCase();
+    at2.player.energy = 6;
+    at2.player.ctx.attuned = true;
+    at2.player.ctx.kindled = true;
+    const atSnap = makeCard('emberSnap');
+    at2.player.hand = [atSnap];
+    playCard(at2, at2.player, atSnap.uid);
+    eq(at2.player.ctx.attuned, true, 'kindled flame play keeps the attunement');
+    eq(effectiveCost(at2, at2.player, makeCard('stoneGuard')), 0, 'attunement still discounts afterwards');
+    // Crown-free first card keeps it too.
+    const at3 = freshCase();
+    at3.player.energy = 6;
+    applyRelic(at3.player, 'crownOfEmbers');
+    at3.player.ctx.attuned = true;
+    const at3Card = makeCard('stoneGuard');
+    at3.player.hand = [at3Card];
+    playCard(at3, at3.player, at3Card.uid);
+    eq(at3.player.ctx.attuned, true, 'crown-free play keeps the attunement');
+    // Preview amounts never move (costs only).
+    const at4 = freshCase();
+    at4.player.ctx.attuned = true;
+    eq(previewOf(at4, 'emberSnap').amount, 3, 'attune does not change hit previews');
+    eq(previewOf(at4, 'attune'), null, 'attune preview null (timing verb)');
+    let sawAttune = false;
+    for (let seed = 1; seed <= 120 && !sawAttune; seed++) {
+      if (draftChoices(createDuel(seed * 37 + 19)).includes('attune')) sawAttune = true;
+    }
+    eq(sawAttune, true, 'attune appears in the draft pool');
+    eq(typeof CARD_ART.attune === 'string' && CARD_ART.attune.length > 10, true, 'attune has card art');
+    eq(attuneLine().includes('Attunement'), true, 'attuneLine narrates');
+    const hint79 = freshCase();
+    eq(deploymentHint(hint79, hint79.player, makeCard('attune')).includes('costs 1 less'), true, 'attune deployment hint');
+    const main79 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main79.includes("case 'attuned'"), true, 'app narrates the attunement');
+    eq(main79.includes('onAnnounceStatus'), true, 'app handles the A status announcement');
+    const fx79 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx79.includes("case 'attune'"), true, 'fx has the attune sound');
+    // Bramble phase: thorns 2 below half HP.
+    const br1 = createDuel(5, { rivalName: 'Bramble', personaId: 'bramble', trait: 'thorns', rivalHp: 36 });
+    beginTurn(br1, br1.rival);
+    eq(br1.rival.thorns, 1, 'bramble full HP: thorns 1 at turn start');
+    br1.rival.hp = 18;
+    beginTurn(br1, br1.rival);
+    eq(br1.rival.thorns, 2, 'bramble phase: thorns 2 below half HP');
+    eq(previewIntent(br1).kind, 'briar', 'bramble phase intent kind briar');
+    eq(previewIntent(br1).text.includes('thickens'), true, 'bramble phase intent warns');
+    br1.rival.hp = 30;
+    eq(previewIntent(br1).text.includes('thickens'), false, 'bramble intent calm above half HP');
+    // Canopy Deep: opening draw +1 at the grove seat.
+    const cd1 = freshCase();
+    cd1.location = LOCATIONS.find((l) => l.kind === 'canopy-deep');
+    cd1.player.hand = [];
+    beginTurn(cd1, cd1.player);
+    eq(cd1.player.hand.length, 5, 'canopy deep opening draw is 5');
+    const cd2 = freshCase();
+    cd2.player.hand = [];
+    beginTurn(cd2, cd2.player);
+    eq(cd2.player.hand.length, 4, 'ember spring opening draw stays 4');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'canopy-deep'), 'de').includes('Start-Ziehen'), true, 'canopy deep DE text');
+    // Briar Tithe: thorn growth -1 at every site, preview mirrored.
+    const bt1 = freshCase();
+    applyRelic(bt1.player, 'briarTithe');
+    eq(previewOf(bt1, 'briarPatch').label, 'THORNS', 'briarPatch preview label with tithe');
+    eq(previewOf(bt1, 'briarPatch').amount, 1, 'briarPatch preview thorns 2-1 with tithe');
+    const bt1Card = bt1.player.hand[0];
+    bt1.player.energy = 6;
+    playCard(bt1, bt1.player, bt1Card.uid);
+    eq(bt1.player.thorns, 1, 'briarPatch actual thorns grow 1 with tithe');
+    const bt2 = freshCase();
+    applyRelic(bt2.player, 'briarTithe');
+    bt2.player.energy = 6;
+    eq(previewOf(bt2, 'slowThorns').amount, 1, 'slowThorns NEXT preview 2-1 with tithe');
+    const bt2Card = makeCard('slowThorns');
+    bt2.player.hand = [bt2Card];
+    playCard(bt2, bt2.player, bt2Card.uid);
+    eq(bt2.player.pendingNext[0].amount, 1, 'slowThorns frozen amount == preview with tithe');
+    const bt3 = freshCase();
+    applyRelic(bt3.player, 'briarTithe');
+    bt3.location = LOCATIONS.find((l) => l.kind === 'ember-orchard');
+    bt3.player.hp = 10;
+    bt3.player.energy = 6;
+    const bt3Card = makeCard('emberMoss');
+    bt3.player.hand = [bt3Card];
+    playCard(bt3, bt3.player, bt3Card.uid);
+    eq(bt3.player.thorns, 0, 'ember orchard growth cancelled by briar tithe');
+    eq(bt3.player.hp, 15, 'orchard heal itself unchanged by briar tithe');
+    const bt4 = freshCase();
+    applyRelic(bt4.player, 'briarTithe');
+    bt4.player.hand = [];
+    const btEvents = beginTurn(bt4, bt4.player);
+    eq(bt4.player.energy, 4, 'briar tithe grants +1 energy');
+    eq(btEvents.some((e) => e.type === 'briar-tithe'), true, 'briar-tithe event fires');
+    eq(MUTATOR_IDS.includes('briarTithe') && MUTATOR_IDS.length === 10, true, 'briar tithe is the tenth mutator');
+    eq(relicTextFor(RELIC_LIBRARY.briarTithe, 'de').includes('Dornenwachstum'), true, 'briar tithe DE text');
+    eq(main79.includes("event.type === 'briar-tithe'"), true, 'app narrates briar tithe');
+    // Status announcement + wins-100 honour + help.
+    eq(statusAnnouncementText(freshCase()).includes('energy.'), true, 'status announcement reads the table');
+    eq(statusAnnouncementText(null), '', 'status announcement empty without state');
+    eq(achievementsForCareer({ wins: 100 }).find((a) => a.id === 'wins-100').unlocked, true, 'wins-100 honour at 100 wins');
+    eq(achievementsForCareer({ wins: 99 }).find((a) => a.id === 'wins-100').unlocked, false, 'wins-100 honour locked at 99');
+    const input79 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input79.includes("key === 'a'"), true, 'input binds A to the status announcement');
+    const html79 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html79.includes('Briar Tithe (+1◆, thorns −1)'), true, 'help lists Briar Tithe');
+    eq(html79.includes('<b>A</b> status'), true, 'help lists the A status key');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

@@ -127,6 +127,16 @@ export function applyLanguage(lang, strings, helpStrings) {
 // Intent announcement (round 74): the plain-text read of the rival
 // intent for the aria-live region — same previewIntent source the
 // visible banner uses, so ears and eyes hear the same threat.
+// Status announcement (round 79, A key): the plain-text table
+// read for the same aria-live region the intent mirror uses.
+export function statusAnnouncementText(state) {
+  if (!state) return '';
+  const p = state.player;
+  const r = state.rival;
+  return 'You ' + Math.max(0, p.hp) + '/' + p.maxHp + ' HP, shield ' + p.shield + ', ' + p.energy + ' energy. '
+    + (state.rivalName || 'Rival') + ' ' + Math.max(0, r.hp) + '/' + r.maxHp + ' HP, shield ' + r.shield + '.';
+}
+
 export function intentAnnouncementText(state) {
   if (!state) return '';
   const intent = previewIntent(state);
