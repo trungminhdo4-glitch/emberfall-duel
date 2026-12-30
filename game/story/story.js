@@ -224,6 +224,13 @@ export function reweaveLine(cardName) {
 // live shield, narrated when it actually paid out.
 // Prism-bloom line (round 78): the variety bonus Prismward drew.
 // Attune line (round 79): the cost attunement hums into place.
+// Feast-bloom line (round 80): the bonus Feastbloom drew from
+// the foe's Burning.
+export function feastBloomLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Feastbloom drinks deep — +' + n + ' healing.' : '';
+}
+
 export function attuneLine() {
   return 'Attunement hums — next card costs 1 less.';
 }

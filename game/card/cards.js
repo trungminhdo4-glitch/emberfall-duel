@@ -92,6 +92,10 @@ export const LOCATIONS = [
   // Sixth grove seat (round 79): the Deep Well draw slot under a
   // grove banner — badges read the live hand, so it stays exact.
   { kind: 'canopy-deep', name: 'Canopy Deep', element: 'grove', text: 'Opening draw +1.' },
+  // Sixth tide seat (round 80): Dawnbriar's immediate draw deepens
+  // here — an unbadged secondary (its NEXT heal badge is frozen
+  // exactly at the Dawnseed formula, Moonwell pattern).
+  { kind: 'ebbwell', name: 'Ebbwell', element: 'tide', text: 'Dawnbriar draws +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -796,6 +800,16 @@ export const CARD_LIBRARY = {
     cost: 0,
     text: 'Next card this turn costs 1 less.',
   },
+  // Foe-burn feast (round 80): the heal-axis mirror of Witherbloom
+  // — live foe burn read in preview and play alike (nothing here
+  // removes foe burn first), upgradeable heal.
+  feastbloom: {
+    kind: 'feastbloom',
+    name: 'Feastbloom',
+    element: 'grove',
+    cost: 1,
+    text: 'Heal 2 +1/foe Burn (max +4).',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -909,6 +923,7 @@ export const CARD_ART = {
   undertow: '<path d="M14 8a16 16 0 1 1-5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M6 12l2 10 10-4z"/><path d="M20 40h18" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   prismward: '<path d="M24 6l14 30H10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 14v14" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
   attune: '<circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="3" fill="#ffffff"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  feastbloom: '<circle cx="24" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 42c-3-6-8-9-12-9 2-3 6-5 12-4 6-1 10 1 12 4-4 0-9 3-12 9z"/>',
 };
 
 const DECK_COUNTS = {
@@ -1007,7 +1022,7 @@ export const SHIELD_UPGRADEABLE_KINDS = [
 ];
 
 export const HEAL_UPGRADEABLE_KINDS = [
-  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut', 'dawnbriar', 'cairnMend',
+  'tideMend', 'secondWind', 'emberMoss', 'lastTide', 'dawnseed', 'tideTithe', 'ashenMend', 'titheCut', 'dawnbriar', 'cairnMend', 'feastbloom',
 ];
 
 export function upgradeSymbolForKind(kind) {
@@ -1232,6 +1247,15 @@ export const RELIC_LIBRARY = {
     text: 'Begin each duel with +2 shield.',
     icon: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z" fill="#ffffff" opacity="0.85"/>',
   },
+  // Tenth boss relic (round 80): kindled hits +1 harder still —
+  // applied centrally in kindlePower (preview bases and plays
+  // both read it), stacking with Ember Charm's +1.
+  emberheart: {
+    id: 'emberheart',
+    name: 'Emberheart',
+    text: 'Kindled hits land +1 harder still.',
+    icon: '<path d="M24 4c3 9 14 13 14 24a14 14 0 1 1-28 0c0-9 5-13 9-18 1 5 3 8 6 9-1-6 0-11-1-15z"/><path d="M24 42C19 38 17 36 17 33c0-2 1-3 3-3 1 0 3 1 4 3 1-2 3-3 4-3 2 0 3 1 3 3 0 3-2 5-7 9z" fill="#ffffff" opacity="0.85"/>',
+  },
   // Sixth loop mutator (round 67): +1 energy like its kin; the bite
   // drawback is applied in dealDamage (unbadged secondary).
   thornTithe: {
@@ -1279,7 +1303,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

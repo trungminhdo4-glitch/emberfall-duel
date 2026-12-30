@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, attuneLine, prismBloomLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, attuneLine, feastBloomLine, prismBloomLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -646,6 +646,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'attuned':
         addLog(state, attuneLine(), toneFor(actorSide));
         playSound('attune');
+        break;
+      case 'feast-bloom':
+        addLog(state, feastBloomLine(event.amount), toneFor(actorSide));
+        playSound('feast');
         break;
       case 'prism-bloom':
         addLog(state, prismBloomLine(event.amount), toneFor(actorSide));

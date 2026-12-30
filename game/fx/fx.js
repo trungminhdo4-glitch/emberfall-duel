@@ -173,6 +173,11 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'feast':
+      // Feastbloom (round 80): a warm rising bloom over embers.
+      tone(330, 0.16, 'sine', 0.06, 0, 495);
+      tone(660, 0.14, 'triangle', 0.05, 0.1);
+      break;
     case 'attune':
       // Attune (round 79): a soft tuning hum as the next card
       // lightens.

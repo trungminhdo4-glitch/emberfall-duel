@@ -546,6 +546,14 @@ export function previewIntent(state) {
       text: rivalName + ' burning — Mend saves?',
     };
   }
+  // Vesper phase (round 80): below half HP her witch-fire hits
+  // +2 — mirror in dealDamage / preview wrapper.
+  if (state.rivalTrait === 'emberwitch' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'emberwitch',
+      text: rivalName + ' blazes — Flame hits +2!',
+    };
+  }
   if (state.rivalTrait === 'emberwitch' && rival.hand.some((held) => held.element === 'flame')) {
     return {
       kind: 'emberwitch',
@@ -705,6 +713,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 18 : 9;
     case 'prismward':
       return previewAmount >= 6 ? 19 : 9;
+    case 'feastbloom':
+      return previewAmount >= 5 ? 20 : 9;
     case 'attune':
       return rival.hand.some((held) => held.uid !== card.uid && held.cost >= 2 && canPlayCard(state, rival, held)) ? 11 : 6;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge/undertow have no
@@ -922,6 +932,10 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'feastbloom') {
+    const foe = opponentOf(state, side);
+    return card.name + ' - +' + Math.min(4, foe ? foe.burn : 0) + ' from foe Burning (' + (foe ? foe.burn : 0) + ').';
   }
   if (card.kind === 'attune') {
     return card.name + ' - next card this turn costs 1 less.';

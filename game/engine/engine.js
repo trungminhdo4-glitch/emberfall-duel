@@ -213,7 +213,7 @@ export function hasRelic(side, relicId) {
 }
 
 function kindlePower(side) {
-  return 3 + (hasRelic(side, 'emberCharm') ? 1 : 0);
+  return 3 + (hasRelic(side, 'emberCharm') ? 1 : 0) + (hasRelic(side, 'emberheart') ? 1 : 0);
 }
 
 function atLocationOf(state, locKind) {
@@ -436,6 +436,8 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'feastbloom':
+      return { label: 'HEALS', amount: 2 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'rampart':
       // Round 76: shield-axis scaler — the frozen pre-play shield,
       // one point per 2 shield, capped; mirrors Thornbloom's read.
@@ -474,7 +476,10 @@ export function previewCardImpact(state, side, card, discardCard) {
   // Order mirrors dealDamage: upgrade bonus, location bonus, mutator
   // bonus, weakness cut.
   if (isHit && card.up) amount += upBonusOf(card);
-  if (isHit && side === state.rival && state.rivalTrait === 'emberwitch' && card.element === 'flame') amount += 1;
+  // Vesper phase (round 80): below half HP her witch-fire hits
+  // +2 instead of +1 (live read on both paths; player badges
+  // never include the rival-only bonus).
+  if (isHit && side === state.rival && state.rivalTrait === 'emberwitch' && card.element === 'flame') amount += (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   // Ashen Court (round 47): late Flame hits +1 — at resolution the
   // current card is already in ctx.played, so preview (pre-play)
@@ -549,7 +554,7 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   if (upBonus) amount += upBonus;
   const sourceElement = CARD_LIBRARY[sourceKind] ? CARD_LIBRARY[sourceKind].element : null;
   // Vesper's witch-fire (round 51): her Flame hits land +1 harder.
-  if (state && state.rivalTrait === 'emberwitch' && attacker === state.rival && sourceElement === 'flame') amount += 1;
+  if (state && state.rivalTrait === 'emberwitch' && attacker === state.rival && sourceElement === 'flame') amount += (attacker.maxHp > 0 && attacker.hp * 2 <= attacker.maxHp) ? 2 : 1;
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (state && state.location && state.location.kind === 'ashen-court' && sourceElement === 'flame' && attacker.ctx.played.length >= 2) amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
@@ -1135,6 +1140,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'feastbloom': {
+      // Round 80: foe burn read live (nothing removes it first);
+      // Pearl/Ferryman/upgrade/Glass sit inside healSide/wrapper.
+      const feastBonus = Math.min(4, foe.burn);
+      healSide(side, 2 + feastBonus + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      if (feastBonus > 0) events.push({ type: 'feast-bloom', sourceKind: card.kind, amount: feastBonus });
+      break;
+    }
     case 'prismward': {
       // Round 78: frozen distinct count (this card excluded by the
       // slice), mirroring the preview exactly.
@@ -1358,7 +1371,7 @@ export function playCard(state, side, cardUid, discardUid) {
       if (hasRelic(side, 'glassTable')) amount = Math.floor(amount / 2);
       side.pendingNext.push({ kind: 'heal', amount, sourceKind: card.kind });
       events.push({ type: 'delayed-set', sourceKind: card.kind, amount });
-      const drawn = drawCards(side, 1);
+      const drawn = drawCards(side, 1 + (atLocationOf(state, 'ebbwell') ? 1 : 0));
       events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
       break;
     }
@@ -1401,7 +1414,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

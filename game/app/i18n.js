@@ -150,7 +150,7 @@ export const HELP_STRINGS = {
     "<b>Delayed:</b> Dawnseed/Dawnward next turn · Banked Spark +1◆ · Chill/Thorns too.",
     "<b>Echo Sigil:</b> copies 1st card at half damage.",
     "<b>Tithe:</b> heals per self-Burn · Slow Study draws next turn.",
-    "<b>Relics:</b> draft every 2nd round (11 normal + 9 boss). Rival: one unseen.",
+    "<b>Relics:</b> draft every 2nd round (11 normal + 10 boss). Rival: one unseen.",
     "<b>Ladder:</b> 8 in order. Deck/relics kept, 60% mend between falls.",
     "<b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).",
     "<b>Undo</b> (U): take back last play.",
@@ -197,7 +197,7 @@ export const HELP_STRINGS = {
     "<b>Verzögert:</b> Dawnseed/Dawnward nächste Runde · Banked Spark +1◆ · Chill/Dornen auch.",
     "<b>Echo Sigil:</b> kopiert 1. Karte mit halbem Schaden.",
     "<b>Tithe:</b> heilt je Selbst-Brennen · Slow Study zieht nächste Runde.",
-    "<b>Relics:</b> Alle 2 Runden (11 normal + 9 Boss). Rivalin: eins ungesehen.",
+    "<b>Relics:</b> Alle 2 Runden (11 normal + 10 Boss). Rivalin: eins ungesehen.",
     "<b>Leiter:</b> 8 in Reihenfolge. Deck/Relics bleiben, 60% Heilung zwischen Fällen.",
     "<b>Shop:</b> Mend · Recruit foil · Relic · Prune · Fuse (2→1) · Upgrade ▲◆✚ (+1).",
     "<b>Undo</b> (U): letzten Zug zurücknehmen.",
@@ -238,6 +238,7 @@ export const RELIC_TEXT_DE = {
   ferryheart: 'Heilung +2 mehr, solange deine HP ≤15 sind.',
   chainheart: 'Ketten-Züge geben +1 Schild.',
   wardheart: 'Beginne jedes Duell mit +2 Schild.',
+  emberheart: 'Entzündete Treffer landen noch +1 härter.',
   glassTable: 'Loop-Mutator: Treffer +1, Heilung halbiert.',
   emberDebt: 'Loop-Mutator: +1 Energie je Runde, aber +1 Brennen bei Zugstart.',
   ironTithe: 'Loop-Mutator: +1 Energie je Runde, aber Schildgewinne −2.',
@@ -276,6 +277,7 @@ export const LOCATION_TEXT_DE = {
   'starpool': 'Grove Bloom zieht +1.',
   'deepforge': 'Stone-Schild +1.',
   'canopy-deep': 'Start-Ziehen +1.',
+  'ebbwell': 'Dawnbriar zieht +1.',
 };
 
 export function relicTextFor(def, lang) {

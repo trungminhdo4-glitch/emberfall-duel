@@ -40,7 +40,11 @@ export function bindDuelControls(handlers) {
     const tag = target && target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
     const key = event.key;
-    if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'Z')) {
+    if (key === 'Backspace') {
+      // Round 80: Backspace mirrors the U/Ctrl+Z undo keys.
+      event.preventDefault();
+      if (handlers.onUndo) handlers.onUndo();
+    } else if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'Z')) {
       // Round 78: Ctrl/Cmd+Z mirrors the U undo key.
       event.preventDefault();
       if (handlers.onUndo) handlers.onUndo();

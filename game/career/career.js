@@ -110,6 +110,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'level-10', glyph: '⬣⬣', label: 'Level 10', unlocked: careerLevel(career) >= 10 },
     { id: 'level-20', glyph: '⬣⬣⬣', label: 'Level 20', unlocked: careerLevel(career) >= 20 },
     { id: 'ladder-clear', glyph: '♛', label: 'Ladder clear', unlocked: career.ladderClears >= 1 },
+    { id: 'ladder-2', glyph: '♛♛', label: 'Ladder ×2', unlocked: career.ladderClears >= 2 },
     { id: 'gauntlet-8', glyph: '♜', label: 'Gauntlet · 8', unlocked: career.bestLadder >= 8 },
     { id: 'gauntlet-15', glyph: '♞', label: 'Gauntlet · 15', unlocked: career.bestLadder >= 15 },
     { id: 'gauntlet-22', glyph: '♝', label: 'Gauntlet · 22', unlocked: career.bestLadder >= 22 },
