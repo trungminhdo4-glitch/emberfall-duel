@@ -920,6 +920,12 @@ body {
   .big-btn { padding: 8px 30px; font-size: 16px; }
   .daily-btn { margin-top: 2px; padding: 7px 20px; font-size: 13px; }
   .continue-btn { margin-top: 3px; padding: 6px 20px; font-size: 13px; }
+  /* Round 70 (DE chrome overflow): a notch tighter so the longer
+     German subs keep Begin the duel above the fold at 720p too. */
+  .title-card h1 { font-size: 32px; }
+  .title-flame { width: 24px; height: 24px; }
+  .persona-btn, .asc-btn { line-height: 1.12; padding-top: 2px; padding-bottom: 2px; }
+  .diff-row { margin-bottom: 1px; }
 }
 .detail-card { max-width: 360px; }
 .detail-card-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
@@ -935,6 +941,10 @@ body {
    plus a thicker, always-offset focus ring so keyboard play reads
    without squinting. The game-root filter composes with the ended
    win/loss filters, which live on .table-frame below it. */
+/* Language toggle (round 70): absolute in the title card corner so
+   it never pushes Begin the duel down at 720p. */
+.title-card { position: relative; }
+.lang-toggle { position: absolute; top: 10px; right: 12px; z-index: 2; }
 html.hc-mode #game-root { filter: contrast(1.38) brightness(1.1) saturate(1.12); }
 html.hc-mode button:focus-visible,
 html.hc-mode .hand-card:focus-visible,

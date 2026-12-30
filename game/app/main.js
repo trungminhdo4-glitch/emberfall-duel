@@ -27,7 +27,8 @@ import {
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
-import { applyContrastMode, cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { applyContrastMode, applyLanguage, cacheElements, discoveredKinds, formatTurnTimer, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { LANG_STRINGS } from './i18n.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
   burstAt,
@@ -126,6 +127,7 @@ const ui = {
   intent: null,
   duelStarts: 0,
   contrast: false,
+  lang: 'en',
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
 };
@@ -138,6 +140,35 @@ try {
   ui.contrast = false;
 }
 applyContrastMode(ui.contrast);
+
+// Language chrome (round 70): persisted like the contrast pref;
+// applies the i18n dictionary to the keyed static texts (title,
+// pause labels, help headings). Game-data strings stay English.
+try {
+  ui.lang = window.localStorage.getItem('emberfall-lang') === 'de' ? 'de' : 'en';
+} catch {
+  ui.lang = 'en';
+}
+function paintLangButton() {
+  if (!els.langBtn) return;
+  els.langBtn.textContent = ui.lang === 'de' ? 'EN' : 'DE';
+  els.langBtn.setAttribute('aria-label', ui.lang === 'de' ? 'Switch language to English' : 'Switch language to Deutsch');
+}
+applyLanguage(ui.lang, LANG_STRINGS);
+paintLangButton();
+
+function toggleLanguage() {
+  ui.lang = ui.lang === 'de' ? 'en' : 'de';
+  try {
+    window.localStorage.setItem('emberfall-lang', ui.lang);
+  } catch {
+    // storage unavailable: the language lasts for this page only
+  }
+  applyLanguage(ui.lang, LANG_STRINGS);
+  paintLangButton();
+  playSound('hover');
+  refresh();
+}
 
 function toggleContrast() {
   ui.contrast = !ui.contrast;
@@ -1976,6 +2007,7 @@ bindDuelControls({
   onPauseSaveTitle: () => { pauseSaveTitle(); },
   onCopySeedLink: () => { copySeedLink(); },
   onToggleContrast: () => { toggleContrast(); },
+  onToggleLang: () => { toggleLanguage(); },
   onCycleCodexFilter: () => { cycleCodexFilter(); },
   onPauseResume: () => { if (ui.paused) togglePause(); },
   onPauseRestart: () => {

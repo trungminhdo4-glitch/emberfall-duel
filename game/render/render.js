@@ -87,6 +87,22 @@ export function applyContrastMode(on) {
   }
 }
 
+// Language chrome (round 70): applies the i18n dictionary (app/
+// i18n.js) to every element carrying data-lang-key. Only static
+// chrome is keyed — dynamic texts (daily rival name, timers) and
+// all game-data strings stay untouched by design.
+export function applyLanguage(lang, strings) {
+  const dict = (strings && strings[lang]) || (strings && strings.en) || {};
+  try {
+    document.querySelectorAll('[data-lang-key]').forEach((el) => {
+      const value = dict[el.getAttribute('data-lang-key')];
+      if (typeof value === 'string') el.innerHTML = value;
+    });
+  } catch {
+    // non-DOM contexts (tests) simply skip
+  }
+}
+
 // Turn timer clock face (main.js owns the countdown; this only formats).
 export function formatTurnTimer(totalSeconds) {
   const seconds = Math.max(0, Math.ceil(totalSeconds || 0));
@@ -188,6 +204,7 @@ export function cacheElements() {
     duelContinueBtn: byId('duel-continue-btn'),
     pauseSaveTitleBtn: byId('pause-save-title-btn'),
     pauseCopyBtn: byId('pause-copy-btn'),
+    langBtn: byId('lang-btn'),
     storyProgress: byId('story-progress'),
     deployBar: byId('deploy-bar'),
     spiritBox: byId('spirit-box'),

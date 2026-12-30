@@ -308,6 +308,12 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return foe.shield > 0
         ? { label: 'HITS', amount: 2 + (hasAdvantage ? 2 : 0) }
         : { label: '+SHIELD', amount: 4 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
+    case 'runeAnchor':
+      // Round 70: Rune Ward's conditional read one point hotter on
+      // both branches (wrapper shield/hit modifiers apply as usual).
+      return foe.shield > 0
+        ? { label: 'HITS', amount: 3 + (hasAdvantage ? 2 : 0) }
+        : { label: '+SHIELD', amount: 5 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'emberMoss':
       return { label: 'HEALS', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'galeBloom': {
@@ -831,6 +837,12 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'runeWard':
       gainShield(side, 4 + (hasAdvantage ? 2 : 0), events, card.kind, state);
       if (foe.shield > 0) dealDamage(side, foe, 2 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      break;
+    case 'runeAnchor':
+      // Round 70: shield 5 first (Rune Ward order), then the ward
+      // hit when the foe still holds shield — mirrored in preview.
+      gainShield(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind, state);
+      if (foe.shield > 0) dealDamage(side, foe, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
       break;
     case 'emberMoss':
       healSide(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);

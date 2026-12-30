@@ -31,6 +31,7 @@ export function bindDuelControls(handlers) {
   on('#duel-continue-btn', 'click', handlers.onResumeDuelSave);
   on('#pause-save-title-btn', 'click', handlers.onPauseSaveTitle);
   on('#pause-copy-btn', 'click', handlers.onCopySeedLink);
+  on('#lang-btn', 'click', handlers.onToggleLang);
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
@@ -71,6 +72,9 @@ export function bindDuelControls(handlers) {
     } else if (key === 'f' || key === 'F') {
       // Round 67: F cycles the codex element filter (help open only).
       if (handlers.onCycleCodexFilter) handlers.onCycleCodexFilter();
+    } else if (key === 'l' || key === 'L') {
+      // Round 70: L toggles the UI-chrome language (EN/DE).
+      if (handlers.onToggleLang) handlers.onToggleLang();
     } else if (key === 'k' || key === 'K') {
       // Round 65: K toggles high-contrast mode (class in render.js).
       if (handlers.onToggleContrast) handlers.onToggleContrast();

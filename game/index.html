@@ -195,54 +195,55 @@
 
   <section id="title-screen" class="overlay title-screen">
     <div class="title-card">
+      <button type="button" id="lang-btn" class="round-btn lang-toggle" title="Sprache / Language (L)">DE</button>
       <svg viewBox="0 0 48 48" class="title-flame" aria-hidden="true"><path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z" fill="#ff8a3d"/></svg>
       <h1>EMBERFALL<br>DUEL</h1>
-      <p class="tagline">A card duel of sparks, shields and sly counters.<br>Out-play the rival across the table — or burn.</p>
-      <p class="rite-intro">Eight Wardens, eight Sparks — beat them all in the Ladder to light the Emberheart.</p>
+      <p class="tagline" data-lang-key="titleTagline">A card duel of sparks, shields and sly counters.<br>Out-play the rival across the table — or burn.</p>
+      <p class="rite-intro" data-lang-key="riteIntro">Eight Wardens, eight Sparks — beat them all in the Ladder to light the Emberheart.</p>
       <div class="title-chips">
-        <span><b>Chain</b> same elements</span>
-        <span><b>Kindle</b> a Flame</span>
-        <span><b>Read</b> her intent</span>
+        <span data-lang-key="chipChain"><b>Chain</b> same elements</span>
+        <span data-lang-key="chipKindle"><b>Kindle</b> a Flame</span>
+        <span data-lang-key="chipRead"><b>Read</b> her intent</span>
       </div>
       <div class="diff-row persona-row" role="group" aria-label="Rival">
-        <span class="diff-label">Choose your rival</span>
-        <button type="button" class="diff-btn persona-btn selected" data-persona="0">Vesper<span>the Ember Witch · Flame +1</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="1">Bramble<span>the Thorn Knight · 36 HP · thorns</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="2">Odile<span>the Tide Oracle · 24 HP · warded</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="3">Sable<span>the Ashen Monk · you burn/turn</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="4">Ivo<span>the Gear King · relic at start</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="5">Kael<span>the Storm Herald · +1 energy/turn</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="6">Mira<span>the Hollow Saint · +1 energy &amp; card</span></button>
-        <button type="button" class="diff-btn persona-btn" data-persona="7">Fenna<span>the Frost Warden · your turns -1 energy</span></button>
+        <span class="diff-label" data-lang-key="labelRival">Choose your rival</span>
+        <button type="button" class="diff-btn persona-btn selected" data-persona="0">Vesper<span data-lang-key="subVesper">the Ember Witch · Flame +1</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="1">Bramble<span data-lang-key="subBramble">the Thorn Knight · 36 HP · thorns</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="2">Odile<span data-lang-key="subOdile">the Tide Oracle · 24 HP · warded</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="3">Sable<span data-lang-key="subSable">the Ashen Monk · you burn/turn</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="4">Ivo<span data-lang-key="subIvo">the Gear King · relic at start</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="5">Kael<span data-lang-key="subKael">the Storm Herald · +1 energy/turn</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="6">Mira<span data-lang-key="subMira">the Hollow Saint · +1 energy &amp; card</span></button>
+        <button type="button" class="diff-btn persona-btn" data-persona="7">Fenna<span data-lang-key="subFenna">the Frost Warden · your turns -1 energy</span></button>
       </div>
       <div class="diff-row" role="group" aria-label="Difficulty">
-        <span class="diff-label">Choose your duel</span>
-        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="apprentice">Apprentice<span>rival −4 HP · gentler</span></button>
-        <button type="button" class="diff-btn diff-difficulty-btn selected" data-diff="adept">Adept<span>rival as listed · a fair duel</span></button>
-        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="archon">Archon<span>rival +4 HP · relentless</span></button>
+        <span class="diff-label" data-lang-key="labelDuel">Choose your duel</span>
+        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="apprentice">Apprentice<span data-lang-key="subApprentice">rival −4 HP · gentler</span></button>
+        <button type="button" class="diff-btn diff-difficulty-btn selected" data-diff="adept">Adept<span data-lang-key="subAdept">rival as listed · a fair duel</span></button>
+        <button type="button" class="diff-btn diff-difficulty-btn" data-diff="archon">Archon<span data-lang-key="subArchon">rival +4 HP · relentless</span></button>
       </div>
       <div class="diff-row mode-row" role="group" aria-label="Mode">
-        <span class="diff-label">Mode</span>
-        <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span>one rival, one fall</span></button>
-        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span>all eight rivals · deck &amp; relics kept</span></button>
+        <span class="diff-label" data-lang-key="labelMode">Mode</span>
+        <button type="button" class="diff-btn mode-btn selected" data-mode="single">Single Duel<span data-lang-key="subSingle">one rival, one fall</span></button>
+        <button type="button" class="diff-btn mode-btn" data-mode="ladder">The Ladder<span data-lang-key="subLadder">all eight rivals · deck &amp; relics kept</span></button>
       </div>
       <div class="diff-row asc-row" role="group" aria-label="Ascension">
-        <span class="diff-label">Ascension</span>
-        <button type="button" class="diff-btn asc-btn selected" data-asc="0">Calm<span>a fair table</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="1">Sharp<span>rival +4 HP</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="2">Keen<span>rival +8 HP · relic start</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="3">Cruel<span>rival +12 HP · relic start</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="4">Brutal<span>rival +16 HP · relic start</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="5">Severe<span>rival +20 HP · relic start</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="6">Dreadful<span>rival +24 HP · relic start</span></button>
-        <button type="button" class="diff-btn asc-btn" data-asc="7">Ominous<span>rival +28 HP · relic start</span></button>
+        <span class="diff-label" data-lang-key="labelAsc">Ascension</span>
+        <button type="button" class="diff-btn asc-btn selected" data-asc="0">Calm<span data-lang-key="subCalm">a fair table</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="1">Sharp<span data-lang-key="subSharp">rival +4 HP</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="2">Keen<span data-lang-key="subKeen">rival +8 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="3">Cruel<span data-lang-key="subCruel">rival +12 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="4">Brutal<span data-lang-key="subBrutal">rival +16 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="5">Severe<span data-lang-key="subSevere">rival +20 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="6">Dreadful<span data-lang-key="subDreadful">rival +24 HP · relic start</span></button>
+        <button type="button" class="diff-btn asc-btn" data-asc="7">Ominous<span data-lang-key="subOminous">rival +28 HP · relic start</span></button>
       </div>
-      <button type="button" id="start-btn" class="big-btn">Begin the duel</button>
+      <button type="button" id="start-btn" class="big-btn" data-lang-key="beginBtn">Begin the duel</button>
       <button type="button" id="daily-btn" class="big-btn daily-btn">Daily Duel</button>
       <button type="button" id="continue-btn" class="big-btn daily-btn continue-btn" hidden>Continue the Ladder</button>
       <button type="button" id="duel-continue-btn" class="big-btn daily-btn continue-btn" hidden>Resume duel</button>
       <p id="career-line" class="controls-hint career-line"></p>
-      <p class="controls-hint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
+      <p class="controls-hint" data-lang-key="titleHint">Click a card or press 1–5 to play it · Space ends your turn · H help · M mute</p>
     </div>
   </section>
 
@@ -294,20 +295,20 @@
 
   <section id="pause-screen" class="overlay reward-screen" hidden>
     <div class="reward-card">
-      <h2>Paused</h2>
+      <h2 data-lang-key="pauseTitle">Paused</h2>
       <div id="pause-stats" class="end-stats"></div>
       <h3 class="pause-history-title">Recent turns</h3>
       <ol id="pause-history" class="pause-history"></ol>
       <div class="pause-actions">
-        <button type="button" id="pause-resume-btn" class="big-btn">Resume</button>
+        <button type="button" id="pause-resume-btn" class="big-btn" data-lang-key="pauseResume">Resume</button>
         <button type="button" id="pause-timer-btn" class="big-btn daily-btn">Turn timer: Off (T)</button>
         <button type="button" id="pause-speed-btn" class="big-btn daily-btn">Game speed: 1× (G)</button>
-        <button type="button" id="pause-restart-btn" class="big-btn daily-btn">Restart duel</button>
-        <button type="button" id="pause-copy-btn" class="big-btn daily-btn">Copy challenge link (Y)</button>
-        <button type="button" id="pause-save-title-btn" class="big-btn daily-btn">Save duel &amp; title</button>
-        <button type="button" id="pause-title-btn" class="big-btn daily-btn">Title screen</button>
+        <button type="button" id="pause-restart-btn" class="big-btn daily-btn" data-lang-key="pauseRestart">Restart duel</button>
+        <button type="button" id="pause-copy-btn" class="big-btn daily-btn" data-lang-key="pauseCopy">Copy challenge link (Y)</button>
+        <button type="button" id="pause-save-title-btn" class="big-btn daily-btn" data-lang-key="pauseSaveTitle">Save duel &amp; title</button>
+        <button type="button" id="pause-title-btn" class="big-btn daily-btn" data-lang-key="pauseTitleBtn">Title screen</button>
       </div>
-      <p class="controls-hint">Esc or P to resume · T turn timer · G game speed · K high contrast</p>
+      <p class="controls-hint" data-lang-key="pauseHint">Esc or P to resume · T turn timer · G game speed · K high contrast</p>
     </div>
   </section>
 
@@ -340,8 +341,8 @@
 
   <aside id="help-panel" class="help-panel" hidden>
     <button type="button" id="help-close-btn" class="round-btn help-close" aria-label="Close help">×</button>
-    <h3>How to play</h3>
-    <h4 class="help-sub">Read the table by symbols</h4>
+    <h3 data-lang-key="helpTitle">How to play</h3>
+    <h4 class="help-sub" data-lang-key="helpLegend">Read the table by symbols</h4>
     <div class="legend-grid">
       <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#2e7fd1"><path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/></g></svg>Shield soaks hits</span>
       <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#e4572e"><path d="M24 3c3 8 13 12 13 23a13 13 0 1 1-26 0c0-8 5-12 8-16 1 5 3 7 6 8-1-5 0-10-1-15z"/></g></svg>Burning bites each turn</span>
@@ -353,7 +354,7 @@
       <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#e4572e"><circle cx="24" cy="24" r="11"/></g></svg>Sun Charge · full sun</span>
       <span class="legend-cell"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#7b6fd0"><path d="M6 6h36l-13 16v14l-9 6V22z"/></g></svg>Weakened: next hit −3</span>
     </div>
-    <h4 class="help-sub">The four table spirits</h4>
+    <h4 class="help-sub" data-lang-key="helpSpirits">The four table spirits</h4>
     <div id="element-spirits" class="spirits-grid"></div>
     <ul>
       <li><b>The Rite:</b> 8 Wardens, 8 Sparks. Ladder = all 8 → Emberheart lights. Fenna chills -1 energy.</li>
@@ -402,21 +403,21 @@
       <li><b>Saved run:</b> auto-saves between falls. Title → Continue. Death/new Ladder clears it.</li>
       <li><b>Duel save:</b> auto-saves at your turn start → Title → Resume duel.</li>
     </ul>
-    <h3>Relics — every table spark</h3>
+    <h3 data-lang-key="helpRelics">Relics — every table spark</h3>
     <div id="relic-codex" class="relic-codex"></div>
-    <h3>The Rite — story so far</h3>
+    <h3 data-lang-key="helpStory">The Rite — story so far</h3>
     <div id="story-progress" class="story-progress"></div>
-    <h3>Your career so far</h3>
+    <h3 data-lang-key="helpCareer">Your career so far</h3>
     <div id="career-stats" class="end-stats"></div>
-    <h3>Honours</h3>
+    <h3 data-lang-key="helpHonours">Honours</h3>
     <div id="achievement-grid" class="achievement-grid"></div>
-    <h3>The seven Sparks of the Rite</h3>
+    <h3 data-lang-key="helpSparks">The seven Sparks of the Rite</h3>
     <div id="spark-gallery" class="spark-gallery"></div>
-    <h3>Your deck right now</h3>
+    <h3 data-lang-key="helpDeck">Your deck right now</h3>
     <div id="deck-viewer" class="deck-viewer"></div>
-    <h3>Rival’s discard (seen)</h3>
+    <h3 data-lang-key="helpRivalDiscard">Rival’s discard (seen)</h3>
     <div id="rival-deck-viewer" class="deck-viewer"></div>
-    <h3>Codex — every card kind</h3>
+    <h3 data-lang-key="helpCodex">Codex — every card kind</h3>
     <div class="codex-filters" role="group" aria-label="Codex filter">
       <button type="button" data-codex-filter="all" class="diff-btn codex-filter-btn selected">All</button>
       <button type="button" data-codex-filter="flame" class="diff-btn codex-filter-btn">Flame</button>

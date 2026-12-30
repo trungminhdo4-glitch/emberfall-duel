@@ -8,6 +8,7 @@ import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayed
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
+import { LANG_STRINGS } from '../game/app/i18n.js';
 let assertions = 0;
 function eq(actual, expected, label) {
   assertions++;
@@ -641,7 +642,7 @@ function previewOf(state, kind) {
   const opts = fusionOptionsForDeck([makeCard('kindling'), makeCard('emberSnap'), makeCard('tideMend')]);
   eq(opts.find((o)=>o.result==='kindledEmber').available, true, 'fusion options sees available recipe');
   eq(opts.find((o)=>o.result==='tidalRequital').available, false, 'fusion options sees missing recipe');
-  eq(opts.length, 14, 'fourteen fusion recipes offered (Grove pair R64)');
+  eq(opts.length, 15, 'fifteen fusion recipes offered (Rune Anchor R70)');
   // run-save (R31) roundtrips a fused card as a normal kind
   const fusedSave = deserializeRunSave(JSON.stringify(serializeRunSave({ ladderStage:2, personaIdx:2, hp:20, maxHp:30, cards:[makeCard('kindledEmber'), makeCard('kindling')], relics:[], ascension:0, difficulty:'adept' }, 9)));
   eq(fusedSave !== null && fusedSave.deck.length === 2, true, 'run-save keeps fused kind in deck');
@@ -1593,7 +1594,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 28, 'ach count 28 (ascension-7 honour R69)');
+  eq(empty.length, 29, 'ach count 29 (daily-30 honour R70)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1611,7 +1612,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak(null), 0, 'streak null = 0');
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
-  for (let d = 1; d <= 14; d++) fullDaily['2026-02-' + String(d).padStart(2, '0')] = true;
+  for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
   const full = achievementsForCareer({ duels: 50, wins: 50, ladderClears: 2, bestLadder: 22, bestAscensionClear: 7, bossWins: 5, seededWins: 1, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
@@ -2705,7 +2706,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 28, 'twenty-eight honours after ascension-7 (R69)');
+    eq(achievementsForCareer({}).length, 29, 'twenty-nine honours after daily-30 (R70)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3679,5 +3680,73 @@ function previewOf(state, kind) {
     const cards69 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards69.includes('mendTithe'), true, 'mendTithe mutator defined');
     eq(cards69.includes("'deepforge'"), true, 'deepforge seat defined');
+  }
+  // round 70: Rune Anchor stone fusion, DE/EN chrome foundation,
+  // daily-30 honour
+  {
+    eq(findFusionRecipe('runeWard', 'anchorstone'), 'runeAnchor', 'fusion recipe runeWard+anchorstone');
+    eq(findFusionRecipe('anchorstone', 'runeWard'), 'runeAnchor', 'runeAnchor recipe order-insensitive');
+    eq(CARD_LIBRARY.runeAnchor.element, 'stone', 'runeAnchor is stone');
+    eq(CARD_LIBRARY.runeAnchor.components.join(','), 'runeWard,anchorstone', 'runeAnchor components declared');
+    eq(isUpgradeableKind('runeAnchor'), false, 'runeAnchor not upgradeable (conditional like runeWard)');
+    const raFused = fuseCardsInDeck([makeCard('runeWard'), makeCard('anchorstone'), makeCard('emberSnap')], 'runeAnchor');
+    eq(raFused.ok, true, 'runeAnchor fusion cooks');
+    eq(raFused.cards.length, 2, 'runeAnchor fusion shrinks deck by one');
+    // Shield branch: preview == play (plain and advantage-buffed).
+    const ra1 = freshCase();
+    eq(previewOf(ra1, 'runeAnchor').label, '+SHIELD', 'runeAnchor bare preview is shield');
+    eq(previewOf(ra1, 'runeAnchor').amount, 5, 'runeAnchor preview shield 5');
+    const ra1Card = makeCard('runeAnchor');
+    ra1.player.hand = [ra1Card];
+    playCard(ra1, ra1.player, ra1Card.uid);
+    eq(ra1.player.shield, 5, 'runeAnchor actual shield 5 == preview');
+    const ra2 = freshCase();
+    ra2.rival.lastPlayedElement = 'tide';
+    eq(previewOf(ra2, 'runeAnchor').amount, 7, 'runeAnchor preview shield 5+2 advantage');
+    const ra2Card = makeCard('runeAnchor');
+    ra2.player.hand = [ra2Card];
+    playCard(ra2, ra2.player, ra2Card.uid);
+    eq(ra2.player.shield, 7, 'runeAnchor actual shield 7 == preview');
+    // Ward branch: foe shielded -> primary hit preview == actual.
+    const ra3 = freshCase();
+    ra3.rival.shield = 4;
+    eq(previewOf(ra3, 'runeAnchor').label, 'HITS', 'runeAnchor vs shield preview is hits');
+    eq(previewOf(ra3, 'runeAnchor').amount, 3, 'runeAnchor preview hit 3');
+    const ra3Card = makeCard('runeAnchor');
+    ra3.player.hand = [ra3Card];
+    const ra3Res = playCard(ra3, ra3.player, ra3Card.uid);
+    eq(ra3Res.events.some((e) => e.type === 'damage' && e.amount === 3), true, 'runeAnchor actual hit 3 == preview');
+    eq(ra3.player.shield, 5, 'runeAnchor still shields 5 on the hit branch');
+    // i18n foundation: en/de key parity, honest chrome scope.
+    const enKeys = Object.keys(LANG_STRINGS.en).sort();
+    const deKeys = Object.keys(LANG_STRINGS.de).sort();
+    eq(enKeys.length, 50, 'i18n chrome has 50 keys');
+    eq(deKeys.join(','), enKeys.join(','), 'i18n en/de key parity');
+    eq(Object.values(LANG_STRINGS.en).every((v) => typeof v === 'string' && v.length > 0), true, 'i18n en values non-empty');
+    eq(Object.values(LANG_STRINGS.de).every((v) => typeof v === 'string' && v.length > 0), true, 'i18n de values non-empty');
+    eq(LANG_STRINGS.en.beginBtn, 'Begin the duel', 'i18n en begin button matches the static HTML');
+    eq(LANG_STRINGS.de.beginBtn, 'Duell beginnen', 'i18n de begin button translated');
+    // Daily-30 honour derives from the streak.
+    const streak30 = {};
+    for (let d = 0; d < 30; d++) streak30[new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)] = true;
+    eq(achievementsForCareer({ daily: streak30 }).find((a) => a.id === 'daily-30').unlocked, true, 'daily-30 honour at a 30-day streak');
+    const streak14 = {};
+    for (let d = 0; d < 14; d++) streak14[new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)] = true;
+    eq(achievementsForCareer({ daily: streak14 }).find((a) => a.id === 'daily-30').unlocked, false, 'daily-30 honour locked at 14 days');
+    // Wiring: toggle (button + L), apply path, keyed elements.
+    const main70 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main70.includes('function toggleLanguage'), true, 'app owns the language toggle');
+    eq(main70.includes('emberfall-lang'), true, 'app persists the language pref');
+    eq(main70.includes('applyLanguage'), true, 'app applies the language via render');
+    const render70 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render70.includes('function applyLanguage'), true, 'render applies data-lang-key strings');
+    eq(render70.includes("langBtn: byId('lang-btn')"), true, 'render caches the lang button');
+    const in70 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(in70.includes("key === 'l'"), true, 'input binds L to the language toggle');
+    eq(in70.includes('lang-btn'), true, 'input binds the lang button');
+    const html70 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html70.includes('id="lang-btn"'), true, 'title card has the lang button');
+    eq(html70.split('data-lang-key').length - 1 >= 49, true, 'at least 49 keyed chrome elements');
+    eq(html70.includes('>Begin the duel</button>') || html70.includes('Begin the duel</button>'), true, 'static EN begin text retained for the default path');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

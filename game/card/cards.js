@@ -682,6 +682,23 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Retain 2 unplayed cards at next turn start.',
   },
+  // Stone-balance fusion (round 70): stone had two recipes while
+  // flame had five. Rune Anchor mirrors Rune Ward's conditional
+  // preview exactly (HITS when the foe is shielded, +SHIELD when
+  // not) one point hotter on both branches; not upgradeable like
+  // its conditional parent. The fusion tax (the Anchorstone copy)
+  // keeps it from strictly dominating either ingredient: against
+  // Anchorstone it trades the with-Thorns shield rider for the
+  // ward-breaking hit.
+  runeAnchor: {
+    kind: 'runeAnchor',
+    name: 'Rune Anchor',
+    element: 'stone',
+    cost: 1,
+    text: 'Shield 5. Foe shielded? Hit 3.',
+    fused: true,
+    components: ['runeWard', 'anchorstone'],
+  },
 };
 
 // One sigil per card kind, drawn in the element colour: kinds of the same
@@ -757,6 +774,7 @@ export const CARD_ART = {
   thornwake: '<path d="M8 42C18 32 30 22 42 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 33l-2-9 9 4zM28 24l-1-9 9 4z"/><circle cx="24" cy="14" r="5" fill="#ffffff" opacity="0.85"/>',
   rootcall: '<path d="M24 42V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M24 22c-8-2-12-8-12-16 8 1 12 7 12 16zM24 18c0-8 4-14 12-15-1 8-5 13-12 15z"/><path d="M24 42c-6-1-10-5-11-9M24 42c6-1 10-5 11-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   rootanchor: '<circle cx="24" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 18v14M14 26h20M24 32c-4 4-9 5-13 3M24 32c4 4 9 5 13 3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  runeAnchor: '<path d="M24 3l16 6v15c0 11-7 17-16 21C17 41 10 35 10 24V9z"/><circle cx="24" cy="18" r="5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M24 23v12M15 29h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
 };
 
 const DECK_COUNTS = {
