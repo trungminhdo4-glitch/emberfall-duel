@@ -209,6 +209,13 @@ export function reweaveLine(cardName) {
 
 // Exhaust-bloom lines (round 72): the bonus Gravebloom/Cairn Mend
 // drew from the exhaust pile, narrated when it actually paid out.
+// Shield-bloom line (round 76): the bonus Rampart drew from the
+// live shield, narrated when it actually paid out.
+export function shieldBloomLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Rampart surges — +' + n + ' from your shield.' : '';
+}
+
 export function exhaustBloomLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Ash blooms — +' + n + ' from the exhausted.' : '';

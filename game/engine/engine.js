@@ -420,6 +420,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
       return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     }
+    case 'rampart':
+      // Round 76: shield-axis scaler — the frozen pre-play shield,
+      // one point per 2 shield, capped; mirrors Thornbloom's read.
+      return { label: 'HITS', amount: 2 + Math.min(6, Math.floor(side.shield / 2)) + (hasAdvantage ? 2 : 0) };
     case 'galebreaker':
       // Round 73: Wardbreaker's hit exactly (strip + chain draw are
       // unbadged secondaries, mirrored in play below).
@@ -680,6 +684,9 @@ export function playCard(state, side, cardUid, discardUid) {
   // captured before the splice/push/charge mutations below.
   const discardSizeBeforePlay = side.discard.length;
   const thornsBeforePlay = side.thorns;
+  // Same freeze for the live shield (round 76): Rampart reads the
+  // shield as it stood before this play (Ward Lens lands later).
+  const shieldSizeBeforePlay = side.shield;
   // Same freeze for the exhaust pile (round 72): captured before
   // the played card joins its pile, so Gravebloom/Cairn Mend read
   // the count the preview showed.
@@ -1265,6 +1272,12 @@ export function playCard(state, side, cardUid, discardUid) {
       if (bloomBonus > 0) events.push({ type: 'exhaust-bloom', sourceKind: card.kind, amount: bloomBonus });
       break;
     }
+    case 'rampart': {
+      const rampartBonus = Math.min(6, Math.floor(shieldSizeBeforePlay / 2));
+      dealDamage(side, foe, 2 + rampartBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (rampartBonus > 0) events.push({ type: 'shield-bloom', sourceKind: card.kind, amount: rampartBonus });
+      break;
+    }
     case 'galebreaker': {
       // Round 73: Wardbreaker order (strip, then hit like its parent)
       // plus Gale Step's chain draw; strip/draw are unbadged.
@@ -1338,7 +1351,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);

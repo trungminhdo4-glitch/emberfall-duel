@@ -27,7 +27,7 @@ import {
   useHeroPower,
 } from '../engine/engine.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, resonanceShield, rivalTaunt, sparkForPersona, stageRivalBonus } from '../rival/rival.js';
-import { applyContrastMode, applyLanguage, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
+import { applyContrastMode, applyLanguage, applyTextMode, cacheElements, discoveredKinds, formatTurnTimer, intentAnnouncementText, kindArtSvg, renderAll, renderEndOverlay, sortedHand, spiritArtSvg } from '../render/render.js';
 import { HELP_STRINGS, LANG_STRINGS, relicTextFor } from './i18n.js';
 import { bindDuelControls, bindHandClicks } from '../input/input.js';
 import {
@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -127,6 +127,7 @@ const ui = {
   intent: null,
   duelStarts: 0,
   contrast: false,
+  textLarge: false,
   lang: 'en',
   playerPlayedDisplay: [],
   rivalPlayedDisplay: [],
@@ -140,6 +141,15 @@ try {
   ui.contrast = false;
 }
 applyContrastMode(ui.contrast);
+
+// Large-text preference (round 76): persisted like the contrast
+// pref; applied once at boot and toggled by B.
+try {
+  ui.textLarge = window.localStorage.getItem('emberfall-text') === '1';
+} catch {
+  ui.textLarge = false;
+}
+applyTextMode(ui.textLarge);
 
 // Language chrome (round 70): persisted like the contrast pref;
 // applies the i18n dictionary to the keyed static texts (title,
@@ -179,6 +189,19 @@ function announceIntent() {
   const text = intentAnnouncementText(state);
   els.intentLive.textContent = '';
   setTimeout(() => { els.intentLive.textContent = text; }, 30);
+}
+
+function toggleTextMode() {
+  ui.textLarge = !ui.textLarge;
+  applyTextMode(ui.textLarge);
+  try {
+    window.localStorage.setItem('emberfall-text', ui.textLarge ? '1' : '0');
+  } catch {
+    // storage unavailable: the toggle lasts for this page only
+  }
+  playSound('hover');
+  if (ui.started && !state.over) addLog(state, 'Large text ' + (ui.textLarge ? 'on' : 'off') + ' (B).', 'plain');
+  refresh();
 }
 
 function toggleContrast() {
@@ -602,6 +625,10 @@ function describeEvents(actorSide, foeSide, events) {
       case 'exhaust-bloom':
         addLog(state, exhaustBloomLine(event.amount), toneFor(actorSide));
         playSound('bloom');
+        break;
+      case 'shield-bloom':
+        addLog(state, shieldBloomLine(event.amount), toneFor(actorSide));
+        playSound('rampart');
         break;
       case 'pact':
         floatOver(isPlayerSide(actorSide) ? els.playerPortrait : els.rivalPortrait, '-' + event.amount, 'bad');
@@ -2040,6 +2067,7 @@ bindDuelControls({
   onPauseSaveTitle: () => { pauseSaveTitle(); },
   onCopySeedLink: () => { copySeedLink(); },
   onToggleContrast: () => { toggleContrast(); },
+  onToggleText: () => { toggleTextMode(); },
   onToggleLang: () => { toggleLanguage(); },
   onAnnounceIntent: () => { announceIntent(); },
   onCycleCodexFilter: () => { cycleCodexFilter(); },

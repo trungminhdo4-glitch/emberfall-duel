@@ -80,6 +80,16 @@ function noteSeen(kind) {
 // High-contrast mode (round 65): toggles the hc-mode class the CSS
 // contrast rules key off. main.js owns the preference + persistence;
 // this only applies it to the document element.
+// Large-text mode (round 76, B key): roomier type on the dense
+// surfaces (CSS .large-text block); main.js owns the preference.
+export function applyTextMode(on) {
+  try {
+    document.documentElement.classList.toggle('large-text', Boolean(on));
+  } catch {
+    // non-DOM contexts (tests) simply skip the class
+  }
+}
+
 export function applyContrastMode(on) {
   try {
     document.documentElement.classList.toggle('hc-mode', Boolean(on));
@@ -324,6 +334,14 @@ function costBadgeHtml(cost) {
   return '<span class="cost-gems">' + gems + '</span>';
 }
 
+// Badge symbols (round 76): one glyph per preview label so the
+// hand reads by shape before text; unknown labels fall back bare.
+const BADGE_SYMBOLS = { HITS: '⚔', HEALS: '✚', '+SHIELD': '◆', NEXT: '→', REFLECTS: '↩', DRAWS: '↓', STEALS: '←', ECHO: '≈', THORNS: '✿', '+ENERGY': '⚡' };
+
+export function badgeSymbol(label) {
+  return BADGE_SYMBOLS[label] || '';
+}
+
 export function cardHtml(card, options) {
   const def = elementDef(card.element);
   const badges = [];
@@ -331,14 +349,14 @@ export function cardHtml(card, options) {
   // The exact-number badge goes first and subsumes the state badges behind
   // it (its number already includes chain, advantage and counter bonuses),
   // so a hand card never needs more than two badge rows.
-  if (impact) badges.push('<span class="card-badge badge-impact">' + impact.label + ' ' + impact.amount + '</span>');
+  if (impact) badges.push('<span class="card-badge badge-impact">' + (badgeSymbol(impact.label) ? badgeSymbol(impact.label) + ' ' : '') + impact.label + ' ' + impact.amount + '</span>');
   if (card.up) {
     const upSym = upgradeSymbolForKind(card.kind) || '▲';
     const upLvl = card.up2 ? 2 : 1;
     badges.push('<span class="card-badge badge-up">' + upSym.repeat(upLvl) + ' +' + upLvl + '</span>');
   }
-  if (options.damageDealt > 0) badges.push('<span class="card-badge badge-impact">HIT ' + options.damageDealt + '</span>');
-  if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">KINDLED +3</span>');
+  if (options.damageDealt > 0) badges.push('<span class="card-badge badge-impact">⚔ HIT ' + options.damageDealt + '</span>');
+  if (options.kindledBonus) badges.push('<span class="card-badge badge-kindled">✦ KINDLED +3</span>');
   if (!impact && options.chainCount > 0 && !options.advantage) badges.push('<span class="card-badge badge-chain">CHAIN +' + options.chainCount + '</span>');
   if (options.counterReady && !impact) badges.push('<span class="card-badge badge-counter">COUNTER READY</span>');
   if (options.sunReady && !impact) badges.push('<span class="card-badge badge-kindled">SUN CHARGE READY</span>');

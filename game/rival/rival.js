@@ -661,6 +661,9 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 5 ? 20 : 8;
     case 'cairnMend':
       return previewAmount >= 5 ? 22 : 9;
+    case 'rampart':
+      // Round 76: shield scaler — cash it behind a real wall.
+      return previewAmount >= 6 ? 18 : 9;
     // dullmist/emberCut/titheCut/rootcall/rootanchor/reweave/dredge have no
     // rival branch: the rival draft excludes all seven (player-only
     // weakening / discard-cost / recycle / retain cards like fusion).
@@ -873,6 +876,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'rampart') {
+    return card.name + ' - +' + Math.min(6, Math.floor(side.shield / 2)) + ' from your shield (' + side.shield + ').';
   }
   if (card.kind === 'gravebloom' || card.kind === 'cairnMend') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;

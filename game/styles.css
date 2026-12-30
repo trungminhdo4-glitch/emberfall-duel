@@ -10,7 +10,7 @@ body {
   background: #071315;
   color: #f4e9d4;
   font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-  line-height: 1.45;
+  line-height: 1.55;
   overflow-x: hidden;
 }
 
@@ -109,9 +109,9 @@ body {
 }
 .status-row { display: flex; gap: 6px; margin-top: 3px; min-height: 18px; }
 .chip {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  padding: 1px 8px;
+  padding: 2px 9px;
   border-radius: 9px;
   letter-spacing: 0.04em;
 }
@@ -273,6 +273,7 @@ body {
 .hand-card.drag-src { opacity: 0.35; }
 .drag-ghost { position: fixed !important; z-index: 80; margin: 0; pointer-events: none; opacity: 0.94; animation: none !important; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55)); }
 #rival-portrait.drop-target { box-shadow: 0 0 0 4px #ffd76a, 0 0 26px rgba(255, 215, 106, 0.85), 0 0 0 6px rgba(0, 0, 0, 0.4); }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 .hand-card:focus-visible { outline: 3px solid #ffd76a; outline-offset: 3px; }
 .key-hint {
   position: absolute;
@@ -344,7 +345,7 @@ body {
 }
 .card-name {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   text-align: center;
   line-height: 1.1;
@@ -355,19 +356,19 @@ body {
 .card-art-icon { width: 54px; height: 54px; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.3)); }
 .card-text {
   margin: 4px 2px 0;
-  font-size: 13px;
-  line-height: 1.42;
+  font-size: 14.5px;
+  line-height: 1.5;
   text-align: center;
   color: #54402a;
   flex: 1 1 auto;
 }
 .card-badges { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; min-height: 20px; margin-top: 4px; }
 .card-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.05em;
   border-radius: 8px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   color: #fff;
 }
 .badge-kindled { background: #e4572e; }
@@ -436,7 +437,7 @@ body {
   padding: 4px 10px;
   min-height: 52px;
 }
-#log-list { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.45; }
+#log-list { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.55; }
 #log-list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .location-banner {
   font-size: 12px;
@@ -565,7 +566,7 @@ body {
   color: #ffd9a0;
   text-shadow: 0 4px 0 #7a2d08, 0 10px 30px rgba(255, 120, 40, 0.45);
 }
-.tagline { font-size: 17px; line-height: 1.5; color: #e9f2ec; margin: 0 0 16px; }
+.tagline { font-size: 18px; line-height: 1.55; color: #e9f2ec; margin: 0 0 16px; }
 .title-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
 .title-chips span {
   font-size: 13px;
@@ -592,11 +593,11 @@ body {
   align-items: center;
   line-height: 1.25;
 }
-.diff-btn span { font-size: 11px; font-weight: 600; color: #a9c4bd; }
+.diff-btn span { font-size: 12.5px; font-weight: 600; color: #a9c4bd; }
 .diff-btn:hover { border-color: #ffd76a; }
 .diff-btn.selected { background: linear-gradient(180deg, #ffd98a, #f08b2e); color: #2e1503; border-color: #ffd98a; }
 .diff-btn.selected span { color: #6b3a10; }
-.controls-hint { font-size: 12.5px; color: #a9c4bd; margin-top: 14px; }
+.controls-hint { font-size: 13.5px; color: #a9c4bd; margin-top: 14px; }
 
 .end-screen { background: rgba(4, 10, 11, 0.55); }
 .end-screen.loss { background: rgba(8, 12, 22, 0.72); backdrop-filter: saturate(0.4); }
@@ -791,7 +792,7 @@ body {
 }
 .help-panel[hidden] { display: none; }
 .help-panel h3 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 22px; }
-.help-panel ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.62; }
+.help-panel ul { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.68; }
 .help-close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: #4a3820; color: #ffe9c4; }
 
 /* ---------- floating numbers and motion ---------- */
@@ -966,3 +967,14 @@ html.hc-mode .controls-hint, html.hc-mode .tagline { color: #fff7e0; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Large-text mode (round 76, B key): roomier type on the dense
+surfaces — cards, log, help, chips and bars. Applied by
+render.js applyTextMode, persisted like the other table prefs. */
+.large-text .card-text { font-size: 16.5px; line-height: 1.55; }
+.large-text .card-name { font-size: 22px; }
+.large-text .card-badge { font-size: 12.5px; }
+.large-text #log-list { font-size: 15.5px; }
+.large-text .help-panel ul { font-size: 16px; }
+.large-text .chip { font-size: 14px; }
+.large-text .deploy-bar, .large-text .tip-box, .large-text .mulligan-bar, .large-text .discard-bar { font-size: 15px; line-height: 1.5; }

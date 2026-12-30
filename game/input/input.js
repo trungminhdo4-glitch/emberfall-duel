@@ -75,6 +75,9 @@ export function bindDuelControls(handlers) {
     } else if (key === 'l' || key === 'L') {
       // Round 70: L toggles the UI-chrome language (EN/DE).
       if (handlers.onToggleLang) handlers.onToggleLang();
+    } else if (key === 'b' || key === 'B') {
+      // Round 76: B toggles the roomier large-text mode.
+      if (handlers.onToggleText) handlers.onToggleText();
     } else if (key === 'k' || key === 'K') {
       // Round 65: K toggles high-contrast mode (class in render.js).
       if (handlers.onToggleContrast) handlers.onToggleContrast();

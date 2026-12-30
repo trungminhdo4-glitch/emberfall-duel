@@ -165,6 +165,11 @@ export function playSound(kind, element) {
       tone(330, 0.18, 'triangle', 0.06, 0, 196);
       tone(523, 0.12, 'sine', 0.05, 0.12);
       break;
+    case 'rampart':
+      // Rampart (round 76): a low stone clang as the wall pays out.
+      tone(147, 0.2, 'square', 0.06, 0, 98);
+      tone(294, 0.14, 'triangle', 0.05, 0.06);
+      break;
     case 'bloom':
       // Gravebloom/Cairn Mend (round 72): a soft low bloom as the
       // exhausted pile pays out.

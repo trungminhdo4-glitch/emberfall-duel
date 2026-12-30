@@ -747,6 +747,17 @@ export const CARD_LIBRARY = {
     cost: 1,
     text: 'Oldest discard returns to hand. Else draw.',
   },
+  // Shield-scaling strike (round 76): draft-only like Gravebloom;
+  // the shield count freezes before the play (preview reads it
+  // as-is, the Ward Lens shield lands after the freeze), so the
+  // badge is exact. Rival drafts and plays it too.
+  rampart: {
+    kind: 'rampart',
+    name: 'Rampart',
+    element: 'stone',
+    cost: 1,
+    text: 'Hit 2 +1 per 2 shield (max +6).',
+  },
   // Element-balance fusions (round 73): tide and stone sat at three
   // recipes while flame had five. Galebreaker mirrors Wardbreaker's
   // preview exactly (the strip and the chain draw are its unbadged
@@ -856,6 +867,7 @@ export const CARD_ART = {
   galebreaker: '<path d="M6 22h24a8 8 0 1 0-8-8M6 34h18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M36 8l10 12-4 12-8-4z"/>',
   soulCairn: '<circle cx="24" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 42h24M15 34h18M18 26h12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
   dredge: '<path d="M8 12h32M14 12v14a10 10 0 0 0 20 0V12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M18 36h12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  rampart: '<path d="M6 40h36M10 40V22l3-5 3 5v18M20 40V22l3-5 3 5v18M30 40V22l3-5 3 5v18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
 };
 
 const DECK_COUNTS = {
@@ -940,7 +952,7 @@ export const UPGRADEABLE_KINDS = [
   'emberSnap', 'phoenixSigil', 'ashenArchive', 'burstbloom', 'cinderWaltz',
   'wardbreaker', 'highwater', 'emberTide', 'witherBloom', 'thornbloom',
   'heartthorn', 'glassDagger', 'galeBloom', 'dullmist', 'emberTithe',
-  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil', 'gravebloom', 'galebreaker',
+  'rainbowPrism', 'kindledEmber', 'ashPhoenix', 'frostDagger', 'emberCut', 'lastEmber', 'slowEmber', 'veiledKindle', 'heartwick', 'emberWaltz', 'slowfireSigil', 'gravebloom', 'galebreaker', 'rampart',
 ];
 
 // Upgradeable shield/heal kinds (round 43): ◆ shield +1 through the

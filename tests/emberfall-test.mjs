@@ -1,11 +1,11 @@
 import { applyDraftChoice, applyRelic, createDuel, makeRng, playCard, previewCardImpact, canPlayCard, beginTurn, effectiveCost, endTurn, pickBossRelicChoices, pickMutatorChoices, pickRelicChoices, rngStateOf, seedForFall, useHeroPower } from '../game/engine/engine.js';
 import { BOSS_RELIC_IDS, CARD_ART, CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, MUTATOR_IDS, RELIC_LIBRARY, SHOP_SERVICES, UPGRADEABLE_KINDS, HEAL_UPGRADEABLE_KINDS, SHIELD_UPGRADEABLE_KINDS, upgradeSymbolForKind, buildDeck, deckKindCounts, findFusionRecipe, fuseCardsInDeck, fusionOptionsForDeck, isFusedKind, isUpgradeableKind, makeCard, recruitableKinds, reserveCardUids, spiritForElement, upgradeOptionsForDeck, LOCATIONS } from '../game/card/cards.js';
 import { draftChoices } from '../game/engine/engine.js';
-import { intentAnnouncementText } from '../game/render/render.js';
+import { badgeSymbol, cardHtml, intentAnnouncementText } from '../game/render/render.js';
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -1595,7 +1595,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 33, 'ach count 33 (seeded-5 honour R75)');
+  eq(empty.length, 34, 'ach count 34 (wins-50 honour R76)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -2707,7 +2707,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 33, 'thirty-three honours after seeded-5 (R75)');
+    eq(achievementsForCareer({}).length, 34, 'thirty-four honours after wins-50 (R76)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -4138,5 +4138,88 @@ function previewOf(state, kind) {
     const html75 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html75.includes('Dredge:</b> oldest'), true, 'help lists Dredge');
     eq(html75.includes('(11 normal + 8 boss)'), true, 'help boss relic count updated (R75)');
+  }
+  // round 76: Rampart shield scaler, badge symbols, large-text mode
+  {
+    // Rampart: 2 +1 per 2 shield (max +6), frozen pre-play shield.
+    const rp0 = freshCase();
+    eq(previewOf(rp0, 'rampart').amount, 2, 'rampart preview shield 0 = 2');
+    eq(actualDamage(rp0, 'rampart'), 2, 'rampart actual shield 0 == preview');
+    const rp1 = freshCase();
+    rp1.player.shield = 5;
+    eq(previewOf(rp1, 'rampart').amount, 4, 'rampart preview shield 5 = 2+2');
+    const rp1Card = rp1.player.hand[0];
+    const rp1Res = playCard(rp1, rp1.player, rp1Card.uid);
+    eq(rp1Res.events.some((e) => e.type === 'damage' && e.amount === 4), true, 'rampart actual == preview at shield 5');
+    eq(rp1Res.events.some((e) => e.type === 'shield-bloom' && e.amount === 2), true, 'rampart emits shield-bloom +2');
+    const rp2 = freshCase();
+    rp2.player.shield = 20;
+    eq(previewOf(rp2, 'rampart').amount, 8, 'rampart bonus capped +6 at shield 20');
+    const rp3 = freshCase();
+    rp3.player.shield = 5;
+    const rp3Card = makeCard('rampart'); rp3Card.up = true;
+    rp3.player.hand = [rp3Card];
+    eq(previewCardImpact(rp3, rp3.player, rp3Card).amount, 5, 'rampart upgrade preview 4+1');
+    playCard(rp3, rp3.player, rp3Card.uid);
+    eq(rp3.rival.hp, rp3.rival.maxHp - 5, 'rampart upgrade actual == preview');
+    eq(upgradeSymbolForKind('rampart'), '▲', 'rampart is strike-upgradeable');
+    // Ward Lens shield lands AFTER the freeze: preview (pre-play
+    // shield 4) stays exact although advantage grants +1 shield.
+    const rp4 = freshCase();
+    rp4.player.shield = 4;
+    rp4.rival.lastPlayedElement = 'tide';
+    applyRelic(rp4.player, 'wardLens');
+    eq(previewOf(rp4, 'rampart').amount, 6, 'rampart preview 2+2shield+2adv (wardLens excluded)');
+    const rp4Card = rp4.player.hand[0];
+    const rp4Res = playCard(rp4, rp4.player, rp4Card.uid);
+    eq(rp4Res.events.some((e) => e.type === 'damage' && e.amount === 6), true, 'rampart actual == preview despite Ward Lens shield');
+    // Rival side plays it too, preview exact.
+    const rp5 = freshCase();
+    rp5.rival.shield = 6;
+    rp5.rival.energy = 6;
+    const rp5Card = makeCard('rampart');
+    rp5.rival.hand = [rp5Card];
+    eq(previewCardImpact(rp5, rp5.rival, rp5Card).amount, 5, 'rival rampart preview 2+3');
+    playCard(rp5, rp5.rival, rp5Card.uid);
+    eq(rp5.player.hp, rp5.player.maxHp - 5, 'rival rampart actual == preview');
+    let sawRampart = false;
+    for (let seed = 1; seed <= 120 && !sawRampart; seed++) {
+      if (draftChoices(createDuel(seed * 23 + 11)).includes('rampart')) sawRampart = true;
+    }
+    eq(sawRampart, true, 'rampart appears in the draft pool');
+    eq(typeof CARD_ART.rampart === 'string' && CARD_ART.rampart.length > 10, true, 'rampart has card art');
+    eq(shieldBloomLine(3).includes('+3'), true, 'shieldBloomLine names the bonus');
+    eq(shieldBloomLine(0), '', 'shieldBloomLine empty without a bonus');
+    const hint76 = freshCase();
+    hint76.player.shield = 7;
+    eq(deploymentHint(hint76, hint76.player, makeCard('rampart')).includes('from your shield'), true, 'rampart deployment hint');
+    const main76 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main76.includes("case 'shield-bloom'"), true, 'app narrates the shield bloom');
+    eq(main76.includes(", 'rampart']"), false, 'app does NOT exclude rampart from the rival draft');
+    eq(main76.includes("'emberfall-text'"), true, 'app persists the large-text preference');
+    eq(main76.includes('onToggleText'), true, 'app handles the B large-text toggle');
+    const fx76 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx76.includes("case 'rampart'"), true, 'fx has the rampart sound');
+    // Badge symbols + large-text wiring.
+    eq(badgeSymbol('HITS'), '⚔', 'badge symbol for HITS');
+    eq(badgeSymbol('HEALS'), '✚', 'badge symbol for HEALS');
+    eq(badgeSymbol('NOPE'), '', 'badge symbol falls back bare');
+    eq(cardHtml(makeCard('emberSnap'), { impact: { label: 'HITS', amount: 3 }, effectiveCost: 1 }).includes('⚔ HITS 3'), true, 'card badge carries its symbol');
+    const render76 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render76.includes("classList.toggle('large-text'"), true, 'render applies the large-text class');
+    eq(render76.includes('function badgeSymbol'), true, 'render owns the badge symbols');
+    const input76 = readFileSync(new URL('../game/input/input.js', import.meta.url), 'utf8');
+    eq(input76.includes("key === 'b'"), true, 'input binds B to large text');
+    eq(input76.includes('onToggleText'), true, 'input forwards the text handler');
+    const styles76 = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+    eq(styles76.includes('.large-text .card-text'), true, 'styles carry the large-text overrides');
+    eq(styles76.includes('font-size: 14.5px'), true, 'card text roomier by default');
+    eq(styles76.includes('button:focus-visible, [tabindex]:focus-visible'), true, 'global keyboard focus ring');
+    // Wins-50 honour.
+    eq(achievementsForCareer({ wins: 50 }).find((a) => a.id === 'wins-50').unlocked, true, 'wins-50 honour at 50 wins');
+    eq(achievementsForCareer({ wins: 49 }).find((a) => a.id === 'wins-50').unlocked, false, 'wins-50 honour locked at 49');
+    const html76 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html76.includes('Rampart: +1/2 shield'), true, 'help lists Rampart');
+    eq(html76.includes('<b>B</b> text'), true, 'help lists the B text key');
   }
 console.log(`ALL PASS (${assertions} assertions)`);
