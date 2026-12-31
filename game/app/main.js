@@ -47,7 +47,7 @@ import {
 import { CARD_LIBRARY, ELEMENTS, ELEMENT_SPIRITS, LOCATIONS, RELIC_LIBRARY, deckKindCounts, elementDef, fuseCardsInDeck, fusionOptionsForDeck, makeCard, recruitableKinds, shuffleWithRng, upgradeOptionsForDeck } from '../card/cards.js';
 import { RUN_SAVE_KEY, deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../career/run-save.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../career/duel-save.js';
-import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, attuneLine, ashenWardLine, feastBloomLine, prismBloomLine, thornWallLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
+import { bossChapterForStage, chapterForStage, delayedGiftLine, dredgeLine, duelResumeLine, undertowLine, eliteStageLine, emberheartLitLine, exhaustBloomLine, exhaustReturnLine, attuneLine, ashenWardLine, feastBloomLine, prismBloomLine, sunWardLine, thornWallLine, shieldBloomLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, seededLine, storyVictoryForStage } from '../story/story.js';
 import { achievementsForCareer, careerLevel, levelShieldBonus, normalizeCareer } from '../career/career.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -659,6 +659,10 @@ function describeEvents(actorSide, foeSide, events) {
         addLog(state, ashenWardLine(event.amount), toneFor(actorSide));
         playSound('ashenward');
         break;
+      case 'sun-ward':
+        addLog(state, sunWardLine(event.amount), toneFor(actorSide));
+        playSound('sunward');
+        break;
       case 'prism-bloom':
         addLog(state, prismBloomLine(event.amount), toneFor(actorSide));
         playSound('prism');
@@ -795,6 +799,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'iron-discard') {
       floatOver(els.playerPortrait, 'IRON DISCARD +1 ENERGY', 'shield');
       addLog(state, 'Iron Discard: +1 energy, but your opening draw is 1 less.', 'player');
+      continue;
+    }
+    if (event.type === 'slow-tithe') {
+      floatOver(els.playerPortrait, 'SLOW TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Slow Tithe: +1 energy, but your first card costs +1 each turn.', 'player');
       continue;
     }
     if (event.type === 'briar-tithe') {

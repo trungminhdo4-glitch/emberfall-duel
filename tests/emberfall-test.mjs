@@ -5,7 +5,7 @@ import { badgeSymbol, cardHtml, intentAnnouncementText, statusAnnouncementText }
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, ashenWardLine, attuneLine, feastBloomLine, prismBloomLine, thornWallLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, ashenWardLine, attuneLine, feastBloomLine, sunWardLine, prismBloomLine, thornWallLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -1331,7 +1331,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 10, 'ten mutators (Briar Tithe R79)');
+  eq(MUTATOR_IDS.length, 11, 'eleven mutators (Slow Tithe R83)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1596,7 +1596,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 40, 'ach count 40 (boss-9 honour R82)');
+  eq(empty.length, 41, 'ach count 41 (ladder-4 honour R83)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1615,7 +1615,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 100, wins: 100, ladderClears: 3, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 100, wins: 100, ladderClears: 4, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -1635,7 +1635,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('tideMend'), true, 'tideMend heal-upgradeable');
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
-  eq(SHIELD_UPGRADEABLE_KINDS.length, 14, 'shield list has 14 kinds (incl. ashenWard R82)');
+  eq(SHIELD_UPGRADEABLE_KINDS.length, 15, 'shield list has 15 kinds (incl. sunward R83)');
   eq(HEAL_UPGRADEABLE_KINDS.length, 11, 'heal list has 11 kinds (incl. feastbloom R80)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
@@ -1785,7 +1785,7 @@ function previewOf(state, kind) {
   eq(upgradeSymbolForKind('lastEmber'), '▲', 'lastEmber symbol hit');
   eq(upgradeSymbolForKind('lastTide'), '✚', 'lastTide symbol heal');
   const seenDesp = new Set();
-  for (let seed = 1; seed <= 80; seed++) {
+  for (let seed = 1; seed <= 400; seed++) {
     const duel = createDuel(seed * 13 + 5);
     for (const kind of draftChoices(duel)) seenDesp.add(kind);
   }
@@ -1873,7 +1873,7 @@ function previewOf(state, kind) {
   eq(upgradeSymbolForKind('dawnseed'), '✚', 'dawnseed symbol heal');
   eq(upgradeSymbolForKind('dawnward'), '◆', 'dawnward symbol shield');
   const seenNext = new Set();
-  for (let seed = 1; seed <= 80; seed++) {
+  for (let seed = 1; seed <= 400; seed++) {
     const duel = createDuel(seed * 19 + 2);
     for (const kind of draftChoices(duel)) seenNext.add(kind);
   }
@@ -2218,7 +2218,7 @@ function previewOf(state, kind) {
   eq(buildDeck(Math.random).length, 52, 'base deck still 52 with echoSigil draft-only');
   eq(isUpgradeableKind('echoSigil'), false, 'echoSigil not upgradeable (raw copy)');
   const seenEcho = new Set();
-  for (let seed = 1; seed <= 80; seed++) {
+  for (let seed = 1; seed <= 400; seed++) {
     const duel = createDuel(seed * 23 + 4);
     for (const kind of draftChoices(duel)) seenEcho.add(kind);
   }
@@ -2708,7 +2708,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 40, 'forty honours after boss-9 (R82)');
+    eq(achievementsForCareer({}).length, 41, 'forty-one honours after ladder-4 (R83)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -3517,7 +3517,7 @@ function previewOf(state, kind) {
     // Rootanchor is draft-only and previews no number.
     eq(previewOf(freshCase(), 'rootanchor'), null, 'rootanchor preview null (timing verb)');
     let sawAnchor = false;
-    for (let seed = 1; seed <= 60 && !sawAnchor; seed++) {
+    for (let seed = 1; seed <= 600 && !sawAnchor; seed++) {
       if (draftChoices(createDuel(seed * 11 + 3)).includes('rootanchor')) sawAnchor = true;
     }
     eq(sawAnchor, true, 'rootanchor appears in the player draft pool');
@@ -3778,7 +3778,7 @@ function previewOf(state, kind) {
     eq(rw2Res.ok, true, 'reweave plays with empty discard');
     eq(rw2.player.hand.length, 1, 'reweave fallback draws 1');
     let sawReweave = false;
-    for (let seed = 1; seed <= 60 && !sawReweave; seed++) {
+    for (let seed = 1; seed <= 600 && !sawReweave; seed++) {
       if (draftChoices(createDuel(seed * 13 + 5)).includes('reweave')) sawReweave = true;
     }
     eq(sawReweave, true, 'reweave appears in the player draft pool');
@@ -3927,7 +3927,7 @@ function previewOf(state, kind) {
     const fx72 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
     eq(fx72.includes("case 'bloom'"), true, 'fx has the bloom sound');
     const html72 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-    eq(html72.includes('+1/exhausted'), true, 'help lists the exhaust scalers');
+    eq(html72.includes('+1/exh.'), true, 'help lists the exhaust scalers');
     eq(html72.includes('(11 normal + 12 boss)'), true, 'help relic counts unchanged (R72)');
   }
   // round 73: Galebreaker + Soul Cairn fusions, boss honours, end-seed
@@ -4079,7 +4079,7 @@ function previewOf(state, kind) {
     playCard(dg2, dg2.player, dg2Card.uid);
     eq(dg2.player.hand.length, 1, 'dredge fallback draws 1 with empty discard');
     let sawDredge = false;
-    for (let seed = 1; seed <= 120 && !sawDredge; seed++) {
+    for (let seed = 1; seed <= 600 && !sawDredge; seed++) {
       if (draftChoices(createDuel(seed * 19 + 7)).includes('dredge')) sawDredge = true;
     }
     eq(sawDredge, true, 'dredge appears in the player draft pool');
@@ -4495,7 +4495,7 @@ function previewOf(state, kind) {
     const btEvents = beginTurn(bt4, bt4.player);
     eq(bt4.player.energy, 4, 'briar tithe grants +1 energy');
     eq(btEvents.some((e) => e.type === 'briar-tithe'), true, 'briar-tithe event fires');
-    eq(MUTATOR_IDS.includes('briarTithe') && MUTATOR_IDS.length === 10, true, 'briar tithe is the tenth mutator');
+    eq(MUTATOR_IDS.includes('briarTithe') && MUTATOR_IDS.length === 11, true, 'briar tithe tenth mutator (eleventh Slow Tithe R83)');
     eq(relicTextFor(RELIC_LIBRARY.briarTithe, 'de').includes('Dornenwachstum'), true, 'briar tithe DE text');
     eq(main79.includes("event.type === 'briar-tithe'"), true, 'app narrates briar tithe');
     // Status announcement + wins-100 honour + help.
@@ -4810,5 +4810,109 @@ function previewOf(state, kind) {
     eq(html82.includes('Ashen Ward: +1/discard shield'), true, 'help lists Ashen Ward');
     eq(html82.includes('Sable smolders +2 late'), true, 'help lists the Sable phase');
     eq(html82.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R82)');
+  }
+  // round 83: Sunward, Kael surge phase, Kettil double bell, Slow Tithe
+  {
+    // Sunward: shield 2 +2/Sun charge, frozen pre-chain charge.
+    const sw1 = freshCase();
+    sw1.player.charge = 2;
+    eq(previewOf(sw1, 'sunward').amount, 6, 'sunward preview 2+2x2 charge');
+    const sw1Res = playCard(sw1, sw1.player, sw1.player.hand[0].uid);
+    eq(sw1.player.shield, 6, 'sunward actual shield == preview');
+    eq(sw1Res.events.some((e) => e.type === 'sun-ward' && e.amount === 4), true, 'sunward emits sun-ward +4');
+    const sw2 = freshCase();
+    sw2.player.charge = 1;
+    sw2.player.ctx.played = [playedOf('stoneGuard')];
+    sw2.player.energy = 6;
+    eq(previewOf(sw2, 'sunward').amount, 4, 'sunward chain preview uses pre-play charge 1');
+    playCard(sw2, sw2.player, sw2.player.hand[0].uid);
+    eq(sw2.player.shield, 4, 'sunward actual == preview despite chain grant');
+    eq(sw2.player.charge, 2, 'sunward chain still grants Sun after the freeze');
+    const sw3 = freshCase();
+    sw3.rival.lastPlayedElement = 'tide';
+    eq(previewOf(sw3, 'sunward').amount, 4, 'sunward advantage preview 2+2');
+    const sw4 = freshCase();
+    applyRelic(sw4.player, 'stoneHeart');
+    eq(previewOf(sw4, 'sunward').amount, 4, 'sunward stoneHeart preview 2+2');
+    playCard(sw4, sw4.player, sw4.player.hand[0].uid);
+    eq(sw4.player.shield, 4, 'sunward actual == preview with stoneHeart');
+    eq(upgradeSymbolForKind('sunward'), '◆', 'sunward is shield-upgradeable');
+    let sawSun = false;
+    for (let seed = 1; seed <= 300 && !sawSun; seed++) {
+      if (draftChoices(createDuel(seed * 61 + 3)).includes('sunward')) sawSun = true;
+    }
+    eq(sawSun, true, 'sunward appears in the draft pool');
+    eq(typeof CARD_ART.sunward === 'string' && CARD_ART.sunward.length > 10, true, 'sunward has card art');
+    eq(sunWardLine(4).includes('+4'), true, 'sunWardLine names the bonus');
+    eq(sunWardLine(0), '', 'sunWardLine empty without a bonus');
+    const hint83 = freshCase();
+    hint83.player.charge = 2;
+    eq(deploymentHint(hint83, hint83.player, makeCard('sunward')).includes('Sun charge (2/3)'), true, 'sunward deployment hint');
+    const main83 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main83.includes("case 'sun-ward'"), true, 'app narrates the sun ward');
+    eq(main83.includes("event.type === 'slow-tithe'"), true, 'app narrates slow tithe');
+    const fx83 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx83.includes("case 'sunward'"), true, 'fx has the sunward sound');
+    // Kael phase: surge +2 energy below half HP.
+    const kg1 = createDuel(5, { rivalName: 'Kael', personaId: 'kael', trait: 'surge', rivalHp: 26 });
+    const kgEv1 = beginTurn(kg1, kg1.rival);
+    eq(kg1.rival.energy, 4, 'kael full HP: surge +1 energy');
+    eq(kgEv1.some((e) => e.type === 'surge' && e.amount === 1), true, 'kael surge event +1');
+    kg1.rival.hp = 13;
+    const kgEv2 = beginTurn(kg1, kg1.rival);
+    eq(kg1.rival.energy, 5, 'kael phase: surge +2 energy below half HP');
+    eq(kgEv2.some((e) => e.type === 'surge' && e.amount === 2), true, 'kael phase surge event +2');
+    eq(previewIntent(kg1).kind, 'surge', 'kael phase intent kind surge');
+    eq(previewIntent(kg1).text.includes('surges deep'), true, 'kael phase intent warns');
+    eq(previewIntent(kg1).text.length <= 44, true, 'kael phase intent text short');
+    kg1.rival.hp = 26;
+    eq(previewIntent(kg1).text.includes('surges deep'), false, 'kael intent calm above half HP');
+    // Kettil phase: the bell tolls twice below half HP.
+    const kt1 = createDuel(5, { rivalName: 'Kettil', personaId: 'kettil', trait: 'bell', rivalHp: 36 });
+    kt1.player.hand = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend'), makeCard('groveBloom'), makeCard('burstbloom')];
+    const ktEv1 = beginTurn(kt1, kt1.rival);
+    eq(kt1.player.hand.length, 4, 'kettil full HP: bell discards one card');
+    eq(ktEv1.filter((e) => e.type === 'bell').length, 1, 'kettil single toll event');
+    kt1.rival.hp = 18;
+    kt1.player.hand = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend'), makeCard('groveBloom'), makeCard('burstbloom')];
+    const ktEv2 = beginTurn(kt1, kt1.rival);
+    eq(kt1.player.hand.length, 3, 'kettil phase: bell discards two cards');
+    eq(ktEv2.filter((e) => e.type === 'bell').length, 2, 'kettil phase double toll events');
+    eq(previewIntent(kt1).kind, 'bell', 'kettil phase intent kind bell');
+    eq(previewIntent(kt1).text.includes('twice'), true, 'kettil phase intent warns');
+    eq(previewIntent(kt1).text.length <= 44, true, 'kettil phase intent text short');
+    kt1.rival.hp = 36;
+    eq(previewIntent(kt1).text.includes('twice'), false, 'kettil intent calm above half HP');
+    eq(previewIntent(kt1).text.includes('a card will fall'), true, 'kettil intent calm text');
+    // Slow Tithe: +1 energy, first card +1 (kindled stays free).
+    const st1 = freshCase();
+    applyRelic(st1.player, 'slowTithe');
+    eq(effectiveCost(st1, st1.player, makeCard('stoneGuard')), 2, 'slow tithe taxes the opener 1+1');
+    st1.player.ctx.played = [playedOf('emberSnap')];
+    eq(effectiveCost(st1, st1.player, makeCard('stoneGuard')), 1, 'slow tithe spares later cards');
+    const st2 = freshCase();
+    applyRelic(st2.player, 'slowTithe');
+    st2.player.ctx.kindled = true;
+    eq(effectiveCost(st2, st2.player, makeCard('emberSnap')), 0, 'slow tithe does not tax a kindled free play');
+    const st3 = freshCase();
+    applyRelic(st3.player, 'slowTithe');
+    st3.player.hand = [];
+    const stEvents = beginTurn(st3, st3.player);
+    eq(st3.player.energy, 4, 'slow tithe grants +1 energy');
+    eq(stEvents.some((e) => e.type === 'slow-tithe'), true, 'slow-tithe event fires');
+    eq(MUTATOR_IDS.includes('slowTithe') && MUTATOR_IDS.length === 11, true, 'slow tithe is the eleventh mutator');
+    eq(relicTextFor(RELIC_LIBRARY.slowTithe, 'de').includes('erste Karte'), true, 'slow tithe DE text');
+    // Ladder-4 honour + wiring.
+    eq(achievementsForCareer({ ladderClears: 4 }).find((a) => a.id === 'ladder-4').unlocked, true, 'ladder-4 honour at 4 clears');
+    eq(achievementsForCareer({ ladderClears: 3 }).find((a) => a.id === 'ladder-4').unlocked, false, 'ladder-4 honour locked at 3');
+    const render83 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render83.includes("surge: ['bankedSpark', 'flame']"), true, 'render surge intent art');
+    const styles83 = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+    eq(styles83.includes('.intent-surge'), true, 'surge intent has its own colour');
+    const html83 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html83.includes('Sunward: +2/Sun shield'), true, 'help lists Sunward');
+    eq(html83.includes('Kael surges +2 late'), true, 'help lists the Kael phase');
+    eq(html83.includes('Kettil double-bell late'), true, 'help lists the Kettil phase');
+    eq(html83.includes('Slow Tithe (+1◆, opener +1◆)'), true, 'help lists Slow Tithe');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

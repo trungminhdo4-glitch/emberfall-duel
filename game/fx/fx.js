@@ -173,6 +173,11 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'sunward':
+      // Sunward (round 83): a bright flare hardening to a wall.
+      tone(880, 0.14, 'sine', 0.05, 0, 1174);
+      tone(440, 0.12, 'triangle', 0.05, 0.08);
+      break;
     case 'ashenward':
       // Ashen Ward (round 82): a dry ash-shuffle hardening.
       tone(220, 0.12, 'triangle', 0.05, 0, 165);

@@ -815,6 +815,15 @@ export const CARD_LIBRARY = {
   // Discard-axis shield (round 82): Ashen Mend's twin on the
   // shield axis — shield 2 +1 per discard (max +6), frozen
   // pre-play pile count.
+  // Sun-axis shield (round 83): banked Sun Charge becomes a
+  // wall — shield 2 +2 per charge, frozen pre-play charge.
+  sunward: {
+    kind: 'sunward',
+    name: 'Sunward',
+    element: 'stone',
+    cost: 1,
+    text: 'Shield 2 +2/Sun charge.',
+  },
   ashenWard: {
     kind: 'ashenWard',
     name: 'Ashen Ward',
@@ -952,6 +961,7 @@ export const CARD_ART = {
   feastbloom: '<circle cx="24" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 42c-3-6-8-9-12-9 2-3 6-5 12-4 6-1 10 1 12 4-4 0-9 3-12 9z"/>',
   bulwarkBloom: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 34C22 27 28 21 34 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 28l-1-6 6 3zM28 22l0-6 5 3z" fill="#ffffff"/>',
   ashenWard: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 38c3-5 6-7 9-7s6 2 9 7z" fill="currentColor"/><circle cx="20" cy="24" r="2" fill="#ffffff"/><circle cx="28" cy="24" r="2" fill="#ffffff"/><circle cx="24" cy="29" r="2" fill="#ffffff"/>',
+  sunward: '<circle cx="24" cy="24" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="24" cy="24" r="3" fill="#ffffff"/>',
 };
 
 const DECK_COUNTS = {
@@ -1045,7 +1055,7 @@ export const UPGRADEABLE_KINDS = [
 // runeWard, frostSnare) and the multi-effect tidalRequital stay out
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
-  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom', 'ashenWard',
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom', 'ashenWard', 'sunward',
   'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
@@ -1340,6 +1350,14 @@ export const RELIC_LIBRARY = {
   // Tenth loop mutator (round 79): +1 energy; thorn GROWTH -1 at
   // every growth site (instant formulas, the frozen-gift helper,
   // the Ember Orchard secondary, Briar Patch preview mirrored).
+  // Eleventh loop mutator (round 83): +1 energy; your first card
+  // each turn costs +1 (effectiveCost, after the discounts).
+  slowTithe: {
+    id: 'slowTithe',
+    name: 'Slow Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your first card costs +1.',
+    icon: '<path d="M14 6h20M14 42h20M16 6v8l8 10 8-10V6M16 42v-8l8-10 8 10v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 12l24 24" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
   briarTithe: {
     id: 'briarTithe',
     name: 'Briar Tithe',
@@ -1354,7 +1372,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe', 'briarTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe', 'briarTithe', 'slowTithe'];
 
 let nextCardUid = 1;
 

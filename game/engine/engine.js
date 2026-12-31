@@ -195,6 +195,9 @@ export function effectiveCost(state, side, card) {
   if (state && side === state.player && state.rivalTrait === 'frostbite' && state.rival.maxHp > 0 && state.rival.hp * 2 <= state.rival.maxHp && side.ctx.played.length === 0) {
     cost += 1;
   }
+  // Slow Tithe (round 83): mutator tax — your first card each
+  // turn costs +1, after discounts alongside the opener taxes.
+  if (state && side === state.player && side.ctx && hasRelic(side, 'slowTithe') && side.ctx.played.length === 0) cost += 1;
   return cost;
 }
 
@@ -436,6 +439,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'sunward':
+      // Round 83: sun-axis shield — live Sun charge (the play
+      // freezes it before the chain grant lands).
+      return { label: '+SHIELD', amount: 2 + 2 * side.charge + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'ashenWard':
       // Round 82: discard-axis shield — frozen pre-play pile
       // (mirrors Ashen Mend), shieldRelicBonus in base.
@@ -741,6 +748,9 @@ export function playCard(state, side, cardUid, discardUid) {
   // the played card joins its pile, so Gravebloom/Cairn Mend read
   // the count the preview showed.
   const exhaustSizeBeforePlay = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+  // Same freeze for Sun charge (round 83): captured before the
+  // chain Sun grant below, so Sunward gains the previewed charge.
+  const chargeBeforePlay = side.charge;
   side.energy -= cost;
   const playedRecord = { ...card, chainCount, kindledBonus, veiledBonus, playedBeforeThisTurn, advantage: advantageApplies, costPaid: cost };
   side.ctx.played.push(playedRecord);
@@ -1163,6 +1173,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'sunward': {
+      // Round 83: frozen Sun charge (before the chain grant),
+      // mirroring the preview exactly; bonus event feeds fx.
+      const sunBonus = 2 * chargeBeforePlay;
+      gainShield(side, 2 + sunBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (sunBonus > 0) events.push({ type: 'sun-ward', sourceKind: card.kind, amount: sunBonus });
+      break;
+    }
     case 'ashenWard': {
       // Round 82: frozen discard count (before this play),
       // mirroring the Ashen Mend preview exactly; bonus event
@@ -1456,7 +1474,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1574,11 +1592,15 @@ export function beginTurn(state, side) {
   }
   // Kettil's Ashen Bell (round 51): each toll discards one of the
   // player's hand cards at random (through the duel rng).
-  if (side === state.rival && state.rivalTrait === 'bell' && state.player.hand.length > 0 && state.rng) {
-    const lostIndex = Math.floor(state.rng() * state.player.hand.length);
-    const [lost] = state.player.hand.splice(lostIndex, 1);
-    state.player.discard.push(lost);
-    events.push({ type: 'bell', sourceKind: 'bell', amount: 1, cardName: lost.name });
+  // Kettil phase (round 83): below half HP the bell tolls twice.
+  if (side === state.rival && state.rivalTrait === 'bell' && state.rng) {
+    const tolls = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+    for (let toll = 0; toll < tolls && state.player.hand.length > 0; toll++) {
+      const lostIndex = Math.floor(state.rng() * state.player.hand.length);
+      const [lost] = state.player.hand.splice(lostIndex, 1);
+      state.player.discard.push(lost);
+      events.push({ type: 'bell', sourceKind: 'bell', amount: 1, cardName: lost.name });
+    }
   }
   // Ysolt's Hush (round 53): her turn starts by silencing your standing
   // guard — shield built on your turn does not soak her turn. Central
@@ -1613,9 +1635,11 @@ export function beginTurn(state, side) {
   side.ctx = { played: [], kindled: false, veil: false, attuned: false };
   side.powerUsed = false;
   side.energy = energyForRound(state.round);
+  // Kael phase (round 83): below half HP the surge doubles.
   if (side === state.rival && state.rivalTrait === 'surge') {
-    side.energy += 1;
-    events.push({ type: 'surge', sourceKind: 'surge', amount: 1 });
+    const surgeAmount = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+    side.energy += surgeAmount;
+    events.push({ type: 'surge', sourceKind: 'surge', amount: surgeAmount });
   }
   const feasting = side === state.rival && state.rivalTrait === 'feast';
   if (feasting) side.energy += 1;
@@ -1662,6 +1686,12 @@ export function beginTurn(state, side) {
   if (side === state.player && hasRelic(side, 'briarTithe')) {
     side.energy += 1;
     events.push({ type: 'briar-tithe', sourceKind: 'briarTithe', amount: 1 });
+  }
+  // Slow Tithe (round 83): +1 energy; the opener tax lives in
+  // effectiveCost.
+  if (side === state.player && hasRelic(side, 'slowTithe')) {
+    side.energy += 1;
+    events.push({ type: 'slow-tithe', sourceKind: 'slowTithe', amount: 1 });
   }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {

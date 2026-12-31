@@ -452,6 +452,13 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'bell' && player.hand.length > 0) {
+    // Kettil phase (round 83): below half HP two cards fall.
+    if (rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+      return {
+        kind: 'bell',
+        text: rivalName + "'s bell tolls twice — two fall!",
+      };
+    }
     return {
       kind: 'bell',
       text: rivalName + ' bell tolls — a card will fall.',
@@ -497,6 +504,14 @@ export function previewIntent(state) {
     return {
       kind: 'smolder',
       text: rivalName + ' smolders deep — you burn +2!',
+    };
+  }
+  // Kael phase (round 83): below half HP the surge doubles to
+  // +2 energy — mirror in beginTurn.
+  if (state.rivalTrait === 'surge' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'surge',
+      text: rivalName + ' surges deep — +2 energy!',
     };
   }
   if (state.rivalTrait === 'tithe') {
@@ -720,6 +735,8 @@ function scoreRivalCard(state, card) {
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
     case 'ashenWard':
+      return previewAmount >= 6 ? 19 : 9;
+    case 'sunward':
       return previewAmount >= 6 ? 19 : 9;
     case 'gravebloom':
       // Round 72: exhaust scaler — cash it once the pile feeds it.
@@ -954,6 +971,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'sunward') {
+    return card.name + ' - +' + 2 * side.charge + ' from Sun charge (' + side.charge + '/3).';
   }
   if (card.kind === 'ashenWard') {
     return card.name + ' - +' + Math.min(6, side.discard.length) + ' from ' + side.discard.length + ' discards.';

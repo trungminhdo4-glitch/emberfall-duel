@@ -353,6 +353,7 @@ const INTENT_ART = {
   drainward: ['syphon', 'stone'],
   warded: ['tideMend', 'tide'],
   smolder: ['slowBurn', 'flame'],
+  surge: ['bankedSpark', 'flame'],
   briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],
