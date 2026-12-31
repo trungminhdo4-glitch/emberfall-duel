@@ -228,6 +228,13 @@ export function reweaveLine(cardName) {
 // the foe's Burning.
 // Thorn-wall line (round 81): the bonus Bulwark Bloom drank
 // from the standing briar.
+// Ashen-ward line (round 82): the bonus Ashen Ward drank
+// from the discard pile.
+export function ashenWardLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Ashen Ward gathers — +' + n + ' shield.' : '';
+}
+
 export function thornWallLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Bulwark Bloom thickens — +' + n + ' shield.' : '';

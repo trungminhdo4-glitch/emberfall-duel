@@ -99,6 +99,10 @@ export const LOCATIONS = [
   // Sixth flame seat (round 81): the Deep Well draw slot under a
   // flame banner — badges read the live hand, so it stays exact.
   { kind: 'ember-deep', name: 'Ember Deep', element: 'flame', text: 'Opening draw +1.' },
+  // Sixth stone seat (round 82): Dawnward's frozen ward deepens
+  // here — mirrored in the NEXT-shield wrapper and the play
+  // freeze at the same position (after Deepforge, before Tithe).
+  { kind: 'dawndeep', name: 'Dawndeep', element: 'stone', text: 'Dawnward shield +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -808,6 +812,16 @@ export const CARD_LIBRARY = {
   // removes foe burn first), upgradeable heal.
   // Thorn-wall shield (round 81): stands behind a grown briar —
   // shield 2 +1 per Thorn (max +4), frozen pre-play count.
+  // Discard-axis shield (round 82): Ashen Mend's twin on the
+  // shield axis — shield 2 +1 per discard (max +6), frozen
+  // pre-play pile count.
+  ashenWard: {
+    kind: 'ashenWard',
+    name: 'Ashen Ward',
+    element: 'stone',
+    cost: 1,
+    text: 'Shield 2 +1/discard (max +6).',
+  },
   bulwarkBloom: {
     kind: 'bulwarkBloom',
     name: 'Bulwark Bloom',
@@ -937,6 +951,7 @@ export const CARD_ART = {
   attune: '<circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="3" fill="#ffffff"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
   feastbloom: '<circle cx="24" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 42c-3-6-8-9-12-9 2-3 6-5 12-4 6-1 10 1 12 4-4 0-9 3-12 9z"/>',
   bulwarkBloom: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 34C22 27 28 21 34 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 28l-1-6 6 3zM28 22l0-6 5 3z" fill="#ffffff"/>',
+  ashenWard: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 38c3-5 6-7 9-7s6 2 9 7z" fill="currentColor"/><circle cx="20" cy="24" r="2" fill="#ffffff"/><circle cx="28" cy="24" r="2" fill="#ffffff"/><circle cx="24" cy="29" r="2" fill="#ffffff"/>',
 };
 
 const DECK_COUNTS = {
@@ -1030,7 +1045,7 @@ export const UPGRADEABLE_KINDS = [
 // runeWard, frostSnare) and the multi-effect tidalRequital stay out
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
-  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom',
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom', 'ashenWard',
   'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
@@ -1266,6 +1281,15 @@ export const RELIC_LIBRARY = {
   // Eleventh boss relic (round 81): every Flame hit +1 harder —
   // central in dealDamage (preview HITS/NEXT wrappers + the
   // Slow Ember freeze mirror the same position).
+  // Twelfth boss relic (round 82): Tide healing +1 more —
+  // central in healSide after Pearl (preview HEALS wrapper
+  // mirrors it; delayed NEXT heals are grove-only, untouched).
+  tideheart: {
+    id: 'tideheart',
+    name: 'Tideheart',
+    text: 'Tide healing restores +1 more.',
+    icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M12 30c4-3 8-3 12 0s8 3 12 0" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>',
+  },
   flamheart: {
     id: 'flamheart',
     name: 'Flamheart',
@@ -1325,7 +1349,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart', 'flamheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart', 'flamheart', 'tideheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the

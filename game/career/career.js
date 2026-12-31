@@ -118,10 +118,11 @@ export function achievementsForCareer(careerInput) {
     { id: 'gauntlet-30', glyph: '♜♜', label: 'Gauntlet · 30', unlocked: career.bestLadder >= 30 },
     { id: 'boss-win', glyph: '⚑', label: 'Boss win', unlocked: career.bossWins >= 1 },
     { id: 'boss-8', glyph: '⚑⚑⚑', label: 'Boss ×8', unlocked: career.bossWins >= 8 },
+    { id: 'boss-9', glyph: '⚑⚑⚑⚑', label: 'Boss ×9', unlocked: career.bossWins >= 9 },
     // Gauntlet marks (round 73): every rotating loop boss beaten at
     // least once — derived from the per-boss map (round 62), like
     // the All-Wardens sweep derives from wardenWins.
-    { id: 'boss-sweep', glyph: '⚑⚜', label: 'All Bosses', unlocked: Object.keys(career.bossWinsById || {}).filter((id) => (career.bossWinsById || {})[id] > 0).length >= 8 },
+    { id: 'boss-sweep', glyph: '⚑⚜', label: 'All Bosses', unlocked: Object.keys(career.bossWinsById || {}).filter((id) => (career.bossWinsById || {})[id] > 0).length >= 9 },
     { id: 'boss-3', glyph: '⚑', label: 'Boss ×3', unlocked: career.bossWins >= 3 },
     { id: 'boss-5', glyph: '⚑⚑', label: 'Boss ×5', unlocked: career.bossWins >= 5 },
     { id: 'sparks-3', glyph: '✧', label: '3 Sparks', unlocked: sparkCount >= 3 },

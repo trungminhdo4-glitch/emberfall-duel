@@ -491,6 +491,14 @@ export function previewIntent(state) {
       text: rivalName + ' wards deep — shield 3/turn!',
     };
   }
+  // Sable phase (round 82): below half HP her smolder lays
+  // +2 Burning — mirror in beginTurn.
+  if (state.rivalTrait === 'smolder' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'smolder',
+      text: rivalName + ' smolders deep — you burn +2!',
+    };
+  }
   if (state.rivalTrait === 'tithe') {
     return {
       kind: 'tithe',
@@ -711,6 +719,8 @@ function scoreRivalCard(state, card) {
       return 10;
     case 'ashenMend':
       return previewAmount >= 5 ? 22 : 9;
+    case 'ashenWard':
+      return previewAmount >= 6 ? 19 : 9;
     case 'gravebloom':
       // Round 72: exhaust scaler — cash it once the pile feeds it.
       return previewAmount >= 5 ? 20 : 8;
@@ -944,6 +954,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'ashenWard') {
+    return card.name + ' - +' + Math.min(6, side.discard.length) + ' from ' + side.discard.length + ' discards.';
   }
   if (card.kind === 'bulwarkBloom') {
     return card.name + ' - +' + Math.min(4, side.thorns) + ' from ' + side.thorns + ' Thorns.';

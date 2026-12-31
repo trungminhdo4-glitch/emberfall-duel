@@ -182,6 +182,7 @@ body {
 .intent-incoming { border-color: #7cc4ff; color: #d9efff; animation: burnPulse 1.1s ease-in-out infinite; }
 .intent-drainward { border-color: #b06fd0; color: #f3e2ff; }
 .intent-warded { border-color: #5ec8e8; color: #e0f6ff; }
+.intent-smolder { border-color: #ff8a3d; color: #ffe8d9; }
 .intent-mend { border-color: #57c46a; }
 .intent-counter { border-color: #a78bff; color: #e9e2ff; }
 .intent-guard { border-color: #9d8cff; }

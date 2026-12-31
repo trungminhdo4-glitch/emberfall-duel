@@ -173,6 +173,11 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'ashenward':
+      // Ashen Ward (round 82): a dry ash-shuffle hardening.
+      tone(220, 0.12, 'triangle', 0.05, 0, 165);
+      tone(330, 0.12, 'sine', 0.05, 0.1);
+      break;
     case 'bulwark':
       // Bulwark Bloom (round 81): a woody thock as the briar wall
       // thickens.

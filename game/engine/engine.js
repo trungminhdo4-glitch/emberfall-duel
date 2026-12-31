@@ -436,6 +436,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'ashenWard':
+      // Round 82: discard-axis shield — frozen pre-play pile
+      // (mirrors Ashen Mend), shieldRelicBonus in base.
+      return { label: '+SHIELD', amount: 2 + Math.min(6, side.discard.length) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'bulwarkBloom':
       // Round 81: thorn-axis shield — frozen live Thorn count
       // (this card grows none), shieldRelicBonus in base.
@@ -507,6 +511,9 @@ export function previewCardImpact(state, side, card, discardCard) {
   // Order mirrors healSide: pearl included in base, Ferryman's Rest
   // +2 (round 47), upgrade ✚ +1, then Glass halving. Delayed NEXT
   // gifts keep their play-time freeze and never gain this seat bonus.
+  // Tideheart (round 82): boss-relic Tide heal +1, after Pearl
+  // (in base) and before Ferryman — healSide mirrors it.
+  if (base.label === 'HEALS' && card.element === 'tide' && hasRelic(side, 'tideheart')) amount += 1;
   if (base.label === 'HEALS' && locKind === 'ferryman-rest' && side.hp <= 15) amount += 2;
   if (base.label === 'HEALS' && hasRelic(side, 'ferryheart') && side.hp <= 15) amount += 2;
   if (base.label === 'HEALS' && card.up && HEAL_UPGRADEABLE_SET.has(card.kind)) amount += upBonusOf(card);
@@ -535,6 +542,8 @@ export function previewCardImpact(state, side, card, discardCard) {
   if (base.label === 'NEXT' && SHIELD_UPGRADEABLE_SET.has(card.kind)) {
     if (card.element === 'stone' && locKind === 'rune-circle') amount += 1;
     if (card.element === 'stone' && locKind === 'deepforge') amount += 1;
+    // Dawndeep (round 82): Dawnward's frozen ward +1 at this seat.
+    if (card.kind === 'dawnward' && locKind === 'dawndeep') amount += 1;
     if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
     if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
     if (card.up) amount += upBonusOf(card);
@@ -609,6 +618,9 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
 
 function healSide(side, amount, events, sourceKind, upBonus, state) {
   if (hasRelic(side, 'tidePearl')) amount += 2;
+  // Tideheart (round 82): boss-relic Tide heal +1, after Pearl,
+  // before Ferryman — the HEALS preview wrapper mirrors it.
+  if (CARD_LIBRARY[sourceKind] && CARD_LIBRARY[sourceKind].element === 'tide' && hasRelic(side, 'tideheart')) amount += 1;
   // Ferryman's Rest (round 47): +2 while HP ≤15, after Pearl and
   // before the upgrade/Glass steps, like the preview wrapper.
   if (state && state.location && state.location.kind === 'ferryman-rest' && side.hp <= 15) amount += 2;
@@ -1151,6 +1163,15 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'ashenWard': {
+      // Round 82: frozen discard count (before this play),
+      // mirroring the Ashen Mend preview exactly; bonus event
+      // feeds story/fx narration.
+      const wardBonus = Math.min(6, discardSizeBeforePlay);
+      gainShield(side, 2 + wardBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (wardBonus > 0) events.push({ type: 'ashen-ward', sourceKind: card.kind, amount: wardBonus });
+      break;
+    }
     case 'bulwarkBloom': {
       // Round 81: frozen Thorn count (before this play), pairing
       // the preview exactly; bonus event feeds story/fx.
@@ -1224,6 +1245,7 @@ export function playCard(state, side, cardUid, discardUid) {
       let amount = 5 + shieldRelicBonus(side);
       if (atLocationOf(state, 'rune-circle')) amount += 1;
       if (atLocationOf(state, 'deepforge')) amount += 1;
+      if (atLocationOf(state, 'dawndeep')) amount += 1;
       if (hasRelic(side, 'ironTithe')) amount = Math.max(0, amount - 2);
       if (hasRelic(side, 'paleTithe')) amount = Math.max(0, amount - 1);
       if (card.up) amount += upBonusOf(card);
@@ -1434,7 +1456,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1543,9 +1565,12 @@ export function beginTurn(state, side) {
       events.push({ type: 'drainward', sourceKind: 'drainward', amount: drained });
     }
   }
+  // Sable phase (round 82): below half HP her smolder lays
+  // +2 Burning instead of +1 (read live at your turn start).
   if (side === state.rival && state.rivalTrait === 'smolder') {
-    opponentOf(state, side).burn += 1;
-    events.push({ type: 'smolder', sourceKind: 'smolder', amount: 1 });
+    const smolderAmount = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+    opponentOf(state, side).burn += smolderAmount;
+    events.push({ type: 'smolder', sourceKind: 'smolder', amount: smolderAmount });
   }
   // Kettil's Ashen Bell (round 51): each toll discards one of the
   // player's hand cards at random (through the duel rng).

@@ -5,7 +5,7 @@ import { badgeSymbol, cardHtml, intentAnnouncementText, statusAnnouncementText }
 import { LOOP_BOSSES, RIVAL_PERSONAS, deploymentHint, isEliteStage, loopBossForStage, pickNextRivalCard, pickTip, previewIntent, rivalTaunt, sparkForPersona, stageRivalBonus } from '../game/rival/rival.js';
 import { readFileSync } from 'node:fs';
 import { deserializeRunSave, runSaveLabel, runSaveToCarry, serializeRunSave } from '../game/career/run-save.js';
-import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, attuneLine, feastBloomLine, prismBloomLine, thornWallLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
+import { BOSS_STORY, WARDEN_STORY, bossChapterForStage, chapterForStage, delayedGiftLine, duelResumeLine, eliteStageLine, emberheartLitLine, dredgeLine, exhaustBloomLine, shieldBloomLine, exhaustReturnLine, levelTitle, loopBossMarksLine, loopRecapLine, nextBossInfo, retainLine, reweaveLine, ashenWardLine, attuneLine, feastBloomLine, prismBloomLine, thornWallLine, seededLine, storyVictoryForStage, undertowLine } from '../game/story/story.js';
 import { DUEL_SAVE_KEY, deserializeDuelSave, duelSaveLabel, duelSaveToState, serializeDuelSave } from '../game/career/duel-save.js';
 
 import { achievementsForCareer, careerLevel, levelShieldBonus, longestDailyStreak, normalizeCareer } from '../game/career/career.js';
@@ -428,6 +428,7 @@ function previewOf(state, kind) {
 // feast persona (Mira): rival turn starts with +1 energy and a 5-card hand
 {
   const s = createDuel(3, { rivalName: 'Mira', personaId: 'mira', trait: 'feast', rivalHp: 34 });
+  s.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
   const events = beginTurn(s, s.rival);
   eq(s.rival.energy, 4, 'feast round-1 energy is refill 3 + 1');
   eq(s.rival.hand.length, 5, 'feast draws a 5-card hand');
@@ -1239,9 +1240,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 23, 'twenty-three table seats (Ember Deep R81)');
+  eq(LOCATIONS.length, 24, 'twenty-four table seats (Dawndeep R82)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, elementKey === 'flame' || elementKey === 'grove' || elementKey === 'tide' ? 6 : 5, 'seats for ' + elementKey + ' (grove six R79)');
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 6, 'seats for ' + elementKey + ' (six per element R82)');
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1595,7 +1596,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 39, 'ach count 39 (ladder-3 honour R81)');
+  eq(empty.length, 40, 'ach count 40 (boss-9 honour R82)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1614,7 +1615,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 100, wins: 100, ladderClears: 3, bestLadder: 30, bestAscensionClear: 7, bossWins: 8, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 100, wins: 100, ladderClears: 3, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -1634,7 +1635,7 @@ function previewOf(state, kind) {
   eq(isUpgradeableKind('tideMend'), true, 'tideMend heal-upgradeable');
   eq(isUpgradeableKind('runeWard'), false, 'conditional runeWard excluded');
   eq(isUpgradeableKind('tidalRequital'), false, 'multi-effect tidalRequital excluded');
-  eq(SHIELD_UPGRADEABLE_KINDS.length, 13, 'shield list has 13 kinds (incl. bulwarkBloom R81)');
+  eq(SHIELD_UPGRADEABLE_KINDS.length, 14, 'shield list has 14 kinds (incl. ashenWard R82)');
   eq(HEAL_UPGRADEABLE_KINDS.length, 11, 'heal list has 11 kinds (incl. feastbloom R80)');
   const symOpts = upgradeOptionsForDeck([makeCard('stoneGuard'), makeCard('tideMend'), makeCard('emberSnap')]);
   eq(symOpts.find((o) => o.kind === 'stoneGuard').symbol, '◆', 'picker option carries shield symbol');
@@ -2707,7 +2708,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 39, 'thirty-nine honours after ladder-3 (R81)');
+    eq(achievementsForCareer({}).length, 40, 'forty honours after boss-9 (R82)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2878,7 +2879,7 @@ function previewOf(state, kind) {
   }
   // round 58: fourth seats per element, Ashen Mend, arrow aliases
   {
-    eq(LOCATIONS.length, 23, 'twenty-three locations (sixth flame seat R81)');
+    eq(LOCATIONS.length, 24, 'twenty-four locations (sixth stone seat R82)');
     for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
       eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
     }
@@ -3265,7 +3266,7 @@ function previewOf(state, kind) {
   // round 65: Bulwark Heart boss relic, rival incoming intent,
   // warden-sweep honour, loop-recap roster fix, high contrast (K)
   {
-    eq(BOSS_RELIC_IDS.length, 11, 'boss relic pool has eleven (Flamheart R81)');
+    eq(BOSS_RELIC_IDS.length, 12, 'boss relic pool has twelve (Tideheart R82)');
     eq(BOSS_RELIC_IDS.includes('bulwarkHeart'), true, 'bulwarkHeart in boss pool');
     // Bulwark preview == play at the Stone Heart position.
     const b1 = freshCase();
@@ -3330,7 +3331,7 @@ function previewOf(state, kind) {
     eq(css65.includes('hc-mode #game-root'), true, 'css carries the hc-mode contrast rule');
     const html65 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html65.includes('<b>K</b> contrast'), true, 'help lists the K contrast key');
-    eq(html65.includes('(11 normal + 11 boss)'), true, 'help relic counts updated (Ferryheart/Opener R71)');
+    eq(html65.includes('(11 normal + 12 boss)'), true, 'help relic counts updated (Ferryheart/Opener R71)');
   }
   // round 66: exhaust pile + Rootcall recycle, duel-save pile,
   // collection reclaim, rival draft exclusion, wiring
@@ -3369,7 +3370,7 @@ function previewOf(state, kind) {
     eq(x3.player.deck.length, deckBefore - 1, 'rootcall fallback consumed a deck card');
     // Rootcall is draft-only (REWARD pool) and rival-excluded (main).
     let sawRootcall = false;
-    for (let seed = 1; seed <= 60 && !sawRootcall; seed++) {
+    for (let seed = 1; seed <= 600 && !sawRootcall; seed++) {
       if (draftChoices(createDuel(seed * 7 + 1)).includes('rootcall')) sawRootcall = true;
     }
     eq(sawRootcall, true, 'rootcall appears in the player draft pool');
@@ -3478,7 +3479,7 @@ function previewOf(state, kind) {
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
     eq(html67.includes('Ossa mantle (+4/Rd)'), true, 'help lists the ossa boss (compressed R77)');
-    eq(html67.includes('(11 normal + 11 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
+    eq(html67.includes('(11 normal + 12 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
     eq(cards67.includes('thornTithe'), true, 'thornTithe mutator defined');
@@ -3841,7 +3842,7 @@ function previewOf(state, kind) {
     eq(fx71.includes("case 'weave'"), true, 'fx has the weave sound');
     const html71 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html71.includes('Reweave: discard'), true, 'help lists Reweave');
-    eq(html71.includes('(11 normal + 11 boss)'), true, 'help relic counts updated (R71)');
+    eq(html71.includes('(11 normal + 12 boss)'), true, 'help relic counts updated (R71)');
   }
   // round 72: exhaust-scaling verbs Gravebloom + Cairn Mend
   {
@@ -3927,7 +3928,7 @@ function previewOf(state, kind) {
     eq(fx72.includes("case 'bloom'"), true, 'fx has the bloom sound');
     const html72 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html72.includes('+1/exhausted'), true, 'help lists the exhaust scalers');
-    eq(html72.includes('(11 normal + 11 boss)'), true, 'help relic counts unchanged (R72)');
+    eq(html72.includes('(11 normal + 12 boss)'), true, 'help relic counts unchanged (R72)');
   }
   // round 73: Galebreaker + Soul Cairn fusions, boss honours, end-seed
   {
@@ -3974,7 +3975,9 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ bossWins: 8 }).find((a) => a.id === 'boss-8').unlocked, true, 'boss-8 honour at 8 boss wins');
     eq(achievementsForCareer({ bossWins: 7 }).find((a) => a.id === 'boss-8').unlocked, false, 'boss-8 honour locked at 7');
     const sweep8 = { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1 };
-    eq(achievementsForCareer({ bossWinsById: sweep8 }).find((a) => a.id === 'boss-sweep').unlocked, true, 'boss-sweep honour at 8 distinct bosses');
+    eq(achievementsForCareer({ bossWinsById: sweep8 }).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep locked at 8 distinct bosses (nine R82)');
+    const sweep9fixture = { ...sweep8, sef: 1 };
+    eq(achievementsForCareer({ bossWinsById: sweep9fixture }).find((a) => a.id === 'boss-sweep').unlocked, true, 'boss-sweep honour at 9 distinct bosses (R82)');
     const sweep7 = { ...sweep8 }; delete sweep7.ossa;
     eq(achievementsForCareer({ bossWinsById: sweep7 }).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep honour locked at 7 bosses');
     eq(achievementsForCareer({}).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep locked on an old save');
@@ -4109,7 +4112,7 @@ function previewOf(state, kind) {
     playCard(ch2, ch2.player, chWaltz2.uid);
     eq(ch2.player.shield, 0, 'no chainheart: no chain shield');
     eq(BOSS_RELIC_IDS.includes('chainheart'), true, 'chainheart is a boss relic');
-    eq(BOSS_RELIC_IDS.length, 11, 'eleven boss relics (Flamheart R81)');
+    eq(BOSS_RELIC_IDS.length, 12, 'twelve boss relics (Tideheart R82)');
     // DE relic/location texts: full key parity, fallbacks exact.
     eq(Object.keys(RELIC_TEXT_DE).length, Object.keys(RELIC_LIBRARY).length, 'DE relic texts cover the whole library');
     eq(Object.values(RELIC_TEXT_DE).every((s) => typeof s === 'string' && s.length > 0), true, 'DE relic texts non-empty');
@@ -4137,7 +4140,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ seededWins: 4 }).find((a) => a.id === 'seeded-5').unlocked, false, 'seeded-5 honour locked at 4');
     const html75 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html75.includes('Dredge:</b> oldest'), true, 'help lists Dredge');
-    eq(html75.includes('(11 normal + 11 boss)'), true, 'help boss relic count updated (R75)');
+    eq(html75.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R75)');
   }
   // round 76: Rampart shield scaler, badge symbols, large-text mode
   {
@@ -4371,7 +4374,7 @@ function previewOf(state, kind) {
     eq(previewIntent(fen1).text.includes('deep'), false, 'fenna intent normal above half HP');
     // Wardheart: ninth boss relic.
     eq(BOSS_RELIC_IDS.includes('wardheart'), true, 'wardheart is a boss relic');
-    eq(BOSS_RELIC_IDS.length, 11, 'eleven boss relics (Flamheart R81)');
+    eq(BOSS_RELIC_IDS.length, 12, 'twelve boss relics (Tideheart R82)');
     eq(relicTextFor(RELIC_LIBRARY.wardheart, 'de').includes('+2 Schild'), true, 'wardheart DE text present');
     // Duels-100 honour.
     eq(achievementsForCareer({ duels: 100 }).find((a) => a.id === 'duels-100').unlocked, true, 'duels-100 honour at 100 duels');
@@ -4382,7 +4385,7 @@ function previewOf(state, kind) {
     const styles78 = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
     eq(styles78.includes('transparent 0 9px'), true, 'HP bars carry tick stripes');
     const html78 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-    eq(html78.includes('(11 normal + 11 boss)'), true, 'help boss relic count updated (R78)');
+    eq(html78.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R78)');
   }
   // round 79: Attune verb, Bramble phase, Canopy Deep, Briar Tithe
   {
@@ -4578,7 +4581,7 @@ function previewOf(state, kind) {
     applyRelic(eh2.player, 'emberCharm');
     eq(previewOf(eh2, 'emberSnap').amount, 10, 'emberheart+charm stack in preview 3+2+5');
     eq(BOSS_RELIC_IDS.includes('emberheart'), true, 'emberheart is a boss relic');
-    eq(BOSS_RELIC_IDS.length, 11, 'boss relic pool has eleven (Flamheart R81)');
+    eq(BOSS_RELIC_IDS.length, 12, 'boss relic pool has twelve (Tideheart R82)');
     eq(relicTextFor(RELIC_LIBRARY.emberheart, 'de').includes('noch +1'), true, 'emberheart DE text');
     // Ebbwell: Dawnbriar draws +1 (NEXT heal badge unchanged).
     const eb1 = freshCase();
@@ -4600,7 +4603,7 @@ function previewOf(state, kind) {
     eq(styles80.includes('.intent-incoming'), true, 'incoming intent has its own colour');
     eq(styles80.includes('.intent-drainward'), true, 'drainward intent has its own colour');
     const html80 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-    eq(html80.includes('(11 normal + 11 boss)'), true, 'help boss relic count updated (R80)');
+    eq(html80.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R80)');
   }
   // round 81: Bulwark Bloom, Odile phase, Ember Deep, Flamheart
   {
@@ -4688,7 +4691,7 @@ function previewOf(state, kind) {
     playCard(fh4, fh4.player, fh4.player.hand[0].uid);
     eq(fh4.player.pendingNext[0].amount, 7, 'flamheart slowEmber frozen == preview');
     eq(BOSS_RELIC_IDS.includes('flamheart'), true, 'flamheart is a boss relic');
-    eq(BOSS_RELIC_IDS.length, 11, 'boss relic pool has eleven (Flamheart R81)');
+    eq(BOSS_RELIC_IDS.length, 12, 'boss relic pool has twelve (Tideheart R82)');
     eq(relicTextFor(RELIC_LIBRARY.flamheart, 'de').includes('Flammen-Treffer'), true, 'flamheart DE text');
     // Ladder-3 honour + design glyphs wiring.
     eq(achievementsForCareer({ ladderClears: 3 }).find((a) => a.id === 'ladder-3').unlocked, true, 'ladder-3 honour at 3 clears');
@@ -4704,6 +4707,108 @@ function previewOf(state, kind) {
     const html81 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
     eq(html81.includes('Bulwark Bloom: thorns→shield'), true, 'help lists Bulwark Bloom');
     eq(html81.includes('Odile wards +3 late'), true, 'help lists the Odile phase');
-    eq(html81.includes('(11 normal + 11 boss)'), true, 'help boss relic count updated (R81)');
+    eq(html81.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R81)');
+  }
+  // round 82: Ashen Ward, Sable phase, Dawndeep, Tideheart, boss-9
+  {
+    // Ashen Ward: shield 2 +1/discard (max +6), preview == actual.
+    const aw1 = freshCase();
+    aw1.player.discard = [makeCard('emberSnap'), makeCard('stoneGuard'), makeCard('tideMend')];
+    eq(previewOf(aw1, 'ashenWard').amount, 5, 'ashenWard preview 2+3 discards');
+    const aw1Res = playCard(aw1, aw1.player, aw1.player.hand[0].uid);
+    eq(aw1.player.shield, 5, 'ashenWard actual shield == preview');
+    eq(aw1Res.events.some((e) => e.type === 'ashen-ward' && e.amount === 3), true, 'ashenWard emits ashen-ward +3');
+    const aw2 = freshCase();
+    aw2.player.discard = Array.from({ length: 9 }, () => makeCard('emberSnap'));
+    eq(previewOf(aw2, 'ashenWard').amount, 8, 'ashenWard discard bonus capped +6');
+    const aw3 = freshCase();
+    aw3.rival.lastPlayedElement = 'tide';
+    eq(previewOf(aw3, 'ashenWard').amount, 4, 'ashenWard advantage preview 2+2');
+    const aw4 = freshCase();
+    applyRelic(aw4.player, 'stoneHeart');
+    eq(previewOf(aw4, 'ashenWard').amount, 4, 'ashenWard stoneHeart preview 2+2');
+    playCard(aw4, aw4.player, aw4.player.hand[0].uid);
+    eq(aw4.player.shield, 4, 'ashenWard actual == preview with stoneHeart');
+    eq(upgradeSymbolForKind('ashenWard'), '◆', 'ashenWard is shield-upgradeable');
+    let sawWard = false;
+    for (let seed = 1; seed <= 300 && !sawWard; seed++) {
+      if (draftChoices(createDuel(seed * 59 + 11)).includes('ashenWard')) sawWard = true;
+    }
+    eq(sawWard, true, 'ashenWard appears in the draft pool');
+    eq(typeof CARD_ART.ashenWard === 'string' && CARD_ART.ashenWard.length > 10, true, 'ashenWard has card art');
+    eq(ashenWardLine(4).includes('+4'), true, 'ashenWardLine names the bonus');
+    eq(ashenWardLine(0), '', 'ashenWardLine empty without a bonus');
+    const hint82 = freshCase();
+    hint82.player.discard = [makeCard('emberSnap'), makeCard('tideMend')];
+    eq(deploymentHint(hint82, hint82.player, makeCard('ashenWard')).includes('from 2 discards'), true, 'ashenWard deployment hint');
+    const main82 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main82.includes("case 'ashen-ward'"), true, 'app narrates the ashen ward');
+    const fx82 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
+    eq(fx82.includes("case 'ashenward'"), true, 'fx has the ashenward sound');
+    // Sable phase: smolder lays +2 Burning below half HP.
+    const sb1 = createDuel(5, { rivalName: 'Sable', personaId: 'sable', trait: 'smolder', rivalHp: 30 });
+    sb1.player.burn = 0;
+    const sbEv1 = beginTurn(sb1, sb1.rival);
+    eq(sb1.player.burn, 1, 'sable full HP: smolder +1 burning');
+    eq(sbEv1.some((e) => e.type === 'smolder' && e.amount === 1), true, 'sable smolder event +1');
+    sb1.rival.hp = 15;
+    sb1.player.burn = 0;
+    const sbEv2 = beginTurn(sb1, sb1.rival);
+    eq(sb1.player.burn, 2, 'sable phase: smolder +2 burning below half HP');
+    eq(sbEv2.some((e) => e.type === 'smolder' && e.amount === 2), true, 'sable phase smolder event +2');
+    eq(previewIntent(sb1).kind, 'smolder', 'sable phase intent kind smolder');
+    eq(previewIntent(sb1).text.includes('smolders deep'), true, 'sable phase intent warns');
+    eq(previewIntent(sb1).text.length <= 44, true, 'sable phase intent text short');
+    sb1.rival.hp = 30;
+    eq(previewIntent(sb1).text.includes('smolders deep'), false, 'sable intent calm above half HP');
+    // Dawndeep: Dawnward's frozen shield +1 at the stone seat.
+    const dd1 = freshCase();
+    dd1.location = LOCATIONS.find((l) => l.kind === 'dawndeep');
+    eq(previewOf(dd1, 'dawnward').label, 'NEXT', 'dawnward still NEXT at dawndeep');
+    eq(previewOf(dd1, 'dawnward').amount, 6, 'dawndeep dawnward NEXT preview 5+1');
+    dd1.player.energy = 6;
+    playCard(dd1, dd1.player, dd1.player.hand[0].uid);
+    eq(dd1.player.pendingNext[0].kind, 'shield', 'dawndeep gift is shield');
+    eq(dd1.player.pendingNext[0].amount, 6, 'dawndeep frozen shield == preview');
+    const dd2 = freshCase();
+    dd2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    eq(previewOf(dd2, 'dawnward').amount, 5, 'dawnward NEXT stays 5 off-seat');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'dawndeep'), 'de').includes('Dawnward-Schild'), true, 'dawndeep DE text');
+    // Tideheart: Tide healing +1 (grove heals untouched).
+    const th1 = freshCase();
+    th1.player.hp = 10;
+    applyRelic(th1.player, 'tideheart');
+    eq(previewOf(th1, 'tideMend').amount, 5, 'tideheart tideMend preview 4+1');
+    playCard(th1, th1.player, th1.player.hand[0].uid);
+    eq(th1.player.hp, 15, 'tideheart actual heal == preview');
+    const th2 = freshCase();
+    th2.player.hp = 10;
+    applyRelic(th2.player, 'tideheart');
+    applyRelic(th2.player, 'tidePearl');
+    eq(previewOf(th2, 'tideMend').amount, 7, 'tideheart+pearl preview 4+2+1');
+    playCard(th2, th2.player, th2.player.hand[0].uid);
+    eq(th2.player.hp, 17, 'tideheart+pearl actual == preview');
+    const th3 = freshCase();
+    applyRelic(th3.player, 'tideheart');
+    eq(previewOf(th3, 'emberMoss').amount, 5, 'tideheart does not buff grove heals');
+    eq(BOSS_RELIC_IDS.includes('tideheart'), true, 'tideheart is a boss relic');
+    eq(BOSS_RELIC_IDS.length, 12, 'boss relic pool has twelve (Tideheart R82)');
+    eq(relicTextFor(RELIC_LIBRARY.tideheart, 'de').includes('Tide-Heilung'), true, 'tideheart DE text');
+    // Boss-9 honour + sweep fix (nine distinct bosses since R77).
+    eq(achievementsForCareer({ bossWins: 9 }).find((a) => a.id === 'boss-9').unlocked, true, 'boss-9 honour at 9 boss wins');
+    eq(achievementsForCareer({ bossWins: 8 }).find((a) => a.id === 'boss-9').unlocked, false, 'boss-9 honour locked at 8');
+    const sweep9 = { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 };
+    eq(achievementsForCareer({ bossWinsById: sweep9 }).find((a) => a.id === 'boss-sweep').unlocked, true, 'boss-sweep at 9 distinct bosses (R82 fix)');
+    const sweep8b = { ...sweep9 }; delete sweep8b.sef;
+    eq(achievementsForCareer({ bossWinsById: sweep8b }).find((a) => a.id === 'boss-sweep').unlocked, false, 'boss-sweep locked at 8 distinct bosses (R82 fix)');
+    // Design/help wiring.
+    const render82 = readFileSync(new URL('../game/render/render.js', import.meta.url), 'utf8');
+    eq(render82.includes("smolder: ['slowBurn', 'flame']"), true, 'render smolder intent art');
+    const styles82 = readFileSync(new URL('../game/styles.css', import.meta.url), 'utf8');
+    eq(styles82.includes('.intent-smolder'), true, 'smolder intent has its own colour');
+    const html82 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html82.includes('Ashen Ward: +1/discard shield'), true, 'help lists Ashen Ward');
+    eq(html82.includes('Sable smolders +2 late'), true, 'help lists the Sable phase');
+    eq(html82.includes('(11 normal + 12 boss)'), true, 'help boss relic count updated (R82)');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

@@ -352,6 +352,7 @@ const INTENT_ART = {
   mantle: ['anchorstone', 'stone'],
   drainward: ['syphon', 'stone'],
   warded: ['tideMend', 'tide'],
+  smolder: ['slowBurn', 'flame'],
   briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],
