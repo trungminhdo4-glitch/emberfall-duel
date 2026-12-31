@@ -173,6 +173,12 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'wardmend':
+      // Wardmend (round 84): a soft shielded chime as the wall
+      // turns to healing.
+      tone(523, 0.16, 'sine', 0.05, 0, 659);
+      tone(784, 0.12, 'triangle', 0.04, 0.1);
+      break;
     case 'sunward':
       // Sunward (round 83): a bright flare hardening to a wall.
       tone(880, 0.14, 'sine', 0.05, 0, 1174);

@@ -411,8 +411,9 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 2 + (atLocation('moonwell') ? 1 : 0) };
     case 'bankedSpark':
       // Delayed energy (round 53): like Slow Study, the amount never
-      // scales with chain/advantage/location — the badge is exact.
-      return { label: 'NEXT', amount: 1 };
+      // scales with chain/advantage — Sparkdeep (round 84) is the
+      // one seat that deepens it, badged exactly here and frozen.
+      return { label: 'NEXT', amount: 1 + (atLocation('sparkdeep') ? 1 : 0) };
     case 'slowChill':
       return { label: 'NEXT', amount: 1 };
     case 'slowThorns':
@@ -439,6 +440,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'wardmend':
+      // Round 84: shield-axis heal — frozen live shield count
+      // (mirrors Rampart), Pearl in healSide as usual.
+      return { label: 'HEALS', amount: 2 + Math.min(6, Math.floor(side.shield / 2)) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'sunward':
       // Round 83: sun-axis shield — live Sun charge (the play
       // freezes it before the chain grant lands).
@@ -498,6 +503,9 @@ export function previewCardImpact(state, side, card, discardCard) {
   // Flamheart (round 81): boss-relic Flame +1, after witch-fire
   // and before Cinder Stage — dealDamage mirrors this position.
   if (isHit && card.element === 'flame' && hasRelic(side, 'flamheart')) amount += 1;
+  // Groveheart (round 84): boss-relic Grove +1, after Flamheart
+  // — dealDamage mirrors this position.
+  if (isHit && card.element === 'grove' && hasRelic(side, 'groveheart')) amount += 1;
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   // Ashen Court (round 47): late Flame hits +1 — at resolution the
   // current card is already in ctx.played, so preview (pre-play)
@@ -582,6 +590,9 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   // Flamheart (round 81): boss-relic Flame +1 — the preview
   // wrapper (HITS/NEXT) and the Slow Ember freeze mirror it.
   if (state && sourceElement === 'flame' && hasRelic(attacker, 'flamheart')) amount += 1;
+  // Groveheart (round 84): boss-relic Grove +1 — the preview
+  // HITS wrapper mirrors it.
+  if (state && sourceElement === 'grove' && hasRelic(attacker, 'groveheart')) amount += 1;
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (state && state.location && state.location.kind === 'ashen-court' && sourceElement === 'flame' && attacker.ctx.played.length >= 2) amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
@@ -1173,6 +1184,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'wardmend': {
+      // Round 84: frozen shield count (before this play), pairing
+      // the preview exactly; bonus event feeds story/fx.
+      const mendBonus = Math.min(6, Math.floor(shieldSizeBeforePlay / 2));
+      healSide(side, 2 + mendBonus + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'grove-hollow') ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      if (mendBonus > 0) events.push({ type: 'shield-mend', sourceKind: card.kind, amount: mendBonus });
+      break;
+    }
     case 'sunward': {
       // Round 83: frozen Sun charge (before the chain grant),
       // mirroring the preview exactly; bonus event feeds fx.
@@ -1347,11 +1366,12 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'bankedSpark': {
-      // Delayed energy (round 53): frozen at +1, lands at the next
-      // beginTurn after energy refill — timing, not magnitude, is
-      // the verb (Gale Step pays now, this pays tomorrow).
-      side.pendingNext.push({ kind: 'energy', amount: 1, sourceKind: card.kind });
-      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 1 });
+      // Delayed energy (round 53): frozen at +1 (Sparkdeep round
+      // 84: +1 hotter at that seat), lands at the next beginTurn
+      // after energy refill.
+      const sparkAmount = 1 + (atLocationOf(state, 'sparkdeep') ? 1 : 0);
+      side.pendingNext.push({ kind: 'energy', amount: sparkAmount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: sparkAmount });
       break;
     }
     case 'slowChill': {
@@ -1474,7 +1494,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward', 'wardmend'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1642,7 +1662,10 @@ export function beginTurn(state, side) {
     events.push({ type: 'surge', sourceKind: 'surge', amount: surgeAmount });
   }
   const feasting = side === state.rival && state.rivalTrait === 'feast';
-  if (feasting) side.energy += 1;
+  // Mira phase (round 84): below half HP the feast doubles —
+  // +2 energy and +2 cards (draw step below reads feastAmount).
+  const feastAmount = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 1;
+  if (feasting) side.energy += feastAmount;
   // Loop mutators (round 39) are player-run traits from the relic list.
   if (side === state.player && hasRelic(side, 'emberDebt')) {
     side.burn += 1;
@@ -1740,8 +1763,8 @@ export function beginTurn(state, side) {
       events.push({ type: 'sunfall-ready', sourceKind: 'turn-start' });
     }
     if (feasting) {
-      drawCards(side, 1);
-      events.push({ type: 'feast', sourceKind: 'feast', amount: 1 });
+      drawCards(side, feastAmount);
+      events.push({ type: 'feast', sourceKind: 'feast', amount: feastAmount });
     }
   }
   // Delayed gifts (rounds 46-50): scheduled last turn, resolved

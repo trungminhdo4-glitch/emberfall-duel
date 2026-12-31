@@ -514,6 +514,14 @@ export function previewIntent(state) {
       text: rivalName + ' surges deep — +2 energy!',
     };
   }
+  // Mira phase (round 84): below half HP the feast doubles —
+  // mirror in beginTurn (energy + draw).
+  if (state.rivalTrait === 'feast' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'feast',
+      text: rivalName + ' feasts deep — +2 energy & cards!',
+    };
+  }
   if (state.rivalTrait === 'tithe') {
     return {
       kind: 'tithe',
@@ -738,6 +746,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 19 : 9;
     case 'sunward':
       return previewAmount >= 6 ? 19 : 9;
+    case 'wardmend':
+      return previewAmount >= 6 ? 20 : 9;
     case 'gravebloom':
       // Round 72: exhaust scaler — cash it once the pile feeds it.
       return previewAmount >= 5 ? 20 : 8;
@@ -971,6 +981,9 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'wardmend') {
+    return card.name + ' - +' + Math.min(6, Math.floor(side.shield / 2)) + ' from your shield (' + side.shield + ').';
   }
   if (card.kind === 'sunward') {
     return card.name + ' - +' + 2 * side.charge + ' from Sun charge (' + side.charge + '/3).';

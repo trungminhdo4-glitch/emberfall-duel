@@ -232,6 +232,13 @@ export function reweaveLine(cardName) {
 // from the discard pile.
 // Sun-ward line (round 83): the bonus Sunward drank from the
 // banked Sun charge.
+// Ward-mend line (round 84): the bonus Wardmend drank from
+// the standing shield.
+export function wardMendLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Wardmend fattens — +' + n + ' healing.' : '';
+}
+
 export function sunWardLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Sunward flares — +' + n + ' shield.' : '';

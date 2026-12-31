@@ -354,6 +354,7 @@ const INTENT_ART = {
   warded: ['tideMend', 'tide'],
   smolder: ['slowBurn', 'flame'],
   surge: ['bankedSpark', 'flame'],
+  feast: ['feastbloom', 'grove'],
   briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],
