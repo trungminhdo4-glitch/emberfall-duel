@@ -173,6 +173,11 @@ export function playSound(kind, element) {
       // Undertow card (round 77): a falling glide as the top sinks.
       tone(659, 0.2, 'triangle', 0.06, 0, 220);
       break;
+    case 'pyreward':
+      // Pyre Ward (round 85): a crackling flare sealed in a wall.
+      tone(740, 0.14, 'triangle', 0.05, 0, 587);
+      tone(294, 0.12, 'sine', 0.05, 0.08);
+      break;
     case 'wardmend':
       // Wardmend (round 84): a soft shielded chime as the wall
       // turns to healing.

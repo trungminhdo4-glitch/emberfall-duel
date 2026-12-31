@@ -355,6 +355,7 @@ const INTENT_ART = {
   smolder: ['slowBurn', 'flame'],
   surge: ['bankedSpark', 'flame'],
   feast: ['feastbloom', 'grove'],
+  greedy: ['anchorstone', 'stone'],
   briar: ['heartthorn', 'grove'],
   strike: ['glassDagger', 'tide'],
   waiting: ['syphon', 'stone'],

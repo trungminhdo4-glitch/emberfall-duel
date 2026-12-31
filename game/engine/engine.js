@@ -432,7 +432,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     }
     case 'cairnMend': {
       const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
-      return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+      return { label: 'HEALS', amount: 2 + Math.min(6, exhausted) + (hasAdvantage ? 2 : 0) + (atLocation('cairndeep') ? 1 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     }
     case 'prismward': {
       // Round 78: Rainbow Prism's shield twin — distinct elements
@@ -440,6 +440,10 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'pyreWard':
+      // Round 85: foe-burn shield — live foe Burning (nothing
+      // removes it first), shieldRelicBonus in base.
+      return { label: '+SHIELD', amount: 2 + Math.min(4, foe.burn) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'wardmend':
       // Round 84: shield-axis heal — frozen live shield count
       // (mirrors Rampart), Pearl in healSide as usual.
@@ -477,8 +481,9 @@ function previewCardImpactBase(state, side, card, discardCard) {
       return { label: 'NEXT', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'thornwake':
       // Round 64: Slow Thorns' frozen thorn gain exactly (the
-      // immediate +2 is the unbadged secondary).
-      return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) };
+      // immediate +2 is the unbadged secondary). Briardeep
+      // (round 85) adds +1 to the gain — badged here, frozen there.
+      return { label: 'NEXT', amount: 2 + thornGainBonus(state, side) + (atLocation('briardeep') ? 1 : 0) };
     default:
       return null;
   }
@@ -506,6 +511,9 @@ export function previewCardImpact(state, side, card, discardCard) {
   // Groveheart (round 84): boss-relic Grove +1, after Flamheart
   // — dealDamage mirrors this position.
   if (isHit && card.element === 'grove' && hasRelic(side, 'groveheart')) amount += 1;
+  // Runheart (round 85): boss-relic Stone +1, after Groveheart
+  // — dealDamage mirrors this position.
+  if (isHit && card.element === 'stone' && hasRelic(side, 'runheart')) amount += 1;
   if (isHit && card.element === 'flame' && locKind === 'cinder-stage') amount += 1;
   // Ashen Court (round 47): late Flame hits +1 — at resolution the
   // current card is already in ctx.played, so preview (pre-play)
@@ -593,6 +601,9 @@ function dealDamage(attacker, defender, amount, events, sourceKind, state, upBon
   // Groveheart (round 84): boss-relic Grove +1 — the preview
   // HITS wrapper mirrors it.
   if (state && sourceElement === 'grove' && hasRelic(attacker, 'groveheart')) amount += 1;
+  // Runheart (round 85): boss-relic Stone +1 — the preview
+  // HITS wrapper mirrors it.
+  if (state && sourceElement === 'stone' && hasRelic(attacker, 'runheart')) amount += 1;
   if (state && state.location && state.location.kind === 'cinder-stage' && sourceElement === 'flame') amount += 1;
   if (state && state.location && state.location.kind === 'ashen-court' && sourceElement === 'flame' && attacker.ctx.played.length >= 2) amount += 1;
   if (hasRelic(attacker, 'glassTable')) amount += 1;
@@ -1184,6 +1195,14 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'pyreWard': {
+      // Round 85: foe burn read live (nothing removes it first);
+      // shield modifiers sit in gainShield/wrapper as usual.
+      const pyreBonus = Math.min(4, foe.burn);
+      gainShield(side, 2 + pyreBonus + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
+      if (pyreBonus > 0) events.push({ type: 'pyre-ward', sourceKind: card.kind, amount: pyreBonus });
+      break;
+    }
     case 'wardmend': {
       // Round 84: frozen shield count (before this play), pairing
       // the preview exactly; bonus event feeds story/fx.
@@ -1387,7 +1406,9 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'chillMend': {
       healSide(side, 4 + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, 0, state);
-      if (foe.weak > 0) gainShield(side, 2, events, card.kind, state);
+      // Chilldeep (round 85): the weakened ward +1 at this seat
+      // (unbadged secondary — the HEALS badge is unchanged).
+      if (foe.weak > 0) gainShield(side, 2 + (atLocationOf(state, 'chilldeep') ? 1 : 0), events, card.kind, state);
       break;
     }
     case 'slowBurn': {
@@ -1411,7 +1432,7 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'cairnMend': {
       const bloomBonus = Math.min(6, exhaustSizeBeforePlay);
-      healSide(side, 2 + bloomBonus + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      healSide(side, 2 + bloomBonus + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'cairndeep') ? 1 : 0), events, card.kind, upBonusOf(card), state);
       if (bloomBonus > 0) events.push({ type: 'exhaust-bloom', sourceKind: card.kind, amount: bloomBonus });
       break;
     }
@@ -1458,7 +1479,8 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'thornwake': {
       // Round 64: immediate thorn gain (Briar Patch formula via the
       // shared bonus helper) and Slow Thorns' frozen gain scheduled.
-      const gain = 2 + thornGainBonus(state, side);
+      // Briardeep (round 85): +1 at that seat, mirroring preview.
+      const gain = 2 + thornGainBonus(state, side) + (atLocationOf(state, 'briardeep') ? 1 : 0);
       side.thorns = Math.min(4, side.thorns + gain);
       events.push({ type: 'thorns-set', sourceKind: card.kind, amount: side.thorns });
       side.pendingNext.push({ kind: 'thorns', amount: gain, sourceKind: card.kind });
@@ -1494,7 +1516,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward', 'wardmend'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward', 'wardmend', 'pyreWard'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1583,6 +1605,12 @@ export function beginTurn(state, side) {
   // +3 instead of +2 (future shield — no badge reads it).
   if (side === state.rival && state.rivalTrait === 'warded') {
     side.shield += (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 3 : 2;
+  }
+  // Ivo phase (round 85): below half HP his gears grind out
+  // +2 shield at turn start (future shield — preview-safe).
+  if (side === state.rival && state.rivalTrait === 'greedy' && side.maxHp > 0 && side.hp * 2 <= side.maxHp) {
+    side.shield += 2;
+    events.push({ type: 'greedy-ward', sourceKind: 'greedy', amount: 2 });
   }
   // Ossa's Mantle (round 67): +4 shield re-forms at her turn start
   // (after the reset above) — preview-safe (no badge reads her

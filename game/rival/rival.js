@@ -522,6 +522,14 @@ export function previewIntent(state) {
       text: rivalName + ' feasts deep — +2 energy & cards!',
     };
   }
+  // Ivo phase (round 85): below half HP his gears grind +2
+  // shield — mirror in beginTurn.
+  if (state.rivalTrait === 'greedy' && rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+    return {
+      kind: 'greedy',
+      text: rivalName + ' gears up deep — shield 2/turn!',
+    };
+  }
   if (state.rivalTrait === 'tithe') {
     return {
       kind: 'tithe',
@@ -748,6 +756,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 19 : 9;
     case 'wardmend':
       return previewAmount >= 6 ? 20 : 9;
+    case 'pyreWard':
+      return previewAmount >= 6 ? 19 : 9;
     case 'gravebloom':
       // Round 72: exhaust scaler — cash it once the pile feeds it.
       return previewAmount >= 5 ? 20 : 8;
@@ -981,6 +991,10 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'pyreWard') {
+    const foe = opponentOf(state, side);
+    return card.name + ' - +' + Math.min(4, foe ? foe.burn : 0) + ' from foe Burning (' + (foe ? foe.burn : 0) + ').';
   }
   if (card.kind === 'wardmend') {
     return card.name + ' - +' + Math.min(6, Math.floor(side.shield / 2)) + ' from your shield (' + side.shield + ').';

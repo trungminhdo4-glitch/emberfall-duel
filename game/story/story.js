@@ -234,6 +234,13 @@ export function reweaveLine(cardName) {
 // banked Sun charge.
 // Ward-mend line (round 84): the bonus Wardmend drank from
 // the standing shield.
+// Pyre-ward line (round 85): the bonus Pyre Ward drank from
+// the foe's Burning.
+export function pyreWardLine(bonus) {
+  const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
+  return n > 0 ? 'Pyre Ward drinks deep — +' + n + ' shield.' : '';
+}
+
 export function wardMendLine(bonus) {
   const n = Number.isFinite(bonus) ? Math.max(0, Math.floor(bonus)) : 0;
   return n > 0 ? 'Wardmend fattens — +' + n + ' healing.' : '';

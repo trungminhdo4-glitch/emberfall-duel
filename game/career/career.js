@@ -106,6 +106,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'wins-25', glyph: '✶', label: '25 wins', unlocked: career.wins >= 25 },
     { id: 'wins-50', glyph: '✶✶', label: '50 wins', unlocked: career.wins >= 50 },
     { id: 'wins-100', glyph: '✶✶✶', label: '100 wins', unlocked: career.wins >= 100 },
+    { id: 'wins-150', glyph: '✶✶✶✶', label: '150 wins', unlocked: career.wins >= 150 },
     { id: 'level-5', glyph: '⬣', label: 'Level 5', unlocked: careerLevel(career) >= 5 },
     { id: 'level-10', glyph: '⬣⬣', label: 'Level 10', unlocked: careerLevel(career) >= 10 },
     { id: 'level-20', glyph: '⬣⬣⬣', label: 'Level 20', unlocked: careerLevel(career) >= 20 },

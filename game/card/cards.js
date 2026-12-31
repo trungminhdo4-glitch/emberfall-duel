@@ -106,6 +106,12 @@ export const LOCATIONS = [
   // Seventh flame seat (round 84): Banked Spark banks +1◆ more —
   // the NEXT amount deepens in preview and play freeze alike.
   { kind: 'sparkdeep', name: 'Sparkdeep', element: 'flame', text: 'Banked Spark +1◆.' },
+  // Seventh seats (round 85): proven card-specific slots — the
+  // Thornwake gain (preview + freeze), the Cairn Mend heal
+  // (preview + play), the Chill Mend ward (unbadged secondary).
+  { kind: 'briardeep', name: 'Briardeep', element: 'grove', text: 'Thornwake Thorns +1.' },
+  { kind: 'cairndeep', name: 'Cairndeep', element: 'stone', text: 'Cairn Mend heals +1.' },
+  { kind: 'chilldeep', name: 'Chilldeep', element: 'tide', text: 'Chill Mend shield +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -822,6 +828,16 @@ export const CARD_LIBRARY = {
   // wall — shield 2 +2 per charge, frozen pre-play charge.
   // Shield-axis heal (round 84): Rampart's mirror — heal 2 +1
   // per 2 shield (max +6), frozen pre-play shield count.
+  // Foe-burn shield (round 85): Feastbloom's twin on the shield
+  // axis — shield 2 +1 per foe Burning (max +4), read live
+  // (nothing here removes foe Burning first).
+  pyreWard: {
+    kind: 'pyreWard',
+    name: 'Pyre Ward',
+    element: 'flame',
+    cost: 1,
+    text: 'Shield 2 +1/foe Burn (max +4).',
+  },
   wardmend: {
     kind: 'wardmend',
     name: 'Wardmend',
@@ -975,6 +991,7 @@ export const CARD_ART = {
   ashenWard: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 38c3-5 6-7 9-7s6 2 9 7z" fill="currentColor"/><circle cx="20" cy="24" r="2" fill="#ffffff"/><circle cx="28" cy="24" r="2" fill="#ffffff"/><circle cx="24" cy="29" r="2" fill="#ffffff"/>',
   sunward: '<circle cx="24" cy="24" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="24" cy="24" r="3" fill="#ffffff"/>',
   wardmend: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 15v16M16 23h16" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>',
+  pyreWard: '<path d="M24 4l15 6v14c0 10-6 16-15 20C15 40 9 34 9 24V10z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 34c-3-3-5-5-5-8 0-2 1-3 2-4 1 1 1 2 2 3 0-2 1-4 2-5 2 2 4 4 4 7 0 3-2 5-5 7z" fill="#ffffff"/>',
 };
 
 const DECK_COUNTS = {
@@ -1068,7 +1085,7 @@ export const UPGRADEABLE_KINDS = [
 // runeWard, frostSnare) and the multi-effect tidalRequital stay out
 // so the shown preview number is exactly the upgraded effect.
 export const SHIELD_UPGRADEABLE_KINDS = [
-  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom', 'ashenWard', 'sunward',
+  'soulSpark', 'cinderVeil', 'stoneGuard', 'thornwick', 'moltenCore', 'prismward', 'bulwarkBloom', 'ashenWard', 'sunward', 'pyreWard',
   'anchorstone', 'stonewallAnchor', 'briarwick', 'dawnward', 'groveTithe', 'moltenWall',
 ];
 
@@ -1310,6 +1327,15 @@ export const RELIC_LIBRARY = {
   // Thirteenth boss relic (round 84): Grove hits +1 harder —
   // central in dealDamage (preview HITS wrapper mirrors it;
   // delayed grove damage does not exist, so no freeze site).
+  // Fourteenth boss relic (round 85): Stone hits +1 harder —
+  // central in dealDamage (preview HITS wrapper mirrors it;
+  // delayed stone damage does not exist, so no freeze site).
+  runheart: {
+    id: 'runheart',
+    name: 'Runheart',
+    text: 'Stone hits land +1 harder.',
+    icon: '<path d="M24 42C9 32 7 19 15 12c5-4 8-1 9 3 1-4 4-7 9-3 8 7 6 20-9 30z"/><path d="M14 12l10-8 10 8-4 6H18z" fill="#ffffff" opacity="0.85"/>',
+  },
   groveheart: {
     id: 'groveheart',
     name: 'Groveheart',
@@ -1389,7 +1415,7 @@ export const RELIC_LIBRARY = {
 };
 
 // The boss-relic pool: only loop-boss victories draft from these.
-export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart', 'flamheart', 'tideheart', 'groveheart'];
+export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownOfEmbers', 'bulwarkHeart', 'sunheart', 'ferryheart', 'chainheart', 'wardheart', 'emberheart', 'flamheart', 'tideheart', 'groveheart', 'runheart'];
 
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
