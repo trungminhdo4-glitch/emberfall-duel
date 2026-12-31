@@ -116,6 +116,12 @@ export const LOCATIONS = [
   // deepens here — an unbadged secondary (its HITS badge is
   // frozen exactly, Ebbwell pattern).
   { kind: 'slowdeep', name: 'Slowdeep', element: 'flame', text: 'Slowfire Burn +1.' },
+  // Eighth seats (round 87): primary-effect deepening on proven
+  // slots — Ember Moss heal, Stone Guard ward, Last Tide heal,
+  // each badged in preview and frozen in play.
+  { kind: 'mossdeep', name: 'Mossdeep', element: 'grove', text: 'Ember Moss heals +1.' },
+  { kind: 'guarddeep', name: 'Guarddeep', element: 'stone', text: 'Stone Guard shield +1.' },
+  { kind: 'lastdeep', name: 'Lastdeep', element: 'tide', text: 'Last Tide heals +1.' },
 ];
 
 export const CARD_LIBRARY = {
@@ -1414,6 +1420,14 @@ export const RELIC_LIBRARY = {
   // the Ember Orchard secondary, Briar Patch preview mirrored).
   // Eleventh loop mutator (round 83): +1 energy; your first card
   // each turn costs +1 (effectiveCost, after the discounts).
+  // Twelfth loop mutator (round 87): +1 energy; your own
+  // Burning ticks +1 harder (beginTurn burn tick, player only).
+  burnTithe: {
+    id: 'burnTithe',
+    name: 'Burn Tithe',
+    text: 'Loop mutator: +1 energy each turn, but your Burning ticks +1 harder.',
+    icon: '<path d="M24 4c3 9 14 13 14 24a14 14 0 1 1-28 0c0-9 5-13 9-18 1 5 3 8 6 9-1-6 0-11-1-15z"/><path d="M14 12l20 20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>',
+  },
   slowTithe: {
     id: 'slowTithe',
     name: 'Slow Tithe',
@@ -1434,7 +1448,7 @@ export const BOSS_RELIC_IDS = ['dawnFlask', 'ashenLedger', 'briarHeart', 'crownO
 // Loop mutators (round 39): drafted 1-of-3 after each loop boss falls,
 // on top of the boss relic. Mechanically relics (hasRelic), but the
 // normal draft/shop/rival pools exclude them like boss relics.
-export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe', 'briarTithe', 'slowTithe'];
+export const MUTATOR_IDS = ['glassTable', 'emberDebt', 'ironTithe', 'sunTithe', 'paleTithe', 'thornTithe', 'mendTithe', 'ironDiscard', 'dimTithe', 'briarTithe', 'slowTithe', 'burnTithe'];
 
 let nextCardUid = 1;
 

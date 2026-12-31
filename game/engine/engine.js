@@ -301,7 +301,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'secondWind':
       return { label: 'HEALS', amount: 7 + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'stoneGuard':
-      return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + shieldRelicBonus(side) };
+      return { label: '+SHIELD', amount: 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('stone-shrine') ? 3 : 0) + (atLocation('guarddeep') ? 1 : 0) + shieldRelicBonus(side) };
     case 'thornwick':
       return { label: '+SHIELD', amount: 3 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'witherBloom':
@@ -331,7 +331,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
         ? { label: 'HITS', amount: 3 + (hasAdvantage ? 2 : 0) }
         : { label: '+SHIELD', amount: 5 + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     case 'emberMoss':
-      return { label: 'HEALS', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+      return { label: 'HEALS', amount: 5 + (hasAdvantage ? 2 : 0) + (atLocation('mossdeep') ? 1 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'galeBloom': {
       const stoneFirst = side.ctx.played.some((played) => played.element === 'stone');
       return { label: 'HITS', amount: 3 + (stoneFirst ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('grove-hollow') ? 2 : 0) };
@@ -381,7 +381,7 @@ function previewCardImpactBase(state, side, card, discardCard) {
     case 'lastEmber':
       return { label: 'HITS', amount: 3 + (isDesperate(side) ? 4 : 0) + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0) };
     case 'lastTide':
-      return { label: 'HEALS', amount: 4 + (isDesperate(side) ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
+      return { label: 'HEALS', amount: 4 + (isDesperate(side) ? 3 : 0) + (hasAdvantage ? 2 : 0) + (atLocation('tide-pool') ? 3 : 0) + (atLocation('lastdeep') ? 1 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'dawnseed':
       return { label: 'NEXT', amount: 5 + (hasAdvantage ? 2 : 0) + (hasRelic(side, 'tidePearl') ? 2 : 0) };
     case 'dawnward':
@@ -855,7 +855,7 @@ export function playCard(state, side, cardUid, discardUid) {
       break;
     }
     case 'stoneGuard':
-      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0), events, card.kind, state, upBonusOf(card));
+      gainShield(side, 6 + (chainCount > 0 ? 2 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'stone-shrine' ? 3 : 0) + (atLocationOf(state, 'guarddeep') ? 1 : 0), events, card.kind, state, upBonusOf(card));
       break;
     case 'tideMend': {
       const wasBurning = side.burn > 0;
@@ -979,7 +979,7 @@ export function playCard(state, side, cardUid, discardUid) {
       if (foe.shield > 0) dealDamage(side, foe, 3 + (hasAdvantage ? 2 : 0), events, card.kind, state, upBonusOf(card));
       break;
     case 'emberMoss':
-      healSide(side, 5 + (hasAdvantage ? 2 : 0), events, card.kind, upBonusOf(card), state);
+      healSide(side, 5 + (hasAdvantage ? 2 : 0) + (atLocationOf(state, 'mossdeep') ? 1 : 0), events, card.kind, upBonusOf(card), state);
       if (side.burn === 0) {
         const drawn = drawCards(side, 1);
         events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
@@ -1295,7 +1295,7 @@ export function playCard(state, side, cardUid, discardUid) {
     }
     case 'lastTide': {
       const desperate = isDesperate(side);
-      healSide(side, 4 + (desperate ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0), events, card.kind, upBonusOf(card), state);
+      healSide(side, 4 + (desperate ? 3 : 0) + (hasAdvantage ? 2 : 0) + (state.location && state.location.kind === 'tide-pool' ? 3 : 0) + (atLocationOf(state, 'lastdeep') ? 1 : 0), events, card.kind, upBonusOf(card), state);
       gainShield(side, 2, events, card.kind, state);
       break;
     }
@@ -1597,7 +1597,8 @@ export function beginTurn(state, side) {
   if (side.burn > 0) {
     const foe = opponentOf(state, side);
     // Wyrmrest (round 58): burning ticks +1 harder at this seat.
-    const burnDamage = side.burn + (hasRelic(foe, 'ashVial') ? 1 : 0) + (state.location && state.location.kind === 'wyrmrest' ? 1 : 0);
+    // Burn Tithe (round 87): your own Burning ticks +1 harder.
+    const burnDamage = side.burn + (hasRelic(foe, 'ashVial') ? 1 : 0) + (state.location && state.location.kind === 'wyrmrest' ? 1 : 0) + (side === state.player && hasRelic(side, 'burnTithe') ? 1 : 0);
     side.hp -= burnDamage;
     side.burn = Math.max(0, side.burn - 1);
     events.push({
@@ -1669,21 +1670,30 @@ export function beginTurn(state, side) {
   // Ysolt's Hush (round 53): her turn starts by silencing your standing
   // guard — shield built on your turn does not soak her turn. Central
   // and preview-safe (no badge reads future shield), intent-warned.
+  // Ysolt phase (round 87): below half HP the hush also bites
+  // 2 HP after the shield falls (intent warns; event.bonus).
   if (side === state.rival && state.rivalTrait === 'hush') {
     const foe = opponentOf(state, side);
     if (foe.shield > 0) {
       const lost = foe.shield;
       foe.shield = 0;
-      events.push({ type: 'hush', sourceKind: 'hush', amount: lost });
+      const hushBonus = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 2 : 0;
+      if (hushBonus > 0) {
+        foe.hp -= hushBonus;
+        checkDuelEnd(state, side, foe);
+      }
+      events.push({ type: 'hush', sourceKind: 'hush', amount: lost, bonus: hushBonus });
     }
   }
   // Maren's Tithe (round 60): 2 HP straight from the player at her
   // turn start (bypasses shield, like the bell bypasses the hand).
   // Preview-safe: no card badge reads future HP loss; intent warns.
+  // Maren phase (round 87): below half HP the tithe collects 3.
   if (side === state.rival && state.rivalTrait === 'tithe') {
     const foe = opponentOf(state, side);
-    foe.hp -= 2;
-    events.push({ type: 'tithe', sourceKind: 'tithe', amount: 2 });
+    const titheAmount = (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 3 : 2;
+    foe.hp -= titheAmount;
+    events.push({ type: 'tithe', sourceKind: 'tithe', amount: titheAmount });
     checkDuelEnd(state, side, foe);
   }
   // Rhea's Echo (round 63): half the damage the player dealt on
@@ -1760,6 +1770,12 @@ export function beginTurn(state, side) {
   if (side === state.player && hasRelic(side, 'slowTithe')) {
     side.energy += 1;
     events.push({ type: 'slow-tithe', sourceKind: 'slowTithe', amount: 1 });
+  }
+  // Burn Tithe (round 87): +1 energy; the hotter tick lives in
+  // the burn-tick step above.
+  if (side === state.player && hasRelic(side, 'burnTithe')) {
+    side.energy += 1;
+    events.push({ type: 'burn-tithe', sourceKind: 'burnTithe', amount: 1 });
   }
   // Sun Tithe (round 47): +1 energy, but banked Sun Charge fades 1.
   if (side === state.player && hasRelic(side, 'sunTithe')) {

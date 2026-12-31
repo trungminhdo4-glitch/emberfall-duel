@@ -1240,9 +1240,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 29, 'twenty-nine table seats (Slowdeep R86)');
+  eq(LOCATIONS.length, 32, 'thirty-two table seats (three eighth seats R87)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, elementKey === 'flame' ? 8 : 7, 'seats for ' + elementKey + ' (flame eight R86)');
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 8, 'seats for ' + elementKey + ' (eight per element R87)');
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1331,7 +1331,7 @@ function previewOf(state, kind) {
 }
 // loop mutators: pools, glass table, iron tithe, ember debt
 {
-  eq(MUTATOR_IDS.length, 11, 'eleven mutators (Slow Tithe R83)');
+  eq(MUTATOR_IDS.length, 12, 'twelve mutators (Burn Tithe R87)');
   for (const seed of [2, 9, 31]) {
     const duel = createDuel(seed * 13);
     for (let i = 0; i < 8; i++) {
@@ -1596,7 +1596,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 44, 'ach count 44 (duels-200 honour R86)');
+  eq(empty.length, 45, 'ach count 45 (gauntlet-40 honour R87)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1615,7 +1615,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 200, wins: 150, ladderClears: 4, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 200, wins: 150, ladderClears: 4, bestLadder: 40, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2708,7 +2708,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 44, 'forty-four honours after duels-200 (R86)');
+    eq(achievementsForCareer({}).length, 45, 'forty-five honours after gauntlet-40 (R87)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2879,7 +2879,7 @@ function previewOf(state, kind) {
   }
   // round 58: fourth seats per element, Ashen Mend, arrow aliases
   {
-    eq(LOCATIONS.length, 29, 'twenty-nine locations (eighth flame seat R86)');
+    eq(LOCATIONS.length, 32, 'thirty-two locations (eight per element R87)');
     for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
       eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
     }
@@ -3478,7 +3478,7 @@ function previewOf(state, kind) {
     eq(html67.includes('id="pv-ossa"'), true, 'ossa portrait variant exists');
     eq(html67.includes('data-asc="6"'), true, 'title offers Ascension 6');
     eq(html67.includes('Dreadful'), true, 'ascension 6 is named Dreadful');
-    eq(html67.includes('Ossa mantle (+4/Rd)'), true, 'help lists the ossa boss (compressed R77)');
+    eq(html67.includes('Ossa mantle (+4)'), true, 'help lists the ossa boss (compressed R77)');
     eq(html67.includes('(11 normal + 14 boss)'), true, 'help relic counts include Deep Well + Sunheart + Ferryheart');
     const cards67 = readFileSync(new URL('../game/card/cards.js', import.meta.url), 'utf8');
     eq(cards67.includes('deepWell'), true, 'deepWell relic defined');
@@ -3567,7 +3567,7 @@ function previewOf(state, kind) {
     const fx68 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
     eq(fx68.includes("case 'retain'"), true, 'fx has the retain sound');
     const html68 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-    eq(html68.includes('<b>Rootanchor:</b>'), true, 'help lists Rootanchor');
+    eq(html68.includes('<b>Rootanchor</b>'), true, 'help lists Rootanchor');
   }
   // round 69: fifth seats (Ember Vault/Drowned Bell/Starpool/Deepforge),
   // Mend Tithe mutator, Ascension 7, briar intent
@@ -4495,7 +4495,7 @@ function previewOf(state, kind) {
     const btEvents = beginTurn(bt4, bt4.player);
     eq(bt4.player.energy, 4, 'briar tithe grants +1 energy');
     eq(btEvents.some((e) => e.type === 'briar-tithe'), true, 'briar-tithe event fires');
-    eq(MUTATOR_IDS.includes('briarTithe') && MUTATOR_IDS.length === 11, true, 'briar tithe tenth mutator (eleventh Slow Tithe R83)');
+    eq(MUTATOR_IDS.includes('briarTithe') && MUTATOR_IDS.length === 12, true, 'briar tithe tenth mutator (twelfth Burn Tithe R87)');
     eq(relicTextFor(RELIC_LIBRARY.briarTithe, 'de').includes('Dornenwachstum'), true, 'briar tithe DE text');
     eq(main79.includes("event.type === 'briar-tithe'"), true, 'app narrates briar tithe');
     // Status announcement + wins-100 honour + help.
@@ -4900,7 +4900,7 @@ function previewOf(state, kind) {
     const stEvents = beginTurn(st3, st3.player);
     eq(st3.player.energy, 4, 'slow tithe grants +1 energy');
     eq(stEvents.some((e) => e.type === 'slow-tithe'), true, 'slow-tithe event fires');
-    eq(MUTATOR_IDS.includes('slowTithe') && MUTATOR_IDS.length === 11, true, 'slow tithe is the eleventh mutator');
+    eq(MUTATOR_IDS.includes('slowTithe') && MUTATOR_IDS.length === 12, true, 'slow tithe eleventh mutator (twelfth Burn Tithe R87)');
     eq(relicTextFor(RELIC_LIBRARY.slowTithe, 'de').includes('erste Karte'), true, 'slow tithe DE text');
     // Ladder-4 honour + wiring.
     eq(achievementsForCareer({ ladderClears: 4 }).find((a) => a.id === 'ladder-4').unlocked, true, 'ladder-4 honour at 4 clears');
@@ -5221,5 +5221,104 @@ function previewOf(state, kind) {
     eq(html86.includes('Cairn Draw: +1/exhausted draws'), true, 'help lists Cairn Draw');
     eq(html86.includes('Mirren mirror+shield late'), true, 'help lists the Mirren phase');
     eq(html86.includes('Rhea echo+1 late'), true, 'help lists the Rhea phase');
+  }
+  // round 87: Ysolt+Maren phases, Burn Tithe, three eighth seats
+  {
+    // Ysolt phase: hush also bites 2 HP below half HP.
+    const ys1 = createDuel(5, { rivalName: 'Ysolt', personaId: 'ysolt', trait: 'hush', rivalHp: 34 });
+    ys1.player.shield = 5;
+    ys1.player.hp = 30;
+    const ysEv1 = beginTurn(ys1, ys1.rival);
+    eq(ys1.player.shield, 0, 'ysolt full HP: hush drops shield');
+    eq(ys1.player.hp, 30, 'ysolt full HP: hush bites no HP');
+    eq(ysEv1.some((e) => e.type === 'hush' && e.amount === 5 && e.bonus === 0), true, 'ysolt hush event bonus 0');
+    ys1.rival.hp = 17;
+    ys1.player.shield = 5;
+    ys1.player.hp = 30;
+    const ysEv2 = beginTurn(ys1, ys1.rival);
+    eq(ys1.player.shield, 0, 'ysolt phase: hush still drops shield');
+    eq(ys1.player.hp, 28, 'ysolt phase: hush bites 2 HP below half HP');
+    eq(ysEv2.some((e) => e.type === 'hush' && e.bonus === 2), true, 'ysolt phase hush event bonus 2');
+    ys1.player.shield = 5;
+    eq(previewIntent(ys1).kind, 'hush', 'ysolt phase intent kind hush');
+    eq(previewIntent(ys1).text.includes('hushes deep'), true, 'ysolt phase intent warns');
+    eq(previewIntent(ys1).text.length <= 44, true, 'ysolt phase intent text short');
+    ys1.rival.hp = 34;
+    eq(previewIntent(ys1).text.includes('shield falls'), true, 'ysolt intent calm text');
+    eq(previewIntent(ys1).text.includes('deep'), false, 'ysolt intent calm above half HP');
+    // Maren phase: tithe collects 3 HP below half HP.
+    const ma1 = createDuel(5, { rivalName: 'Maren', personaId: 'maren', trait: 'tithe', rivalHp: 32 });
+    ma1.player.hp = 30;
+    const maEv1 = beginTurn(ma1, ma1.rival);
+    eq(ma1.player.hp, 28, 'maren full HP: tithe takes 2 HP');
+    eq(maEv1.some((e) => e.type === 'tithe' && e.amount === 2), true, 'maren tithe event 2');
+    ma1.rival.hp = 16;
+    ma1.player.hp = 30;
+    const maEv2 = beginTurn(ma1, ma1.rival);
+    eq(ma1.player.hp, 27, 'maren phase: tithe takes 3 HP below half HP');
+    eq(maEv2.some((e) => e.type === 'tithe' && e.amount === 3), true, 'maren phase tithe event 3');
+    eq(previewIntent(ma1).text.includes('lose 3 HP'), true, 'maren phase intent warns 3');
+    ma1.rival.hp = 32;
+    eq(previewIntent(ma1).text.includes('lose 2 HP'), true, 'maren intent calm text 2');
+    // Burn Tithe: +1 energy, own Burning ticks +1 harder.
+    const bt1 = freshCase();
+    applyRelic(bt1.player, 'burnTithe');
+    bt1.player.burn = 2;
+    bt1.player.hp = 30;
+    const btEvents = beginTurn(bt1, bt1.player);
+    eq(bt1.player.hp, 27, 'burn tithe: own burn ticks 2+1');
+    eq(btEvents.some((e) => e.type === 'burn-tick' && e.amount === 3), true, 'burn tithe tick event 3');
+    eq(bt1.player.energy, 4, 'burn tithe grants +1 energy');
+    eq(btEvents.some((e) => e.type === 'burn-tithe'), true, 'burn-tithe event fires');
+    const bt2 = freshCase();
+    bt2.player.burn = 2;
+    bt2.player.hp = 30;
+    beginTurn(bt2, bt2.player);
+    eq(bt2.player.hp, 28, 'burn tick stays 2 without burn tithe');
+    eq(MUTATOR_IDS.includes('burnTithe') && MUTATOR_IDS.length === 12, true, 'burn tithe is the twelfth mutator');
+    eq(relicTextFor(RELIC_LIBRARY.burnTithe, 'de').includes('eigenes Brennen'), true, 'burn tithe DE text');
+    const main87 = readFileSync(new URL('../game/app/main.js', import.meta.url), 'utf8');
+    eq(main87.includes("event.type === 'burn-tithe'"), true, 'app narrates burn tithe');
+    eq(main87.includes('event.bonus'), true, 'app narrates the hush bite');
+    // Mossdeep: Ember Moss heals +1 (badged + play).
+    const md1 = freshCase();
+    md1.location = LOCATIONS.find((l) => l.kind === 'mossdeep');
+    md1.player.hp = 10;
+    eq(previewOf(md1, 'emberMoss').amount, 6, 'mossdeep emberMoss preview 5+1');
+    playCard(md1, md1.player, md1.player.hand[0].uid);
+    eq(md1.player.hp, 16, 'mossdeep actual heal == preview');
+    const md2 = freshCase();
+    md2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    eq(previewOf(md2, 'emberMoss').amount, 5, 'emberMoss preview stays 5 off-seat');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'mossdeep'), 'de').includes('Ember Moss heilt'), true, 'mossdeep DE text');
+    // Guarddeep: Stone Guard shields +1 (badged + play).
+    const gd1 = freshCase();
+    gd1.location = LOCATIONS.find((l) => l.kind === 'guarddeep');
+    eq(previewOf(gd1, 'stoneGuard').amount, 7, 'guarddeep stoneGuard preview 6+1');
+    playCard(gd1, gd1.player, gd1.player.hand[0].uid);
+    eq(gd1.player.shield, 7, 'guarddeep actual shield == preview');
+    const gd2 = freshCase();
+    gd2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    eq(previewOf(gd2, 'stoneGuard').amount, 6, 'stoneGuard preview stays 6 off-seat');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'guarddeep'), 'de').includes('Stone Guard-Schild'), true, 'guarddeep DE text');
+    // Lastdeep: Last Tide heals +1 (badged + play).
+    const ld1 = freshCase();
+    ld1.location = LOCATIONS.find((l) => l.kind === 'lastdeep');
+    ld1.player.hp = 20;
+    eq(previewOf(ld1, 'lastTide').amount, 5, 'lastdeep lastTide preview 4+1');
+    playCard(ld1, ld1.player, ld1.player.hand[0].uid);
+    eq(ld1.player.hp, 25, 'lastdeep actual heal == preview');
+    const ld2 = freshCase();
+    ld2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    ld2.player.hp = 20;
+    eq(previewOf(ld2, 'lastTide').amount, 4, 'lastTide preview stays 4 off-seat');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'lastdeep'), 'de').includes('Last Tide heilt'), true, 'lastdeep DE text');
+    // Gauntlet-40 honour + wiring.
+    eq(achievementsForCareer({ bestLadder: 40 }).find((a) => a.id === 'gauntlet-40').unlocked, true, 'gauntlet-40 honour at best ladder 40');
+    eq(achievementsForCareer({ bestLadder: 39 }).find((a) => a.id === 'gauntlet-40').unlocked, false, 'gauntlet-40 honour locked at 39');
+    const html87 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html87.includes('Ysolt hush+2 late'), true, 'help lists the Ysolt phase');
+    eq(html87.includes('Maren tithe 3 late'), true, 'help lists the Maren phase');
+    eq(html87.includes('Burn Tithe (+1◆, own Burn ticks +1)'), true, 'help lists Burn Tithe');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

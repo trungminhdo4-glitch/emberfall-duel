@@ -473,6 +473,14 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'hush' && player.shield > 0) {
+    // Ysolt phase (round 87): below half HP the hush also bites
+    // 2 HP — mirror in beginTurn.
+    if (rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+      return {
+        kind: 'hush',
+        text: rivalName + ' hushes deep — shield falls & 2 HP!',
+      };
+    }
     return {
       kind: 'hush',
       text: rivalName + ' hushes — your ' + player.shield + ' shield falls!',
@@ -539,9 +547,11 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'tithe') {
+    // Maren phase (round 87): below half HP the tithe collects 3.
+    const titheAmount = (rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) ? 3 : 2;
     return {
       kind: 'tithe',
-      text: rivalName + ' tithe — you lose 2 HP!',
+      text: rivalName + ' tithe — you lose ' + titheAmount + ' HP!',
     };
   }
   if (state.rivalTrait === 'mantle') {

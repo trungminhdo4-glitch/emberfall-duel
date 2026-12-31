@@ -784,9 +784,9 @@ function describeBurnTick(side, events) {
       continue;
     }
     if (event.type === 'tithe') {
-      floatOver(els.playerPortrait, '-2 TITHE', 'bad');
+      floatOver(els.playerPortrait, '-' + event.amount + ' TITHE', 'bad');
       playSound('tithe');
-      addLog(state, rivalName() + ' collects the tithe — you lose 2 HP.', 'rival');
+      addLog(state, rivalName() + ' collects the tithe — you lose ' + event.amount + ' HP.', 'rival');
       continue;
     }
     if (event.type === 'retained') {
@@ -802,7 +802,7 @@ function describeBurnTick(side, events) {
     if (event.type === 'hush') {
       floatOver(els.playerPortrait, 'HUSH −' + event.amount + ' SHIELD', 'bad');
       playSound('hush');
-      addLog(state, rivalName() + ' hushes — your ' + event.amount + ' shield falls silent.', 'rival');
+      addLog(state, rivalName() + ' hushes — your ' + event.amount + ' shield falls silent.' + (event.bonus > 0 ? ' It bites ' + event.bonus + ' HP!' : ''), 'rival');
       continue;
     }
     if (event.type === 'pale-tithe') {
@@ -813,6 +813,11 @@ function describeBurnTick(side, events) {
     if (event.type === 'iron-discard') {
       floatOver(els.playerPortrait, 'IRON DISCARD +1 ENERGY', 'shield');
       addLog(state, 'Iron Discard: +1 energy, but your opening draw is 1 less.', 'player');
+      continue;
+    }
+    if (event.type === 'burn-tithe') {
+      floatOver(els.playerPortrait, 'BURN TITHE +1 ENERGY', 'shield');
+      addLog(state, 'Burn Tithe: +1 energy, but your Burning ticks 1 harder.', 'player');
       continue;
     }
     if (event.type === 'slow-tithe') {
