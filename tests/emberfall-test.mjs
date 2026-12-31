@@ -1240,9 +1240,9 @@ function previewOf(state, kind) {
 
 // second locations per element (R39)
 {
-  eq(LOCATIONS.length, 28, 'twenty-eight table seats (three seventh seats R85)');
+  eq(LOCATIONS.length, 29, 'twenty-nine table seats (Slowdeep R86)');
   for (const elementKey of Object.keys(ELEMENTS)) {
-    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, 7, 'seats for ' + elementKey + ' (seven per element R85)');
+    eq(LOCATIONS.filter((l)=>l.element===elementKey).length, elementKey === 'flame' ? 8 : 7, 'seats for ' + elementKey + ' (flame eight R86)');
   }
   const kinds = new Set(LOCATIONS.map((l)=>l.kind));
   for (const k of ['cinder-stage','moonlit-tide','thorn-garden','rune-circle']) eq(kinds.has(k), true, 'new seat exists ' + k);
@@ -1596,7 +1596,7 @@ function previewOf(state, kind) {
 // round 42: achievements derived from career, old-save compatibility
 {
   const empty = achievementsForCareer({});
-  eq(empty.length, 43, 'ach count 43 (wins-150 honour R85)');
+  eq(empty.length, 44, 'ach count 44 (duels-200 honour R86)');
   eq(empty.every((a) => !a.unlocked), true, 'ach empty all locked');
   eq(empty.every((a) => a.glyph && a.label && a.label.length <= 16), true, 'ach glyph+short label');
   const old = normalizeCareer({ duels: 12, wins: 1, ladderClears: 0, bestLadder: 7, bestAscensionClear: 0, sparks: ['vesper'], daily: { '2026-01-01': true } });
@@ -1615,7 +1615,7 @@ function previewOf(state, kind) {
   eq(longestDailyStreak({}), 0, 'streak empty = 0');
   const fullDaily = {};
   for (let d = 0; d < 30; d++) fullDaily[new Date(Date.UTC(2026, 1, 1 + d)).toISOString().slice(0, 10)] = true;
-  const full = achievementsForCareer({ duels: 100, wins: 150, ladderClears: 4, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
+  const full = achievementsForCareer({ duels: 200, wins: 150, ladderClears: 4, bestLadder: 30, bestAscensionClear: 7, bossWins: 9, seededWins: 5, wardenWins: { vesper: 1, bramble: 1, odile: 1, sable: 1, ivo: 1, kael: 1, mira: 1, fenna: 1 }, bossWinsById: { maela: 1, mirren: 1, varro: 1, kettil: 1, ysolt: 1, maren: 1, rhea: 1, ossa: 1, sef: 1 }, sparks: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], daily: fullDaily });
   eq(full.every((a) => a.unlocked), true, 'ach full fixture all unlocked');
   const bad = normalizeCareer({ duels: 'x', wins: -3, sparks: 'no', daily: [1], bossWins: 2.7 });
   eq(bad.duels, 0, 'bad duels -> 0');
@@ -2708,7 +2708,7 @@ function previewOf(state, kind) {
     eq(achievementsForCareer({ wins: 19 }).find((a) => a.id === 'level-5').unlocked, false, 'level-5 honour locked at 19 wins (level 4)');
     eq(achievementsForCareer({ wins: 20 }).find((a) => a.id === 'level-5').unlocked, true, 'level-5 honour unlocked at 20 wins (level 5)');
     eq(achievementsForCareer({ wins: 45 }).find((a) => a.id === 'level-10').unlocked, true, 'level-10 honour unlocked at 45 wins (level 10)');
-    eq(achievementsForCareer({}).length, 43, 'forty-three honours after wins-150 (R85)');
+    eq(achievementsForCareer({}).length, 44, 'forty-four honours after duels-200 (R86)');
     eq(levelTitle(1), 'Sparkbearer', 'level 1 title');
     eq(levelTitle(3), 'Ember Adept', 'level 3 title');
     eq(levelTitle(5), 'Flame Keeper', 'level 5 title');
@@ -2879,7 +2879,7 @@ function previewOf(state, kind) {
   }
   // round 58: fourth seats per element, Ashen Mend, arrow aliases
   {
-    eq(LOCATIONS.length, 28, 'twenty-eight locations (seven per element R85)');
+    eq(LOCATIONS.length, 29, 'twenty-nine locations (eighth flame seat R86)');
     for (const kind of ['wyrmrest', 'moonwell', 'ember-orchard', 'gravemound']) {
       eq(LOCATIONS.some((l) => l.kind === kind), true, 'location exists: ' + kind);
     }
@@ -3841,7 +3841,7 @@ function previewOf(state, kind) {
     const fx71 = readFileSync(new URL('../game/fx/fx.js', import.meta.url), 'utf8');
     eq(fx71.includes("case 'weave'"), true, 'fx has the weave sound');
     const html71 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
-    eq(html71.includes('Reweave: discard'), true, 'help lists Reweave');
+    eq(html71.includes('Reweave discard'), true, 'help lists Reweave');
     eq(html71.includes('(11 normal + 14 boss)'), true, 'help relic counts updated (R71)');
   }
   // round 72: exhaust-scaling verbs Gravebloom + Cairn Mend
@@ -5133,5 +5133,93 @@ function previewOf(state, kind) {
     eq(html85.includes('Pyre Ward: +1/foe Burn shield'), true, 'help lists Pyre Ward');
     eq(html85.includes('Ivo gears +2 late'), true, 'help lists the Ivo phase');
     eq(html85.includes('(11 normal + 14 boss)'), true, 'help boss relic count updated (R85)');
+  }
+  // round 86: Cairn Draw, Mirren+Rhea phases, Slowdeep, duels-200
+  {
+    // Cairn Draw: draw 1 +1/exhausted (max +3), preview == actual.
+    const cd1 = freshCase();
+    cd1.player.exhaust = [makeCard('emberSnap'), makeCard('stoneGuard')];
+    eq(previewOf(cd1, 'cairnDraw').label, 'DRAWS', 'cairnDraw preview label is draws');
+    eq(previewOf(cd1, 'cairnDraw').amount, 3, 'cairnDraw preview 1+2 exhausted');
+    const cd1Res = playCard(cd1, cd1.player, cd1.player.hand[0].uid);
+    eq(cd1.player.hand.length, 3, 'cairnDraw actual draws == preview');
+    eq(cd1Res.events.some((e) => e.type === 'draw' && e.amount === 3), true, 'cairnDraw emits draw +3');
+    const cd2 = freshCase();
+    cd2.player.exhaust = Array.from({ length: 9 }, () => makeCard('emberSnap'));
+    eq(previewOf(cd2, 'cairnDraw').amount, 4, 'cairnDraw exhausted bonus capped +3');
+    const cd3 = freshCase();
+    eq(previewOf(cd3, 'cairnDraw').amount, 1, 'cairnDraw plain draw without exhaust');
+    eq(upgradeSymbolForKind('cairnDraw'), '', 'cairnDraw stays un-upgradeable (draw axis)');
+    let sawCairnDraw = false;
+    for (let seed = 1; seed <= 300 && !sawCairnDraw; seed++) {
+      if (draftChoices(createDuel(seed * 73 + 19)).includes('cairnDraw')) sawCairnDraw = true;
+    }
+    eq(sawCairnDraw, true, 'cairnDraw appears in the draft pool');
+    eq(typeof CARD_ART.cairnDraw === 'string' && CARD_ART.cairnDraw.length > 10, true, 'cairnDraw has card art');
+    const hint86 = freshCase();
+    hint86.player.exhaust = [makeCard('emberSnap'), makeCard('tideMend')];
+    eq(deploymentHint(hint86, hint86.player, makeCard('cairnDraw')).includes('from 2 exhausted'), true, 'cairnDraw deployment hint');
+    // Mirren phase: mirror ward +4 shield below half HP.
+    const mr1 = createDuel(5, { rivalName: 'Mirren', personaId: 'mirren', trait: 'mirror', rivalHp: 34 });
+    mr1.rival.lastPlayedElement = 'flame';
+    mr1.player.lastPlayedElement = 'flame';
+    beginTurn(mr1, mr1.rival);
+    eq(mr1.rival.energy, 4, 'mirren full HP: mirror +1 energy');
+    eq(mr1.rival.shield, 2, 'mirren full HP: mirror ward +2 shield');
+    mr1.rival.hp = 17;
+    mr1.rival.lastPlayedElement = 'flame';
+    mr1.player.lastPlayedElement = 'flame';
+    beginTurn(mr1, mr1.rival);
+    eq(mr1.rival.energy, 4, 'mirren phase: mirror energy stays +1');
+    eq(mr1.rival.shield, 4, 'mirren phase: mirror ward +4 shield below half HP');
+    eq(previewIntent(mr1).kind, 'mirror', 'mirren phase intent kind mirror');
+    eq(previewIntent(mr1).text.includes('mirrors deep'), true, 'mirren phase intent warns');
+    eq(previewIntent(mr1).text.length <= 44, true, 'mirren phase intent text short');
+    mr1.rival.hp = 34;
+    eq(previewIntent(mr1).text.includes('mirrors Flame'), true, 'mirren intent calm text');
+    eq(previewIntent(mr1).text.includes('deep'), false, 'mirren intent calm above half HP');
+    // Rhea phase: echo bites +1 harder below half HP.
+    const rh1 = createDuel(5, { rivalName: 'Rhea', personaId: 'rhea', trait: 'echo', rivalHp: 34 });
+    rh1.player.lastTurnDamage = 7;
+    rh1.player.shield = 0;
+    const rhEv1 = beginTurn(rh1, rh1.rival);
+    eq(rh1.player.hp, 27, 'rhea full HP: echo 3 of 7 damage');
+    eq(rhEv1.some((e) => e.type === 'boss-echo' && e.amount === 3), true, 'rhea echo event +3');
+    rh1.rival.hp = 17;
+    rh1.player.hp = 30;
+    rh1.player.shield = 0;
+    rh1.player.lastTurnDamage = 7;
+    const rhEv2 = beginTurn(rh1, rh1.rival);
+    eq(rh1.player.hp, 26, 'rhea phase: echo 4 below half HP');
+    eq(rhEv2.some((e) => e.type === 'boss-echo' && e.amount === 4), true, 'rhea phase echo event +4');
+    rh1.player.hp = 30;
+    rh1.player.lastTurnDamage = 7;
+    eq(previewIntent(rh1).text.includes('≈4'), true, 'rhea phase intent warns approx 4');
+    rh1.rival.hp = 34;
+    eq(previewIntent(rh1).text.includes('≈3'), true, 'rhea intent calm approx 3');
+    eq(previewIntent(rh1).text.includes('≈4'), false, 'rhea intent calm above half HP');
+    // Slowdeep: Slowfire queues +1 Burning (HITS badge unchanged).
+    const sd1 = freshCase();
+    sd1.location = LOCATIONS.find((l) => l.kind === 'slowdeep');
+    eq(previewOf(sd1, 'slowfireSigil').label, 'HITS', 'slowfire still HITS at slowdeep');
+    eq(previewOf(sd1, 'slowfireSigil').amount, 3, 'slowdeep leaves the HITS badge at 3');
+    sd1.player.energy = 6;
+    playCard(sd1, sd1.player, sd1.player.hand[0].uid);
+    eq(sd1.player.pendingNext[0].kind, 'burn', 'slowdeep gift is burn');
+    eq(sd1.player.pendingNext[0].amount, 3, 'slowdeep queued burn is 3');
+    const sd2 = freshCase();
+    sd2.location = LOCATIONS.find((l) => l.kind === 'ember-spring');
+    sd2.player.energy = 6;
+    previewOf(sd2, 'slowfireSigil');
+    playCard(sd2, sd2.player, sd2.player.hand[0].uid);
+    eq(sd2.player.pendingNext[0].amount, 2, 'slowfire queued burn stays 2 off-seat');
+    eq(locationTextFor(LOCATIONS.find((l) => l.kind === 'slowdeep'), 'de').includes('Slowfire-Brennen'), true, 'slowdeep DE text');
+    // Duels-200 honour + wiring.
+    eq(achievementsForCareer({ duels: 200 }).find((a) => a.id === 'duels-200').unlocked, true, 'duels-200 honour at 200 duels');
+    eq(achievementsForCareer({ duels: 199 }).find((a) => a.id === 'duels-200').unlocked, false, 'duels-200 honour locked at 199');
+    const html86 = readFileSync(new URL('../game/index.html', import.meta.url), 'utf8');
+    eq(html86.includes('Cairn Draw: +1/exhausted draws'), true, 'help lists Cairn Draw');
+    eq(html86.includes('Mirren mirror+shield late'), true, 'help lists the Mirren phase');
+    eq(html86.includes('Rhea echo+1 late'), true, 'help lists the Rhea phase');
   }
 console.log(`ALL PASS (${assertions} assertions)`);

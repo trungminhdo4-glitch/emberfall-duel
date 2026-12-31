@@ -102,6 +102,7 @@ export function achievementsForCareer(careerInput) {
     { id: 'duels-10', glyph: '◉', label: '10 duels', unlocked: career.duels >= 10 },
     { id: 'duels-25', glyph: '◎', label: '25 duels', unlocked: career.duels >= 25 },
     { id: 'duels-100', glyph: '◎◎', label: '100 duels', unlocked: career.duels >= 100 },
+    { id: 'duels-200', glyph: '◎◎◎', label: '200 duels', unlocked: career.duels >= 200 },
     { id: 'duels-50', glyph: '⬢', label: '50 duels', unlocked: career.duels >= 50 },
     { id: 'wins-25', glyph: '✶', label: '25 wins', unlocked: career.wins >= 25 },
     { id: 'wins-50', glyph: '✶✶', label: '50 wins', unlocked: career.wins >= 50 },

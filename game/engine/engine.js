@@ -440,6 +440,12 @@ function previewCardImpactBase(state, side, card, discardCard) {
       const distinct = new Set(side.ctx.played.map((played) => played.element)).size;
       return { label: '+SHIELD', amount: 2 + 2 * Math.min(3, distinct) + (hasAdvantage ? 2 : 0) + shieldRelicBonus(side) };
     }
+    case 'cairnDraw': {
+      // Round 86: exhaust-axis draw — frozen pre-play pile count
+      // (this card does not exhaust itself), badged as DRAWS.
+      const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+      return { label: 'DRAWS', amount: 1 + Math.min(3, exhausted) };
+    }
     case 'pyreWard':
       // Round 85: foe-burn shield — live foe Burning (nothing
       // removes it first), shieldRelicBonus in base.
@@ -1195,6 +1201,13 @@ export function playCard(state, side, cardUid, discardUid) {
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
       break;
     }
+    case 'cairnDraw': {
+      // Round 86: frozen exhaust count (before this play),
+      // mirroring the DRAWS preview exactly.
+      const drawn = drawCards(side, 1 + Math.min(3, exhaustSizeBeforePlay));
+      events.push({ type: 'draw', sourceKind: card.kind, amount: drawn.length });
+      break;
+    }
     case 'pyreWard': {
       // Round 85: foe burn read live (nothing removes it first);
       // shield modifiers sit in gainShield/wrapper as usual.
@@ -1362,8 +1375,11 @@ export function playCard(state, side, cardUid, discardUid) {
     case 'slowfireSigil': {
       const amount = 3 + (chainCount > 0 ? 2 : 0) + (kindledBonus ? kindlePower(side) : 0) + (veiledBonus ? 2 : 0) + (hasAdvantage ? 2 : 0);
       dealDamage(side, foe, amount, events, card.kind, state, upBonusOf(card));
-      side.pendingNext.push({ kind: 'burn', amount: 2, sourceKind: card.kind });
-      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: 2 });
+      // Slowdeep (round 86): +1 queued Burning at that seat
+      // (unbadged secondary — the HITS badge above is unchanged).
+      const burnAmount = 2 + (atLocationOf(state, 'slowdeep') ? 1 : 0);
+      side.pendingNext.push({ kind: 'burn', amount: burnAmount, sourceKind: card.kind });
+      events.push({ type: 'delayed-set', sourceKind: card.kind, amount: burnAmount });
       break;
     }
     case 'echoSigil': {
@@ -1516,7 +1532,7 @@ export function useHeroPower(state, side) {
   return { ok: true, events };
 }
 
-const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward', 'wardmend', 'pyreWard'];
+const REWARD_KINDS = ['kindling', 'emberSnap', 'burstbloom', 'cinderWaltz', 'groveBloom', 'stoneGuard', 'tideMend', 'counterwave', 'secondWind', 'rekindle', 'thornwick', 'syphon', 'witherBloom', 'moltenCore', 'galeStep', 'briarPatch', 'cinderVeil', 'glassDagger', 'anchorstone', 'runeWard', 'emberMoss', 'galeBloom', 'frostSnare', 'thornbloom', 'phoenixSigil', 'ashenArchive', 'highwater', 'heartthorn', 'emberTide', 'soulSpark', 'dullmist', 'emberTithe', 'rainbowPrism', 'emberCut', 'titheCut', 'lastEmber', 'lastTide', 'dawnseed', 'dawnward', 'groveTithe', 'slowEmber', 'echoSigil', 'tideTithe', 'slowStudy', 'bankedSpark', 'slowChill', 'slowThorns', 'chillMend', 'slowBurn', 'ashenMend', 'rootcall', 'rootanchor', 'reweave', 'gravebloom', 'cairnMend', 'dredge', 'rampart', 'undertow', 'prismward', 'attune', 'feastbloom', 'bulwarkBloom', 'ashenWard', 'sunward', 'wardmend', 'pyreWard', 'cairnDraw'];
 
 export function draftChoices(state, excludeKinds) {
   const excluded = new Set(excludeKinds || []);
@@ -1672,9 +1688,10 @@ export function beginTurn(state, side) {
   }
   // Rhea's Echo (round 63): half the damage the player dealt on
   // their last turn comes back raw through shield at her turn start.
+  // Rhea phase (round 86): below half HP the echo bites +1 harder.
   if (side === state.rival && state.rivalTrait === 'echo') {
     const foe = opponentOf(state, side);
-    const echoAmount = Math.floor((foe.lastTurnDamage || 0) / 2);
+    const echoAmount = Math.floor((foe.lastTurnDamage || 0) / 2) + ((side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 1 : 0);
     if (echoAmount > 0) {
       applyRawDamage(state, side, foe, echoAmount, events, 'rhea', 'boss-echo');
       checkDuelEnd(state, side, foe);
@@ -1765,7 +1782,9 @@ export function beginTurn(state, side) {
   if (side === state.rival && state.rivalTrait === 'mirror'
     && side.lastPlayedElement && side.lastPlayedElement === opponentOf(state, side).lastPlayedElement) {
     side.energy += 1;
-    side.shield += 2;
+    // Mirren phase (round 86): below half HP the mirror ward
+    // re-forms at +4 shield instead of +2.
+    side.shield += (side.maxHp > 0 && side.hp * 2 <= side.maxHp) ? 4 : 2;
     events.push({ type: 'mirror', sourceKind: 'mirror', amount: 1, element: side.lastPlayedElement });
   }
   if (!state.over) {

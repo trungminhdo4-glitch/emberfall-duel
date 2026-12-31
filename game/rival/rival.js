@@ -439,6 +439,14 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'mirror' && rival.lastPlayedElement && rival.lastPlayedElement === player.lastPlayedElement) {
+    // Mirren phase (round 86): below half HP the mirror ward
+    // re-forms at +4 shield — mirror in beginTurn.
+    if (rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) {
+      return {
+        kind: 'mirror',
+        text: rivalName + ' mirrors deep — change element!',
+      };
+    }
     const cap = rival.lastPlayedElement.charAt(0).toUpperCase() + rival.lastPlayedElement.slice(1);
     return {
       kind: 'mirror',
@@ -549,7 +557,7 @@ export function previewIntent(state) {
     };
   }
   if (state.rivalTrait === 'echo') {
-    const echoAmount = Math.floor((player.lastTurnDamage || 0) / 2);
+    const echoAmount = Math.floor((player.lastTurnDamage || 0) / 2) + ((rival.maxHp > 0 && rival.hp * 2 <= rival.maxHp) ? 1 : 0);
     if (echoAmount > 0) {
       return {
         kind: 'echo',
@@ -758,6 +766,8 @@ function scoreRivalCard(state, card) {
       return previewAmount >= 6 ? 20 : 9;
     case 'pyreWard':
       return previewAmount >= 6 ? 19 : 9;
+    case 'cairnDraw':
+      return previewAmount >= 3 ? 18 : 10;
     case 'gravebloom':
       // Round 72: exhaust scaler — cash it once the pile feeds it.
       return previewAmount >= 5 ? 20 : 8;
@@ -991,6 +1001,10 @@ export function deploymentHint(state, side, card) {
   if (card.kind === 'soulCairn') {
     const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
     return card.name + ' - shield + Sun; heals ' + (2 + Math.min(6, exhausted)) + '. Exhausts.';
+  }
+  if (card.kind === 'cairnDraw') {
+    const exhausted = Array.isArray(side.exhaust) ? side.exhaust.length : 0;
+    return card.name + ' - +' + Math.min(3, exhausted) + ' from ' + exhausted + ' exhausted.';
   }
   if (card.kind === 'pyreWard') {
     const foe = opponentOf(state, side);
